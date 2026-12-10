@@ -1,0 +1,8 @@
+{
+  // Relais 1min.ai pour Dessin Animé Studio (Cloudflare Worker)
+  "name": "relais-1min",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "observability": { "enabled": true }
+}

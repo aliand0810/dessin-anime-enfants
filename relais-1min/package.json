@@ -1,0 +1,19 @@
+{
+  "name": "relais-1min",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Relais 1min.ai pour Dessin Animé Studio (Cloudflare Worker)",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ONEMIN_KEY": {
+        "description": "Votre clé API 1min.ai (app.1min.ai → API). Gardée en secret sur le relais, jamais dans le navigateur."
+      }
+    }
+  }
+}

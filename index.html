@@ -637,6 +637,17 @@
     .claude-box summary span { font-weight: 600; font-size: 0.7rem; color: var(--ink-faint); margin-left: 0.3rem; } .claude-box summary span.ok { color: var(--success); }
     .claude-box[open] summary { margin-bottom: 0.5rem; }
     .claude-box select { margin-bottom: 0.6rem; }
+    .om-why { margin: 0 0 0.5rem; }
+    .om-why code, .om-steps code { font-size: 0.72rem; background: var(--panel-2); padding: 0 0.25rem; border-radius: 4px; }
+    .om-steps { margin: 0 0 0.6rem 1.1rem; padding: 0; font-size: 0.78rem; color: var(--ink); }
+    .om-steps li { margin-bottom: 0.55rem; }
+    .om-steps li .api-key-input { margin: 0.35rem 0 0; }
+    .om-steps .voice-note { margin: 0.3rem 0 0; }
+    .om-deploy { display: inline-block; text-decoration: none; margin-left: 0.2rem; }
+    .om-manual { margin-top: 0.35rem; } .om-manual summary { cursor: pointer; font-size: 0.74rem; color: var(--ink-dim); font-weight: 600; }
+    #om-code { width: 100%; height: 120px; font-family: monospace; font-size: 0.65rem; margin-top: 0.4rem; }
+    .om-msg { margin-top: 0.5rem; padding: 0.55rem 0.65rem; border-radius: 8px; font-size: 0.76rem; line-height: 1.45; background: rgba(212,160,23,0.12); border: 1px solid rgba(212,160,23,0.35); color: var(--ink); }
+    .om-msg.ok { background: rgba(45,138,78,0.12); border-color: rgba(45,138,78,0.4); }
     .engines-box { border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 0.75rem 0.2rem; margin-bottom: 0.9rem; background: rgba(74,108,247,0.06); }
     .engines-box > .control-label { color: var(--ink); margin-bottom: 0.6rem; }
     .engines-box .control-row { margin-bottom: 0.65rem; }
@@ -702,10 +713,24 @@
     </div>
     <details class="claude-box" id="om-box">
         <summary>🧩 1min.ai <span id="om-state">non configuré</span></summary>
-        <input type="text" class="api-key-input" id="om-relay" placeholder="Adresse du relais (https://relais-1min….workers.dev)" autocomplete="off" spellcheck="false">
-        <input type="password" class="api-key-input" id="om-key" placeholder="Clé API 1min.ai (inutile si elle est gardée sur le relais)" autocomplete="off" spellcheck="false">
+        <div class="voice-note om-why">⚠️ Votre clé ne peut pas aller directement sur <code>api.1min.ai</code> : 1min.ai n'accepte que les appels venant de son propre site, et le navigateur bloque les autres. Il faut donc <b>votre relais</b>, gratuit, créé une seule fois (≈ 3 min).</div>
+        <ol class="om-steps">
+            <li><b>Créer le relais</b> : <a class="btn-mini om-deploy" href="https://deploy.workers.cloudflare.com/?url=https://github.com/aliand0810/dessin-anime-enfants/tree/main/relais-1min" target="_blank" rel="noopener">🚀 Déployer sur Cloudflare</a>
+                <div class="voice-note">Connectez-vous à Cloudflare (compte gratuit), autorisez GitHub, collez votre clé 1min.ai dans <b>ONEMIN_KEY</b>, puis <b>Deploy</b>. À la fin, Cloudflare affiche l'adresse du relais (…<b>.workers.dev</b>).</div>
+                <details class="om-manual"><summary>Ou à la main, sans GitHub</summary>
+                    <div class="voice-note">1. Sur <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">dash.cloudflare.com</a> : <b>Workers &amp; Pages</b> → <b>Create application</b> → <b>Create Worker</b> → <b>Deploy</b>.<br>
+                    2. <b>Edit code</b> : effacez tout, collez le code du relais <button type="button" class="btn-mini" id="om-copy">📋 Copier le code</button>, puis <b>Deploy</b>.<br>
+                    3. Conseillé : <b>Settings</b> → <b>Variables and Secrets</b> → <b>Add</b> → <b>Secret</b> nommé <code>ONEMIN_KEY</code> = votre clé → <b>Deploy</b>.</div>
+                    <textarea id="om-code" class="hidden" readonly></textarea>
+                </details></li>
+            <li><b>Adresse du relais</b> (elle se termine par <code>.workers.dev</code>) :
+                <input type="text" class="api-key-input" id="om-relay" placeholder="https://relais-1min.votre-nom.workers.dev" autocomplete="off" spellcheck="false"></li>
+            <li><b>Clé API 1min.ai</b> <small>(inutile si elle est dans ONEMIN_KEY)</small> :
+                <input type="password" class="api-key-input" id="om-key" placeholder="Clé API 1min.ai" autocomplete="off" spellcheck="false"></li>
+        </ol>
         <button type="button" class="api-save-btn" id="om-save">Enregistrer et tester</button>
-        <div class="voice-note">1min.ai bloque les appels venant d'un autre site : un petit <b>relais gratuit Cloudflare</b> est nécessaire (5 min, une fois). Code et marche à suivre : dossier <a href="https://github.com/aliand0810/dessin-anime-enfants/tree/main/relais-1min" target="_blank" rel="noopener">relais-1min ↗</a>. Facturé en crédits sur votre compte 1min.ai.</div>
+        <div class="om-msg hidden" id="om-msg"></div>
+        <div class="voice-note">Les images et vidéos sont facturées en crédits sur votre compte 1min.ai.</div>
     </details>
     <details class="claude-box" id="claude-box">
         <summary>🤖 Claude (Anthropic) <span id="claude-state">non configuré</span></summary>
@@ -1175,9 +1200,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.21.0';
+const APP_VERSION = '3.21.1';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.21.1', '1min.ai : assistant en 3 étapes (relais déployé en 1 clic sur Cloudflare), adresse vérifiée et corrigée, diagnostic précis du relais et de la clé'],
     ['3.21.0', 'Studio vidéo : bouton « 🎥 Vidéo MP4 », calcul rapide (plus besoin de rejouer la lecture), narration toujours présente (voix Piper gratuite si besoin), clips animés assemblés en un seul film, vidéo automatique en fin de création ; clips réessayables et gardés hors ligne ; corrections (iPhone, Ma voix, photo)'],
     ['3.20.2', 'Pochette créée directement depuis la photo, sans créer l\'histoire avant'],
     ['3.20.1', 'Vidéo directe photo + audio : plus besoin de générer les images ni de clé API'],
@@ -2035,7 +2061,24 @@ async function regenerateClaudeScene(sceneIndex) {
 const OM_KEY = 'da_1min';
 const om = (() => { try { return Object.assign({ relay: '', key: '' }, JSON.parse(localStorage.getItem(OM_KEY) || '{}')); } catch (e) { return { relay: '', key: '' }; } })();
 const saveOm = () => { try { localStorage.setItem(OM_KEY, JSON.stringify(om)); } catch (e) {} };
-const omReady = () => !!om.relay && (!!om.key || om.serverKey);
+// Adresse du relais : on garde seulement « https://nom.workers.dev » ; l'adresse de l'API 1min.ai elle-même ne peut pas servir
+function omRelayCheck(v) {
+    v = String(v || '').trim().replace(/^["'<\s]+|["'>\s]+$/g, '');
+    if (!v) return { error: 'empty' };
+    if (!/[./]/.test(v) && v.length >= 16) return { error: 'key' };          // une clé collée à la place de l'adresse
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    let u; try { u = new URL(v); } catch (e) { return { error: 'url' }; }
+    if (/(^|\.)1min\.ai$/i.test(u.hostname)) return { error: 'api' };
+    if (/(^|\.)github\.(io|com)$/i.test(u.hostname) || /dash\.cloudflare\.com$/i.test(u.hostname)) return { error: 'url' };
+    return { url: u.origin };
+}
+const OM_RELAY_ERR = {
+    empty: 'Collez l\'adresse de votre relais (étape 2). Pas encore de relais ? Étape 1 : « 🚀 Déployer sur Cloudflare ».',
+    api: 'C\'est l\'adresse de l\'API 1min.ai, pas celle de votre relais : le navigateur n\'a pas le droit de l\'appeler directement. Créez votre relais (étape 1) puis collez ici son adresse, qui se termine par .workers.dev.',
+    key: 'Vous avez collé une clé dans le champ « Adresse du relais ». La clé va dans le champ de l\'étape 3 ; l\'adresse du relais se termine par .workers.dev.',
+    url: 'Adresse du relais non reconnue : collez l\'adresse affichée par Cloudflare, de la forme https://relais-1min.votre-nom.workers.dev.'
+};
+const omReady = () => !!om.relay && !omRelayCheck(om.relay).error && (!!om.key || om.serverKey);
 const OM_IMAGE_MODELS = [
     ['black-forest-labs/flux-1.1-pro', 'Flux 1.1 Pro — très beau rendu, accepte un portrait de référence'],
     ['gemini-3-pro-image-preview', 'Gemini 3 Pro Image — fidèle aux consignes'],
@@ -2052,7 +2095,8 @@ const omImageModel = () => { const v = ((document.getElementById('image-engine')
 const omVideoModel = () => ((document.getElementById('video-engine') || {}).value || '').replace(/^1min:/, '');
 
 async function omFetch(path, opts = {}) {
-    if (!om.relay) throw new Error('adresse du relais 1min.ai manquante');
+    const chk = omRelayCheck(om.relay);
+    if (chk.error) throw new Error(chk.error === 'empty' ? 'relais 1min.ai non configuré (🧩 1min.ai, en haut à gauche)' : OM_RELAY_ERR[chk.error]);
     const headers = Object.assign({}, opts.headers || {});
     if (om.key) headers['API-KEY'] = om.key;
     let res;
@@ -2158,17 +2202,55 @@ async function omVideo(startImg, endImg, prompt, index) {
     return { videoUrl, elapsed: r.elapsed };
 }
 
+function omSay(text, ok) {
+    const box = document.getElementById('om-msg'), st = document.getElementById('om-state');
+    box.textContent = text; box.classList.remove('hidden'); box.classList.toggle('ok', !!ok);
+    st.textContent = ok ? '✓ prêt' : '⚠️ à corriger'; st.classList.toggle('ok', !!ok);
+}
 async function omTest() {
     const st = document.getElementById('om-state');
-    st.textContent = 'Test…';
+    st.textContent = 'Test…'; st.classList.remove('ok');
+    const chk = omRelayCheck(om.relay);
+    if (chk.error) { omSay(OM_RELAY_ERR[chk.error]); updateGenerateBtn(); return false; }
+    // 1) le relais répond-il ?
+    let res, p = null;
+    try { res = await withTimeout(fetch(om.relay + '/ping'), 15000, 'Relais'); }
+    catch (e) {
+        omSay('Le relais ne répond pas à ' + om.relay + '. Vérifiez l\'adresse (copiée depuis Cloudflare, terminée par .workers.dev) et que le déploiement est terminé (bouton « Deploy »). Juste après la création, attendez une minute puis réessayez.');
+        updateGenerateBtn(); return false;
+    }
+    try { p = await res.clone().json(); } catch (e) {}
+    if (res.status === 403) { omSay('Le relais refuse cette application (origine non autorisée). Dans le code du relais, ALLOWED_ORIGINS doit contenir ' + location.origin + '.'); updateGenerateBtn(); return false; }
+    if (!p || p.relais !== '1min.ai') {
+        omSay('Cette adresse répond, mais ce n\'est pas le relais 1min.ai (par exemple le Worker « Hello World » de départ). Dans Cloudflare : Edit code → remplacez tout par le code du relais (📋 Copier le code) → Deploy.');
+        updateGenerateBtn(); return false;
+    }
+    om.serverKey = !!p.cleServeur; saveOm();
+    if (!om.key && !om.serverKey) { omSay('Relais trouvé ✓. Il manque votre clé 1min.ai : collez-la à l\'étape 3 (ou ajoutez le secret ONEMIN_KEY sur le relais), puis « Enregistrer et tester ».'); updateGenerateBtn(); return false; }
+    // 2) la clé est-elle acceptée ? (lecture d'un résultat inexistant : aucun crédit consommé)
     try {
-        const p = await omFetch('/ping');
-        om.serverKey = !!p.cleServeur; saveOm();
-        await omFetch('/api/results/00000000-0000-0000-0000-000000000000');   // valide la clé sans consommer de crédit
-        st.textContent = '✓ prêt'; st.classList.add('ok');
-        showToast('1min.ai connecté' + (om.serverKey ? ' (clé gardée sur le relais)' : ''), 'success');
-    } catch (e) { st.textContent = '⚠️ ' + e.message; st.classList.remove('ok'); showToast('1min.ai : ' + e.message, 'error', 5000); }
+        const r = await withTimeout(fetch(om.relay + '/api/results/00000000-0000-0000-0000-000000000000', { headers: om.key ? { 'API-KEY': om.key } : {} }), 20000, '1min.ai');
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 401 || r.status === 403) {
+            omSay('Le relais fonctionne ✓, mais 1min.ai refuse la clé (' + (j.errorCode || j.message || 'HTTP ' + r.status) + '). ' +
+                (om.serverKey && !om.key ? 'Corrigez le secret ONEMIN_KEY dans Cloudflare (Settings → Variables and Secrets), puis Deploy.' : 'Recopiez la clé depuis votre compte 1min.ai (rubrique API), sans espace, puis « Enregistrer et tester ».'));
+            updateGenerateBtn(); return false;
+        }
+        if (r.status >= 500) { omSay('Le relais fonctionne ✓, mais 1min.ai répond une erreur (HTTP ' + r.status + '). Réessayez dans quelques minutes.'); updateGenerateBtn(); return false; }
+    } catch (e) { omSay('Le relais fonctionne ✓, mais 1min.ai ne répond pas (' + e.message + '). Réessayez dans un instant.'); updateGenerateBtn(); return false; }
+    omSay('✓ 1min.ai est prêt' + (om.serverKey ? ' (clé gardée en secret sur le relais)' : '') + '. Choisissez 1min.ai dans « 🧩 Fournisseurs » pour les images ou les vidéos.', true);
+    showToast('1min.ai connecté', 'success');
     updateGenerateBtn();
+    return true;
+}
+async function omCopyCode() {
+    const ta = document.getElementById('om-code');
+    let code = '';
+    try { code = await (await fetch(new URL('relais-1min/worker.js', location.href).href, { cache: 'no-store' })).text(); } catch (e) {}
+    if (!code || !/relais/i.test(code)) { showToast('Code introuvable : ouvrez le dossier relais-1min sur GitHub', 'error', 5000); window.open('https://github.com/aliand0810/dessin-anime-enfants/blob/main/relais-1min/worker.js', '_blank'); return; }
+    ta.value = code;
+    try { await navigator.clipboard.writeText(code); showToast('Code du relais copié : collez-le dans Cloudflare (Edit code)', 'success', 4000); }
+    catch (e) { ta.classList.remove('hidden'); ta.focus(); ta.select(); showToast('Sélectionnez le code affiché puis copiez-le', 'warn', 4000); }
 }
 
 // Clés nécessaires selon les choix (texte, images, vidéos)
@@ -7735,7 +7817,24 @@ function stopAllVideos() {
         const relay = document.getElementById('om-relay'), key = document.getElementById('om-key'), st = document.getElementById('om-state'), cust = document.getElementById('om-custom-image');
         relay.value = om.relay || ''; key.value = om.key || ''; cust.value = om.customImage || '';
         if (omReady()) { st.textContent = '✓ configuré'; st.classList.add('ok'); }
-        document.getElementById('om-save').onclick = () => { om.relay = relay.value.trim().replace(/\/+$/, ''); om.key = key.value.trim(); saveOm(); _omAsset.clear(); omTest(); };
+        else if (om.relay && omRelayCheck(om.relay).error) omSay(OM_RELAY_ERR[omRelayCheck(om.relay).error]);   // ancienne adresse incorrecte enregistrée
+        document.getElementById('om-save').onclick = () => {
+            const chk = omRelayCheck(relay.value);
+            om.relay = chk.url || relay.value.trim();
+            if (chk.url) relay.value = chk.url;
+            om.key = key.value.trim().replace(/^(api-key\s*:|bearer)\s*/i, '').replace(/^["']|["']$/g, '').trim();
+            key.value = om.key;
+            saveOm(); _omAsset.clear(); omTest();
+        };
+        document.getElementById('om-copy').onclick = omCopyCode;
+        // 1min.ai choisi comme fournisseur mais pas encore prêt : on ouvre l'assistant
+        ['image-engine', 'video-engine'].forEach(id => document.getElementById(id).addEventListener('change', e => {
+            if (e.target.value.startsWith('1min') && !omReady()) {
+                const b = document.getElementById('om-box'); b.open = true;
+                b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast('Configurez d\'abord 1min.ai (3 étapes)', 'warn', 4000);
+            }
+        }));
         cust.oninput = () => { om.customImage = cust.value.trim(); saveOm(); updateGenerateBtn(); };
         ['image-engine', 'video-engine', 'text-engine'].forEach(id => document.getElementById(id).addEventListener('change', () => { updateEnginesSummary(); updateGenerateBtn(); }));
         updateEnginesSummary();

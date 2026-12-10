@@ -517,6 +517,11 @@
     @media (max-width: 760px) { .ce-grid { grid-template-columns: 1fr; } .ce-img { max-width: 240px; } }
     .ch-edit label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.76rem; color: var(--ink-dim); margin-bottom: 0.7rem; }
     .ch-edit label small { color: var(--ink-faint); font-size: 0.66rem; } .ch-edit textarea { min-height: 80px; }
+    .story-photo { margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+    .photo-box { display: flex; gap: 0.6rem; align-items: flex-start; width: 100%; }
+    .photo-box img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); flex: none; }
+    .photo-info { flex: 1; min-width: 0; }
+    .photo-info .voice-note { margin: 0 0 0.4rem; }
     .story-rec { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
     .story-rec .voice-note { flex-basis: 100%; margin: 0; }
     .story-rec .file-btn { cursor: pointer; }
@@ -698,6 +703,15 @@
     </div>
     <div class="section-body"><div class="section-content">
         <textarea id="idea-input" placeholder="Exemple : Un petit lapin nommé Pilou part à la recherche de sa carotte magique dans la forêt enchantée…"></textarea>
+        <div class="story-photo">
+            <label class="btn-mini file-btn">📷 Ajouter une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
+            <div class="photo-box hidden" id="photo-box">
+                <img id="photo-thumb" alt="Photo de départ">
+                <img id="cover-thumb" class="hidden" alt="Pochette">
+                <div class="photo-info"><div class="voice-note" id="photo-state"></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="cover-btn">🎨 Créer la pochette</button><button type="button" class="link-btn" id="photo-del">Retirer</button></div></div>
+            </div>
+        </div>
         <div class="story-rec">
             <button type="button" class="btn-mini" id="story-rec-btn">🎙️ Raconter à voix haute</button>
             <label class="btn-mini file-btn">📂 Importer un audio<input type="file" id="story-rec-file" accept="audio/*" hidden></label>
@@ -705,7 +719,7 @@
             <div class="story-rec-live hidden" id="story-rec-live">● Enregistrement…</div>
             <div class="story-rec-saved hidden" id="story-rec-saved">
                 <audio id="story-rec-audio" controls preload="none"></audio>
-                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
             </div>
             <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Créer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
         </div>
@@ -1106,6 +1120,7 @@
             </label>
             <label class="vw-opt"><input type="checkbox" id="vw-music" checked> 🎵 Musique</label>
             <select id="vw-music-style" class="vw-sel"></select>
+            <label class="board-check" title="Votre enregistrement remplace la voix de synthèse, avec sous-titres"><input type="checkbox" id="vw-myvoice"> 🎙️ Ma voix + sous-titres</label>
             <button type="button" class="vw-mini" id="vw-music-test" title="Écouter la mélodie">♪</button>
             <input type="range" id="vw-music-vol" min="0" max="100" value="40" title="Volume de la musique">
             <label class="vw-opt"><input type="checkbox" id="vw-anim" checked> 🎞 Animation</label>
@@ -1135,9 +1150,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.18.0';
+const APP_VERSION = '3.19.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.19.0', 'Photo de départ : elle inspire l\'histoire, les images et la pochette ; vidéo avec votre voix enregistrée et sous-titres synchronisés'],
     ['3.18.0', 'Raconter à voix haute : enregistrement, texte écrit automatiquement, votre voix en fond pendant la lecture ; sauvegarde complète dans un fichier (sans compte)'],
     ['3.17.0', '1min.ai intégré (via un relais) : images Flux / Gemini et vidéos Kling / Hailuo / Seedance ; choix du fournisseur pour l\'histoire, les images et les vidéos'],
     ['3.16.0', 'Claude : dessin animé dessiné et animé par Claude (personnages identiques dans chaque scène, décors animés), enregistrable en MP4 ; Claude peut aussi écrire l\'histoire'],
@@ -2117,7 +2133,7 @@ function missingKeyMsg() {
 const STORY_REC_ID = '__histoire_voix__';
 const storyRec = { rec: null, chunks: [], sr: null, t0: 0, timer: 0, buffer: null, blob: null, base: '' };
 async function loadStoryRec() {
-    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; } } catch (e) {}
+    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; storyRec.segs = r.segs || []; storyRec.text = r.text || ''; } } catch (e) {}
     renderStoryRec();
 }
 async function storyRecBuffer() {
@@ -2141,7 +2157,9 @@ function renderStoryRec() {
 async function saveStoryBlob(blob, source) {
     storyRec.blob = blob; storyRec.buffer = null;
     let duration = 0; try { duration = Math.round((await storyRecBuffer()).duration); } catch (e) {}
-    await dbPutRec({ id: STORY_REC_ID, role: 'histoire', text: document.getElementById('idea-input').value.slice(0, 4000), blob, type: blob.type, duration, source, project: 'Histoire racontée', createdAt: Date.now() });
+    if (source !== 'micro') storyRec.segs = [];
+    storyRec.text = document.getElementById('idea-input').value.slice(0, 4000);
+    await dbPutRec({ id: STORY_REC_ID, role: 'histoire', text: storyRec.text, segs: storyRec.segs || [], blob, type: blob.type, duration, source, project: 'Histoire racontée', createdAt: Date.now() });
     _recKeys.add(STORY_REC_ID);
     if (typeof scheduleDriveBackup === 'function') scheduleDriveBackup();
     renderStoryRec();
@@ -2172,16 +2190,19 @@ async function toggleStoryRec() {
         const sr = new SR(); storyRec.sr = sr;
         sr.lang = 'fr-FR'; sr.continuous = true; sr.interimResults = true;
         storyRec.base = idea.value.trim() ? idea.value.trim() + ' ' : '';
-        let finals = '';
+        let finals = '', segStart = null;
+        storyRec.segs = [];
         sr.onresult = ev => {
             let interim = '';
+            if (segStart === null) segStart = Math.max(0, (Date.now() - storyRec.t0) / 1000 - 0.6);
             for (let i = ev.resultIndex; i < ev.results.length; i++) {
                 const t = ev.results[i][0].transcript;
-                if (ev.results[i].isFinal) finals += t.trim() + ' '; else interim += t;
+                if (ev.results[i].isFinal) { finals += t.trim() + ' '; if (t.trim()) storyRec.segs.push({ t: +segStart.toFixed(2), text: t.trim() }); segStart = null; } else interim += t;
             }
             idea.value = storyRec.base + finals + interim;
         };
-        sr.onend = () => { if (storyRec.rec && storyRec.sr === sr) { storyRec.base = storyRec.base + finals; finals = ''; try { sr.start(); } catch (e) {} } else { idea.value = (storyRec.base + finals).trim(); storyRec.sr = null; idea.dispatchEvent(new Event('input')); } };
+        sr.onend = () => { if (!storyRec.rec && storyRec.blob) dbGetRec(STORY_REC_ID).then(r => { if (r) { r.segs = storyRec.segs; r.text = storyRec.text = idea.value.trim(); dbPutRec(r); } }).catch(() => {});
+            if (storyRec.rec && storyRec.sr === sr) { storyRec.base = storyRec.base + finals; finals = ''; try { sr.start(); } catch (e) {} } else { idea.value = (storyRec.base + finals).trim(); storyRec.sr = null; idea.dispatchEvent(new Event('input')); } };
         sr.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { storyRec.sr = null; showToast('Dictée indisponible ici : l\'audio est enregistré quand même', 'warn', 5000); } };
         try { sr.start(); } catch (e) {}
     } else if (!SR && document.getElementById('story-rec-dictate').checked) showToast('Ce navigateur ne transcrit pas la voix (essayez Chrome, Edge ou Safari) : l\'audio est enregistré quand même', 'warn', 6000);
@@ -2201,6 +2222,8 @@ function setupStoryRec() {
         const sel = document.getElementById('vw-music-style'); if (sel.value === 'myrec') sel.value = 'happy';
         renderStoryRec();
     });
+    document.getElementById('story-rec-video').addEventListener('click', voiceVideo);
+    setupPhoto();
     document.getElementById('story-rec-bg').addEventListener('click', () => {
         const sel = document.getElementById('vw-music-style'); sel.value = 'myrec'; sel.dispatchEvent(new Event('change'));
         document.getElementById('vw-music').checked = true; document.getElementById('vw-music').dispatchEvent(new Event('change'));
@@ -2208,6 +2231,134 @@ function setupStoryRec() {
         showToast('Votre voix jouera en fond pendant la lecture', 'success');
     });
     loadStoryRec();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// PHOTO DE DÉPART : elle inspire l'histoire, les images et la pochette
+// ══════════════════════════════════════════════════════════════════
+const PHOTO_LS = 'da_story_photo', COVER_LS = 'da_story_cover';
+const storyPhoto = (() => { try { return JSON.parse(localStorage.getItem(PHOTO_LS) || 'null'); } catch (e) { return null; } })() || null;   // { data, fr, en, hosted }
+let _coverImg = null;
+const savePhoto = () => { try { storyPhoto ? localStorage.setItem(PHOTO_LS, JSON.stringify(storyPhoto)) : localStorage.removeItem(PHOTO_LS); } catch (e) { showToast('Photo trop lourde pour être gardée', 'warn'); } };
+let _photo = storyPhoto;
+function shrinkPhoto(file, max = 768) {
+    return new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => { const k = Math.min(1, max / Math.max(i.width, i.height)); const c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', 0.85)); };
+        i.onerror = () => rej(new Error('image illisible')); i.src = URL.createObjectURL(file);
+    });
+}
+async function describePhoto() {
+    if (!_photo || !getClaudeKey()) return;
+    const st = document.getElementById('photo-state'); st.textContent = 'Claude regarde la photo…';
+    try {
+        const raw = await callClaude('Tu décris des photos pour créer des histoires illustrées pour enfants. Réponds uniquement en JSON.', [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: _photo.data.split(',')[1] } },
+            { type: 'text', text: 'Décris cette photo pour qu\'un illustrateur reprenne les mêmes éléments (personnes ou animaux : âge apparent, cheveux, vêtements et couleurs ; lieu ; objets importants ; ambiance, saison, lumière). Pas de noms réels, pas de suppositions sur l\'identité. JSON : {"fr": "2 à 4 phrases en français", "en": "same description in English, concise, for an image prompt"}' }
+        ], { maxTokens: 700, temperature: 0.3, label: 'photo' });
+        const j = parseJsonLoose(raw);
+        _photo.fr = j.fr || ''; _photo.en = j.en || ''; savePhoto();
+        st.textContent = '✓ ' + _photo.fr;
+    } catch (e) { st.textContent = 'Description impossible (' + e.message + ') — la photo servira quand même de modèle.'; }
+}
+async function photoRefUrl() {
+    if (!_photo) return '';
+    if (_photo.hosted) return _photo.hosted;
+    if (imgbbKey()) { try { _photo.hosted = await hostPermanently(await (await fetch(_photo.data)).blob()); savePhoto(); return _photo.hosted; } catch (e) {} }
+    return imageProvider() === '1min' ? _photo.data : '';      // 1min.ai reçoit le fichier directement
+}
+const photoPrompt = () => _photo && _photo.fr ? '\n\nPHOTO DE DÉPART fournie par l\'utilisateur : ' + _photo.fr + '\nReprends ces éléments (personnages, lieu, objets, couleurs) dans l\'histoire et dans les descriptions d\'images.' : '';
+const photoImageNote = () => _photo && _photo.en ? 'Based on the user\'s photo: ' + _photo.en + ' Keep these same people/animals, clothes, colors, place and objects, drawn in the chosen style. ' : '';
+function renderPhoto() {
+    const box = document.getElementById('photo-box'), has = !!_photo;
+    box.classList.toggle('hidden', !has);
+    if (has) {
+        document.getElementById('photo-thumb').src = _photo.data;
+        if (!document.getElementById('photo-state').textContent) document.getElementById('photo-state').textContent = _photo.fr ? '✓ ' + _photo.fr : (getClaudeKey() ? '' : 'Ajoutez une clé Claude pour que l\'histoire reprenne le contenu de la photo ; sinon elle sert seulement de modèle visuel.');
+    }
+    const cv = (() => { try { return localStorage.getItem(COVER_LS); } catch (e) { return null; } })();
+    const ci = document.getElementById('cover-thumb');
+    ci.classList.toggle('hidden', !cv); if (cv) ci.src = cv;
+}
+async function makeCover() {
+    if (!state.scenario) { showToast('Créez d\'abord l\'histoire (bouton Créer)', 'warn'); return; }
+    const btn = document.getElementById('cover-btn'); btn.disabled = true; btn.textContent = '🎨 Pochette en cours…';
+    try {
+        const sc = state.scenario, ref = await photoRefUrl();
+        const refs = [ref].concat(sc.characters.map(c => c.refUrl).filter(Boolean)).filter(Boolean).slice(0, 3);
+        const prompt = (ref ? 'The first reference image is the user\'s photo: reuse its people, place, objects and colors. ' : '') + photoImageNote() +
+            'Book cover illustration for a children\'s story titled "' + sc.title + '". Main characters together in a joyful, iconic pose: ' + sc.characters.map(c => c.name + ' = ' + c.appearance).join('; ') +
+            '. Leave empty space at the top for the title. ' + (STYLES[state.selectedStyle] || STYLES['cartoon-cute']) + '. Square, children friendly, no text, no letters, no watermark.';
+        const url = await callImageAPI(prompt, '1K', '1:1', refs.length ? refs : undefined);
+        const blob = await getImageBlob(url);
+        const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+        try { localStorage.setItem(COVER_LS, data); } catch (e) {}
+        loadCoverImg(); renderPhoto();
+        if (typeof renderBoard === 'function') try { renderBoard(); } catch (e) {}
+        showToast('Pochette créée ✓ (couverture, PDF et vidéo)', 'success');
+    } catch (e) { showToast('Pochette : ' + e.message, 'error', 5000); }
+    finally { btn.disabled = false; btn.textContent = '🎨 Créer la pochette'; }
+}
+function loadCoverImg() {
+    let d = null; try { d = localStorage.getItem(COVER_LS); } catch (e) {}
+    if (!d) { _coverImg = null; return; }
+    const i = new Image(); i.onload = () => { _coverImg = i; }; i.src = d;
+}
+function setupPhoto() {
+    document.getElementById('photo-file').addEventListener('change', async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        try {
+            _photo = { data: await shrinkPhoto(f) }; savePhoto();
+            document.getElementById('photo-state').textContent = '';
+            renderPhoto(); describePhoto();
+        } catch (err) { showToast('Photo : ' + err.message, 'error'); }
+    });
+    document.getElementById('photo-del').addEventListener('click', () => { _photo = null; savePhoto(); try { localStorage.removeItem(COVER_LS); } catch (e) {} _coverImg = null; document.getElementById('photo-state').textContent = ''; renderPhoto(); });
+    document.getElementById('cover-btn').addEventListener('click', makeCover);
+    loadCoverImg(); renderPhoto();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIDÉO AVEC MA VOIX : l'enregistrement est la narration, sous-titres synchronisés
+// ══════════════════════════════════════════════════════════════════
+const myVoice = { on: false, text: '', segs: [] };
+// Sous-titres : moments notés pendant la dictée ; sinon le texte est réparti sur la durée
+function voiceSubtitles(dur) {
+    if (storyRec.segs && storyRec.segs.length) return storyRec.segs.map((s, i, a) => ({ t: s.t, end: a[i + 1] ? a[i + 1].t : dur, text: s.text }));
+    const txt = (storyRec.text || document.getElementById('idea-input').value || '').trim();
+    const parts = txt.split(/(?<=[.!?…])\s+|\n+/).flatMap(p => p.length > 110 ? p.match(/.{1,100}(\s|$)/g) : [p]).map(p => p.trim()).filter(Boolean);
+    const total = parts.reduce((n, p) => n + p.length, 0) || 1;
+    let t = 0;
+    return parts.map(p => { const d = dur * p.length / total; const o = { t, end: t + d, text: p }; t += d; return o; });
+}
+async function playMyVoice(token) {
+    const buf = await storyRecBuffer();
+    if (!buf) { showToast('Enregistrement introuvable', 'error'); return; }
+    const c = audioHub.get(), src = c.createBufferSource(); src.buffer = buf;
+    const g = c.createGain(); g.gain.value = 1; src.connect(g); g.connect(audioHub.out);
+    const subs = voiceSubtitles(buf.duration), n = sortedImages().length;
+    myVoice.on = true; myVoice.segs = subs;
+    const done = new Promise(r => { src.onended = r; });
+    const t0 = c.currentTime; src.start();
+    const cap = () => document.getElementById('vw-caption');
+    let lastIdx = -1, lastSub = -1;
+    const loop = setInterval(() => {
+        if (token !== viewer.token) { try { src.stop(); } catch (e) {} return; }
+        const t = c.currentTime - t0;
+        const idx = Math.min(n - 1, Math.floor(t / buf.duration * n));
+        if (idx !== lastIdx && viewer.mode !== 'pages') { lastIdx = idx; viewer.index = idx; renderViewer(); lastSub = -1; anim.wordIdx = 9999; }
+        const si = subs.findIndex(s => t >= s.t && t < s.end);
+        if (si !== lastSub) { lastSub = si; myVoice.text = si >= 0 ? subs[si].text : ''; const el = cap(); if (el) el.textContent = myVoice.text; }
+    }, 120);
+    await done; clearInterval(loop);
+    myVoice.on = false; myVoice.text = '';
+}
+async function voiceVideo() {
+    if (!storyRec.blob) { showToast('Enregistrez d\'abord votre histoire', 'warn'); return; }
+    if (!state.images.length) { showToast('Créez d\'abord les images (bouton Créer), puis revenez ici', 'warn', 5000); return; }
+    document.getElementById('vw-myvoice').checked = true;
+    await openViewer('story');
+    openRecSetup();
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -2338,7 +2489,7 @@ Génère un JSON valide :
   ]
 }
 
-Réponds UNIQUEMENT en JSON valide, sans markdown.` + pickedCharsPrompt();
+Réponds UNIQUEMENT en JSON valide, sans markdown.` + pickedCharsPrompt() + photoPrompt();
 
         let scenario = null;
         for (let tryN = 1; tryN <= 3 && !scenario; tryN++) {
@@ -2366,6 +2517,7 @@ Réponds UNIQUEMENT en JSON valide, sans markdown.` + pickedCharsPrompt();
 
         // ═══ ÉTAPE 2 : IMAGES ═══
         if (!isClaudeMode()) await ensureCharacterSheets(scenario);
+        if (_photo && !isClaudeMode()) { _photo.ref = await photoRefUrl().catch(() => ''); if (!_photo.ref) logConsole('Photo : utilisée par sa description (ajoutez une clé ImgBB pour l\'envoyer aussi comme modèle visuel).', 'info'); }
         logConsole('ÉTAPE 2/' + (state.mode === 'video' ? 3 : 2) + ' — Images (image par image)', 'success');
 
         if (isClaudeMode()) await claudeDrawAllScenes(scenario);
@@ -2557,11 +2709,13 @@ function buildImagePrompt(scene, refChars) {
         ? 'The reference image' + (refChars.length > 1 ? 's show ' : ' shows ') + refChars.map(c => c.name).join(', ') + ': reproduce ' + (refChars.length > 1 ? 'these characters' : 'this character') +
           ' with the identical face, hairstyle, body proportions and the exact same clothes and colors; only the pose, expression and background change. '
         : '';
-    return refNote + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
+    return refNote + photoImageNote() + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
 }
 function sceneImageRequest(scene) {
     const refChars = sceneRefs(scene);
-    return { prompt: buildImagePrompt(scene, refChars), refs: refChars.map(c => c.refUrl) };
+    const refs = refChars.map(c => c.refUrl);
+    if (_photo && _photo.ref && refs.length < 3) refs.push(_photo.ref);
+    return { prompt: buildImagePrompt(scene, refChars) + (_photo && _photo.ref ? ' The last reference image is the user\'s photo: reuse its place, objects and colors.' : ''), refs };
 }
 
 async function regenerateImage(sceneIndex) {
@@ -2944,8 +3098,9 @@ function drawCoverPage(c, L, o, loaded, imgs) {
     tLines.forEach((l, i) => ctx.fillText(l, W / 2, H * 0.11 + i * 100 * u));
     const top = H * 0.11 + tLines.length * 100 * u;
     const side = Math.min(W * 0.75, H - top - 260 * u);
-    if (loaded[0] && side > 50) {
-        ctx.drawImage(loaded[0], (W - side) / 2, top, side, side);
+    const coverPic = _coverImg || loaded[0];
+    if (coverPic && side > 50) {
+        ctx.drawImage(coverPic, (W - side) / 2, top, side, side);
         if (o.isComic) { ctx.strokeStyle = '#111'; ctx.lineWidth = 8 * u; ctx.strokeRect((W - side) / 2, top, side, side); }
     }
     ctx.fillStyle = '#777'; ctx.font = Math.round(32 * u) + 'px sans-serif';
@@ -5722,7 +5877,15 @@ async function startReading() {
     const token = ++viewer.token;
     document.getElementById('viewer').classList.add('reading');
     document.getElementById('vw-play').textContent = '⏸ Pause';
-    if (document.getElementById('vw-music').checked) music.start(document.getElementById('vw-music-style').value);
+    const useMyVoice = document.getElementById('vw-myvoice').checked && storyRec.blob;
+    if (document.getElementById('vw-music').checked && !(useMyVoice && document.getElementById('vw-music-style').value === 'myrec')) music.start(document.getElementById('vw-music-style').value);
+    if (useMyVoice) {
+        if (viewer.mode === 'pages') setViewerMode('story');
+        music.duck(true);
+        try { await playMyVoice(token); } catch (e) { logConsole('Lecture avec ma voix : ' + e.message, 'warn'); }
+        music.duck(false);
+        if (token === viewer.token) { await sleep(600); viewer.playing = false; }
+    }
     while (viewer.playing && token === viewer.token) {
       try {
         if (viewer.mode === 'pages') {
@@ -6073,7 +6236,7 @@ function drawRecFrame() {
     }
 
     // texte de narration, mot courant surligné
-    const txt = narrationOf(sc);
+    const txt = myVoice.on ? myVoice.text : narrationOf(sc);
     if (txt) {
         const fs = Math.round((L.landscape ? 46 : 42) * u), lh = fs * 1.35;
         ctx.font = fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';

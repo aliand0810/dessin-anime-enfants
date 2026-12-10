@@ -1,0 +1,3 @@
+mp4-muxer 5.2.2 (Vanilagy, licence MIT) — https://github.com/Vanilagy/mp4-muxer
+Assemble la vidéo H.264 et le son (AAC ou Opus) dans un fichier MP4 lors du « calcul rapide » des vidéos.
+Chargé uniquement quand une vidéo est créée.

@@ -11,7 +11,11 @@
 const ALLOWED_ORIGINS = [
   'https://aliand0810.github.io',
 ];
-const FILE_HOSTS = /(^|\.)1min\.ai$|\.amazonaws\.com$|\.r2\.cloudflarestorage\.com$/;
+const FILE_HOSTS = /(^|\.)1min\.ai$|\.amazonaws\.com$|\.r2\.cloudflarestorage\.com$|(^|\.)agnes-ai\.com$/;
+// Autres serveurs de fichiers autorisés (ex. celui des clips Agnes indiqué dans la console de l'application) :
+// variable FILE_HOSTS dans Cloudflare, noms de domaine séparés par des virgules (ex. « cdn.exemple.com, exemple.net »).
+const extraHost = (host, env) => String(env.FILE_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+  .some(d => host === d || host.endsWith('.' + d));
 
 function corsHeaders(origin) {
   return {
@@ -41,7 +45,7 @@ export default {
       // téléchargement d'un fichier généré (vidéo, image) depuis le stockage 1min.ai
       let f;
       try { f = new URL(url.searchParams.get('url') || ''); } catch (e) { return new Response('Adresse invalide', { status: 400, headers: cors }); }
-      if (f.protocol !== 'https:' || !FILE_HOSTS.test(f.hostname)) return new Response('Hôte non autorisé', { status: 400, headers: cors });
+      if (f.protocol !== 'https:' || !(FILE_HOSTS.test(f.hostname) || extraHost(f.hostname, env))) return new Response('Hôte non autorisé', { status: 400, headers: cors });
       target = f.toString();
     } else if (url.pathname.startsWith('/api/')) {
       target = 'https://api.1min.ai' + url.pathname + url.search;

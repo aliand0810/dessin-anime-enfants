@@ -16,3 +16,12 @@ Ce petit relais gratuit (Cloudflare Worker) fait le lien entre l'application et 
 
 Si vous hébergez l'application ailleurs que sur `https://aliand0810.github.io`,
 ajoutez son adresse dans `ALLOWED_ORIGINS` en haut de `worker.js`.
+
+## Clips Agnes dans la vidéo finale (facultatif)
+
+Pour assembler les clips animés dans le MP4, l'application doit pouvoir copier leur fichier.
+Si la console affiche « le serveur … interdit la copie », ajoutez ce nom de domaine dans
+**Settings** → **Variables and Secrets** → **Add** → type **Text**, nom `FILE_HOSTS`,
+valeur = le domaine (plusieurs : séparés par des virgules) → **Deploy**.
+Le relais copiera alors ces clips pour l'application (et seulement depuis vos origines autorisées).
+

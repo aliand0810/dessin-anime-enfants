@@ -192,6 +192,8 @@
     .btn-read.ready:active { transform: translateY(2px); box-shadow: 0 1px 0 #d1a700; }
     @media (max-width: 640px) { .btn-read { padding: 0.7rem 0.8rem; font-size: 0.82rem; } }
     .appbar-center .btn-stop.visible { display: inline-block; }
+    .btn-video.ready { color: #fff; background: linear-gradient(135deg, #ff6b9d, #b44dff); border-color: transparent; box-shadow: 0 3px 0 #8f2f7a; }
+    .btn-video.ready:active { transform: translateY(2px); box-shadow: 0 1px 0 #8f2f7a; }
     .appbar-right { display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; }
     .icon-btn { padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
     .api-dot { width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--error); cursor: pointer; box-shadow: 0 0 0 3px rgba(192,57,43,0.25); }
@@ -204,8 +206,9 @@
     @media (max-width: 640px) {
         .appbar { grid-template-columns: 1fr auto; padding: 0.6rem 0.8rem; }
         .brand-sub { display: none; }
-        .appbar-center { grid-column: 1 / -1; grid-row: 2; }
-        .appbar-center .btn-primary { flex: 1; }
+        .appbar-center { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
+        .appbar-center .btn-primary { flex: 1 1 100%; white-space: normal; line-height: 1.25; padding: 0.65rem 0.8rem; }
+        .appbar-center .btn-read { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; padding: 0.55rem 0.4rem; font-size: 0.78rem; }
     }
     .results-col { min-width: 0; }
 
@@ -279,6 +282,7 @@
     .vc-test { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--accent-child); color: #fff; cursor: pointer; font-size: 0.75rem; }
     .vw-scene .vw-kb { width: 100%; height: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
     .vw-scene .vw-kb img { border-radius: 0; box-shadow: none; transform-origin: 50% 50%; will-change: transform; }
+    .vw-scene .vw-kb video { width: 100%; height: 100%; object-fit: cover; display: block; }
     .viewer.anim-on .vw-scene.narrating .vw-kb img, .viewer.anim-on .vw-scene.talking .vw-kb img { animation: kb0 16s ease-out forwards; }
     .viewer.anim-on .vw-scene.kb1.narrating .vw-kb img, .viewer.anim-on .vw-scene.kb1.talking .vw-kb img { animation-name: kb1; }
     .viewer.anim-on .vw-scene.kb2.narrating .vw-kb img, .viewer.anim-on .vw-scene.kb2.talking .vw-kb img { animation-name: kb2; }
@@ -335,6 +339,21 @@
     @media (max-width: 520px) { .vw-formats { grid-template-columns: repeat(2, 1fr); } }
     .vw-fx { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; pointer-events: none; }
     .vw-saved { margin-top: 0.4rem; color: #7ee2a0; font-weight: 700; } .vw-saved.warn { color: #ffd27a; }
+    .vw-modal.xp-fixed { position: fixed; z-index: 1500; }
+    .xp-box { color: #eee; }
+    .xp-src { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.8rem; }
+    .xp-srcopt { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.7rem; border-radius: 10px; border: 2px solid #2e2e3e; cursor: pointer; font-size: 0.85rem; }
+    .xp-srcopt.sel { border-color: #ff6b9d; background: rgba(255,107,157,0.1); }
+    .xp-srcopt input { display: none; } .xp-srcopt small { color: #aaa; font-size: 0.7rem; }
+    .xp-checks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+    .xp-checks label { display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+    .xp-checks select { margin-left: 0 !important; }
+    #xp-voice { max-width: 100%; }
+    .xp-fast { margin-left: 0.8rem; font-weight: 700; color: #ffd84d; cursor: pointer; white-space: nowrap; }
+    .xp-prog { height: 10px; border-radius: 6px; background: #2a2a38; overflow: hidden; margin: 0.4rem 0 0.6rem; }
+    .xp-prog-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b9d, #b44dff); transition: width 0.3s; }
+    .xp-prog-txt { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.7rem; }
+    .clip-retry { margin-top: 0.5rem; }
     .vprev { margin-top: 0.6rem; padding: 0.7rem 0.8rem; border-radius: 12px; background: linear-gradient(135deg, rgba(255,107,157,0.12), rgba(74,108,247,0.12)); border: 1px solid rgba(255,107,157,0.3); }
     .vprev-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
     .vprev-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; background: var(--panel); position: relative; }
@@ -658,6 +677,7 @@
     <div class="appbar-center">
         <button type="button" class="btn-primary" id="generate-btn" disabled>🎬 Générer le dessin animé</button>
         <button type="button" class="btn-read" id="read-full-btn" disabled title="Lire l'histoire en plein écran, avec la voix (Espace : pause)">▶ Lire en plein écran</button>
+        <button type="button" class="btn-read btn-video" id="video-btn" disabled title="Créer la vidéo MP4 (TikTok, YouTube, Instagram…) en quelques instants">🎥 Vidéo MP4</button>
         <button type="button" class="btn-stop" id="stop-btn">⏹ Arrêter</button>
     </div>
     <div class="appbar-right">
@@ -709,7 +729,7 @@
                 <img id="photo-thumb" alt="Photo de départ">
                 <img id="cover-thumb" class="hidden" alt="Pochette">
                 <div class="photo-info"><div class="voice-note" id="photo-state"></div>
-                <div class="bk-actions"><button type="button" class="btn-mini" id="photo-video-btn">🎬 Vidéo : photo + mon audio</button><button type="button" class="btn-mini" id="cover-btn">🎨 Créer la pochette</button><button type="button" class="link-btn" id="photo-del">Retirer</button></div></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="photo-video-btn">🎬 Vidéo MP4 de la photo</button><button type="button" class="btn-mini" id="cover-btn">🎨 Créer la pochette</button><button type="button" class="link-btn" id="photo-del">Retirer</button></div></div>
             </div>
         </div>
         <div class="story-rec">
@@ -753,6 +773,9 @@
     <div class="section-body"><div class="section-content">
         <div class="control-row">
             <label class="board-check sameface"><input type="checkbox" id="opt-sameface" checked> 🧬 Même visage et même tenue dans toutes les images <small>(crée d'abord une fiche 3D par personnage, envoyée en référence à chaque illustration)</small></label>
+        </div>
+        <div class="control-row">
+            <label class="board-check"><input type="checkbox" id="auto-video"> ⚡ Fabriquer aussi la vidéo MP4 automatiquement à la fin <small>(format et voix de votre dernière vidéo)</small></label>
         </div>
         <div class="control-row">
             <label class="control-label">Type de création</label>
@@ -953,7 +976,7 @@
         <li><b>1</b><span>Collez votre clé API Agnes, puis écrivez l'idée de l'histoire</span></li>
         <li><b>2</b><span>Choisissez le style, le type (dessin animé, BD ou planche) et le nombre de scènes</span></li>
         <li><b>3</b><span>Cliquez sur <em>Générer</em> en haut de l'écran</span></li>
-        <li><b>4</b><span>Lisez-la en plein écran, exportez en PDF ou enregistrez la vidéo</span></li>
+        <li><b>4</b><span>Lisez-la en plein écran, exportez en PDF, ou créez la vidéo avec « 🎥 Vidéo MP4 »</span></li>
     </ol>
 </div>
 
@@ -1068,6 +1091,7 @@
         <div class="player-controls">
             <button type="button" id="play-all-btn">▶ Lire tout</button>
             <button type="button" id="stop-all-btn">⏹ Arrêter</button>
+            <button type="button" id="film-btn" title="Assemble les clips avec la narration, les répliques, la musique et les sous-titres en un seul MP4">🎥 Film complet MP4</button>
         </div>
         <div class="progress-bar"><div class="progress-bar-fill" id="player-progress" style="width:0%"></div></div>
         <div style="font-size:0.75rem;color:var(--ink-dim);margin-top:0.5rem;text-align:center;" id="player-info">Scène 1</div>
@@ -1151,9 +1175,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.20.2';
+const APP_VERSION = '3.21.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.21.0', 'Studio vidéo : bouton « 🎥 Vidéo MP4 », calcul rapide (plus besoin de rejouer la lecture), narration toujours présente (voix Piper gratuite si besoin), clips animés assemblés en un seul film, vidéo automatique en fin de création ; clips réessayables et gardés hors ligne ; corrections (iPhone, Ma voix, photo)'],
     ['3.20.2', 'Pochette créée directement depuis la photo, sans créer l\'histoire avant'],
     ['3.20.1', 'Vidéo directe photo + audio : plus besoin de générer les images ni de clé API'],
     ['3.20.0', 'Garder mon histoire telle quelle : le texte dicté est découpé en scènes et illustré sans être réécrit ; les images suivent la voix enregistrée'],
@@ -1253,7 +1278,7 @@ function projectSnapshot() {
         savedAt: Date.now(), idea: state.idea, style: state.selectedStyle, mode: state.mode,
         scenario: state.scenario,
         images: state.images.map(im => ({ sceneIndex: im.sceneIndex, url: im.url })),
-        videos: state.videos.map(v => v ? { sceneIndex: v.sceneIndex, url: v.url, sceneNumber: v.sceneNumber } : null),
+        videos: state.videos.map(v => v ? { sceneIndex: v.sceneIndex, url: v.url, sceneNumber: v.sceneNumber, provider: v.provider || '' } : null),
         femaleCharacters: state.femaleCharacters
     };
 }
@@ -1282,7 +1307,15 @@ async function saveToLibrary(silent) {
             const blob = await fetchImageBlob(im.url);
             if (blob) { blobs[im.sceneIndex] = { url: im.url, blob }; saved++; }
         }
-        await dbPut({ id: state.projectId, title: state.scenario.title, ...projectSnapshot(), blobs });
+        const clips = {}, oldClips = (old && old.clips) || {};
+        for (const v of state.videos) {
+            if (!v || !v.url) continue;
+            const prev = oldClips[v.sceneIndex];
+            if (prev && prev.url === v.url && prev.blob) { clips[v.sceneIndex] = prev; continue; }
+            if (!v._blob) await keepClipCopy(v);
+            if (v._blob) clips[v.sceneIndex] = { url: v.url, blob: v._blob };
+        }
+        await dbPut({ id: state.projectId, title: state.scenario.title, ...projectSnapshot(), blobs, clips });
         saveProject();
         logConsole('Projet enregistré dans la bibliothèque (' + saved + '/' + state.images.length + ' images copiées en local)', 'success');
         if (saved < state.images.length) logConsole('Les images non copiées restent des liens Agnes et peuvent expirer.', 'warn');
@@ -1295,7 +1328,7 @@ async function saveToLibrary(silent) {
     }
 }
 
-function applyProject(p, blobs) {
+function applyProject(p, blobs, clips) {
     stopAllVideos();
     state.projectId = p.id || p.projectId || null;
     state.scenario = p.scenario;
@@ -1312,7 +1345,13 @@ function applyProject(p, blobs) {
         const local = b && b.blob ? URL.createObjectURL(b.blob) : sc && sc.svg ? svgUrl(sc.svg) : null;
         return { ...im, scene: sc, url: sc && sc.svg && /^blob:/.test(im.url) ? local : im.url, localUrl: local };
     });
-    state.videos = (p.videos || []).map(v => v ? { ...v, dialogue: (p.scenario.scenes[v.sceneIndex] || {}).dialogue } : null);
+    state.videos = (p.videos || []).map(v => {
+        if (!v) return null;
+        const o = { ...v, dialogue: (p.scenario.scenes[v.sceneIndex] || {}).dialogue };
+        const c = clips && clips[v.sceneIndex];
+        if (c && c.blob) { o._blob = c.blob; o.localUrl = URL.createObjectURL(c.blob); }
+        return o;
+    });
 
     document.getElementById('idea-input').value = state.idea;
     document.getElementById('generated-images').innerHTML = '';
@@ -1326,7 +1365,7 @@ function applyProject(p, blobs) {
         const ph = document.createElement('div');
         ph.id = 'pending-video-' + i;
         document.getElementById('generated-videos').appendChild(ph);
-        replacePendingWithVideo(i, v.url, v.dialogue, v.sceneNumber || i + 1);
+        replacePendingWithVideo(i, v.localUrl || v.url, v.dialogue, v.sceneNumber || i + 1);
     });
     if (state.videos.some(v => v && v.url)) {
         document.getElementById('section-videos').classList.remove('hidden');
@@ -1341,9 +1380,9 @@ function applyProject(p, blobs) {
 async function restoreProject() {
     const p = loadProject();
     if (!p || !p.scenario) { showToast('Aucun projet sauvegardé', 'warn'); return; }
-    let blobs = null;
-    if (p.projectId) { try { const rec = await dbGet(p.projectId); if (rec) blobs = rec.blobs; } catch (e) {} }
-    applyProject(p, blobs);
+    let blobs = null, clips = null;
+    if (p.projectId) { try { const rec = await dbGet(p.projectId); if (rec) { blobs = rec.blobs; clips = rec.clips; } } catch (e) {} }
+    applyProject(p, blobs, clips);
 }
 function updateRestoreBtn() {
     const p = loadProject();
@@ -1376,7 +1415,7 @@ async function renderLibrary() {
             '<div class="lib-actions"><button type="button" data-open title="Ouvrir">📂</button><button type="button" data-del title="Supprimer">🗑</button></div>';
         row.querySelector('[data-open]').addEventListener('click', () => {
             if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
-            applyProject(it, it.blobs);
+            applyProject(it, it.blobs, it.clips);
         });
         row.querySelector('[data-del]').addEventListener('click', async () => {
             if (!confirm('Supprimer « ' + (it.title || 'ce projet') + ' » de la bibliothèque ?')) return;
@@ -1570,6 +1609,13 @@ function updateReadBtn() {
     b.title = n ? 'Ouvrir l\'histoire en plein écran et lancer la lecture avec la voix (Espace : pause, Échap : fermer)'
                 : 'Disponible dès qu\'une histoire est créée ou ouverte depuis la bibliothèque';
     b.classList.toggle('ready', !!n && !state.isRunning);
+    const v = document.getElementById('video-btn');
+    if (v) {
+        const can = (!!n || !!_photo) && !state.isRunning && !xp.busy;
+        v.disabled = !can;
+        v.classList.toggle('ready', can);
+        v.textContent = xp.busy ? '⏳ Vidéo…' : '🎥 Vidéo MP4';
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -1670,13 +1716,19 @@ async function createVideoTask(firstFrameUrl, lastFrameUrl, prompt) {
 
 async function pollVideo(videoId, index) {
     const startTime = Date.now();
+    let httpErr = 0;
     logConsole('Suivi du clip ' + (index + 1) + '…', 'info');
-    for (let attempt = 0; attempt < 300; attempt++) {
+    while (Date.now() - startTime < 20 * 60000) {
         if (state.stopRequested) throw new Error('Arrêt demandé');
         const url = POLL_BASE + '?video_id=' + encodeURIComponent(videoId) + '&model_name=' + encodeURIComponent(MODEL_VIDEO);
         try {
-            const res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + getApiKey() } });
-            if (!res.ok) { await sleep(POLL_INTERVAL_MS); continue; }
+            const res = await withTimeout(fetch(url, { headers: { 'Authorization': 'Bearer ' + getApiKey() } }), 25000, 'Suivi');
+            if (!res.ok) {
+                // clé refusée ou tâche inconnue : inutile d'insister 20 minutes
+                if ([400, 401, 403, 404].includes(res.status) && ++httpErr >= 4) throw new Error('Échec (HTTP ' + res.status + (res.status === 401 || res.status === 403 ? ' : clé refusée' : ' : tâche introuvable') + ')');
+                await sleep(POLL_INTERVAL_MS); continue;
+            }
+            httpErr = 0;
             const d = await res.json();
             const status = d.status || 'unknown';
             const elapsed = Math.round((Date.now() - startTime) / 1000);
@@ -1690,9 +1742,9 @@ async function pollVideo(videoId, index) {
         } catch (e) {
             if (e.message === 'Arrêt demandé' || e.message.startsWith('Échec') || e.message.startsWith('Terminé')) throw e;
         }
-        await sleep(POLL_INTERVAL_MS);
+        await sleep(Date.now() - startTime > 90000 ? 4000 : POLL_INTERVAL_MS);   // suivi plus espacé après 1 min 30
     }
-    throw new Error('Délai dépassé');
+    throw new Error('Délai dépassé (20 min)');
 }
 
 // Suite de l'histoire par lots de 10 scènes, jusqu'à 50
@@ -2226,7 +2278,7 @@ function setupStoryRec() {
         const sel = document.getElementById('vw-music-style'); if (sel.value === 'myrec') sel.value = 'happy';
         renderStoryRec();
     });
-    document.getElementById('story-rec-video').addEventListener('click', voiceVideo);
+    document.getElementById('story-rec-video').addEventListener('click', () => openRecSetup({ voice: 'mine', source: state.images.length ? 'story' : 'photo' }));
     setupPhoto();
     document.getElementById('story-rec-bg').addEventListener('click', () => {
         const sel = document.getElementById('vw-music-style'); sel.value = 'myrec'; sel.dispatchEvent(new Event('change'));
@@ -2283,6 +2335,7 @@ function renderPhoto() {
     const cv = (() => { try { return localStorage.getItem(COVER_LS); } catch (e) { return null; } })();
     const ci = document.getElementById('cover-thumb');
     ci.classList.toggle('hidden', !cv); if (cv) ci.src = cv;
+    updateReadBtn();          // le bouton « 🎥 Vidéo MP4 » est disponible dès qu'il y a une photo
 }
 async function makeCover() {
     if (!_photo && !state.scenario) { showToast('Ajoutez une photo (📷) ou créez l\'histoire', 'warn'); return; }
@@ -2322,8 +2375,8 @@ function setupPhoto() {
     document.getElementById('photo-del').addEventListener('click', () => { _photo = null; savePhoto(); try { localStorage.removeItem(COVER_LS); } catch (e) {} _coverImg = null; document.getElementById('photo-state').textContent = ''; renderPhoto(); });
     document.getElementById('cover-btn').addEventListener('click', makeCover);
     document.getElementById('photo-video-btn').addEventListener('click', () => {
-        if (!storyRec.blob) { showToast('Ajoutez maintenant votre audio : 🎙️ Raconter à voix haute ou 📂 Importer un audio', 'warn', 6000); document.getElementById('story-rec-btn').scrollIntoView({ block: 'center' }); return; }
-        state.images = []; voiceVideo();
+        if (!storyRec.blob && !xpPhotoText()) { showToast('Enregistrez votre histoire (🎙️ ou 📂) ou écrivez-la : elle sera racontée sur la photo', 'warn', 6000); document.getElementById('story-rec-btn').scrollIntoView({ block: 'center' }); return; }
+        openRecSetup({ source: 'photo', voice: storyRec.blob ? 'mine' : '' });
     });
     loadCoverImg(); renderPhoto();
 }
@@ -2388,30 +2441,6 @@ async function playMyVoice(token) {
     await done; clearInterval(loop);
     myVoice.on = false; myVoice.text = '';
 }
-// Vidéo directe : votre photo (et la pochette) + votre audio, sans génération d'images ni clé API
-function buildPhotoStory() {
-    const pics = [];
-    try { const cv = localStorage.getItem(COVER_LS); if (cv) pics.push(cv); } catch (e) {}
-    if (_photo) pics.push(_photo.data);
-    if (!pics.length) return false;
-    const text = (document.getElementById('idea-input').value || storyRec.text || '').trim();
-    const chunks = text ? splitStory(text, pics.length) : [];
-    while (chunks.length < pics.length) chunks.push('');
-    const first = text.split(/[.!?…\n]/)[0].trim();
-    state.scenario = { title: first.length > 3 && first.length < 60 ? first : 'Mon histoire', characters: [], scenes: pics.map((u, i) => ({ scene_number: i + 1, narration: chunks[i], description: chunks[i], dialogues: [], image_prompt: '' })) };
-    state.images = pics.map((u, i) => ({ url: u, localUrl: u, index: i, sceneIndex: i }));
-    state.mode = 'photo';
-    return true;
-}
-async function voiceVideo() {
-    if (!storyRec.blob) { showToast('Enregistrez ou importez d\'abord votre audio (🎙️ ou 📂)', 'warn', 5000); return; }
-    if (!state.images.length && !buildPhotoStory()) { showToast('Ajoutez une photo (📷) ou créez les images (bouton Créer)', 'warn', 5000); return; }
-    if (_photo && state.images.length && !state.images.some(im => im.url === _photo.data) && state.scenario && !state.scenario.scenes.some(sc => sc.image_prompt)) buildPhotoStory();
-    unlockAudio();
-    document.getElementById('vw-myvoice').checked = true;
-    await openViewer('story');
-    openRecSetup();
-}
 
 // ══════════════════════════════════════════════════════════════════
 // SAUVEGARDE COMPLÈTE DANS UN FICHIER (sans compte, sans Internet)
@@ -2472,6 +2501,739 @@ async function localRestore(file) {
 }
 
 // ══════════════════════════════════════════════════════════════════
+// 🎬 STUDIO VIDÉO : une seule fenêtre pour créer le MP4 (histoire illustrée, ou photo + texte / audio)
+// ⚡ Calcul rapide : la vidéo est fabriquée image par image (WebCodecs), sans rejouer la lecture en temps réel.
+//    Voix (IA, enregistrées ou la vôtre), musique, bruitages, sous-titres et clips animés dans un seul MP4.
+// ══════════════════════════════════════════════════════════════════
+const XP_FPS = 30, XP_SR = 48000, XP_KEY = 'da_xp';
+const xp = { busy: false, cancel: false };
+const xpPrefs = (() => {
+    const d = { format: 'tiktok', q: 1, voice: '', clips: true, fast: true };
+    try { return Object.assign(d, JSON.parse(localStorage.getItem(XP_KEY) || '{}')); } catch (e) { return d; }
+})();
+const saveXpPrefs = () => { try { localStorage.setItem(XP_KEY, JSON.stringify(xpPrefs)); } catch (e) {} };
+const fastVideoOK = () => typeof VideoEncoder === 'function' && typeof VideoFrame === 'function' && typeof OfflineAudioContext === 'function';
+// laisse respirer la page sans minuteur (les minuteurs sont ralentis quand l'onglet est en arrière-plan)
+const yieldUI = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+const xpCheck = () => { if (xp.cancel) throw new Error('Arrêt demandé'); };
+const clipOfScene = si => (state.videos || []).find(v => v && (v.localUrl || v.url) && v.sceneIndex === si) || null;
+
+function loadScriptOnce(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = new URL(src, location.href).href;
+        s.onload = () => test() ? res() : rej(new Error('module vidéo invalide'));
+        s.onerror = () => rej(new Error('module vidéo introuvable (connexion ?)'));
+        document.head.appendChild(s);
+    });
+}
+const loadMuxer = () => loadScriptOnce('vendor/mp4-muxer/mp4-muxer.js', () => !!window.Mp4Muxer).then(() => window.Mp4Muxer);
+
+async function xpVideoConfig(W, H, bitrate) {
+    // H.264 (accepté partout) : High, Main puis Baseline ; niveau 4.0 (1080p) puis 5.0
+    for (const codec of ['avc1.640028', 'avc1.4D4028', 'avc1.42E028', 'avc1.640032', 'avc1.4D4032', 'avc1.42E032']) {
+        const cfg = { codec, width: W, height: H, bitrate, framerate: XP_FPS, latencyMode: 'quality', avc: { format: 'avc' } };
+        try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) return cfg; } catch (e) {}
+    }
+    return null;
+}
+async function xpAudioConfig() {
+    if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return null;
+    for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+        const cfg = { codec, sampleRate: XP_SR, numberOfChannels: 2, bitrate: 128000 };
+        try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) return { cfg, mux }; } catch (e) {}
+    }
+    return null;
+}
+
+// ── Sources de la vidéo ──
+function xpPhotoText() { return (document.getElementById('idea-input').value || storyRec.text || '').trim(); }
+function xpSource(kind) {
+    if (kind === 'photo') {
+        const text = xpPhotoText(), first = text.split(/[.!?…\n]/)[0].trim();
+        let cover = null; try { cover = localStorage.getItem(COVER_LS); } catch (e) {}
+        const pic = (_photo && _photo.data) || cover;
+        // le texte est réparti en petites pages (1 à 2 phrases) sur la même photo
+        const sentences = text ? text.replace(/\s+/g, ' ').split(/(?<=[.!?…])\s+/).filter(Boolean).length : 0;
+        const chunks = text ? splitStory(text, Math.max(1, Math.ceil(sentences / 2))) : [''];
+        const withCover = !!(_photo && cover);
+        return { kind, title: first.length > 3 && first.length < 60 ? first : 'Mon histoire', mode: 'photo', samePic: true,
+                 pics: withCover ? [pic, cover] : [pic], coverPic: withCover ? 1 : null,
+                 list: chunks.map(c => ({ url: pic, pic: 0, sc: { narration: c, description: '', dialogues: [] } })) };
+    }
+    const imgs = sortedImages();
+    return { kind: 'story', title: (state.scenario && state.scenario.title) || 'Mon histoire', mode: state.mode, coverPic: null,
+             pics: imgs.map(im => im.localUrl || im.url),
+             list: imgs.map((im, k) => ({ url: im.localUrl || im.url, pic: k, sc: sceneOf(im), sceneIndex: im.sceneIndex, video: clipOfScene(im.sceneIndex) })) };
+}
+
+// ── Clips animés : copiés en fichiers locaux (sinon le navigateur interdit de les redessiner) ──
+async function xpClipUrl(v) {
+    if (v.localUrl) return v.localUrl;
+    if (/^blob:/.test(v.url)) return v.url;
+    let blob = null;
+    try { const r = await withTimeout(fetch(v.url), 45000, 'Clip'); if (r.ok) { const b = await r.blob(); if (b.size > 1000) blob = b; } } catch (e) {}
+    if (!blob && om.relay) { try { blob = await (await omFetch('/file?url=' + encodeURIComponent(v.url), { raw: true })).blob(); } catch (e) {} }
+    if (!blob) {
+        let host = '?'; try { host = new URL(v.url).hostname; } catch (e) {}
+        logConsole('Clip de la scène ' + (v.sceneIndex + 1) + ' : le serveur ' + host + ' interdit la copie → image fixe à sa place dans la vidéo.', 'warn');
+        return '';
+    }
+    v._blob = blob; v.localUrl = URL.createObjectURL(blob);
+    return v.localUrl;
+}
+// ── Clip MP4 lu image par image (WebCodecs) : beaucoup plus rapide que de déplacer une vidéo à chaque image ──
+function mp4Boxes(dv, start, end) {
+    const out = [];
+    for (let p = start; p + 8 <= end;) {
+        let size = dv.getUint32(p), hs = 8;
+        const type = String.fromCharCode(dv.getUint8(p + 4), dv.getUint8(p + 5), dv.getUint8(p + 6), dv.getUint8(p + 7));
+        if (size === 1) { size = Number(dv.getBigUint64(p + 8)); hs = 16; } else if (size === 0) size = end - p;
+        if (size < hs || p + size > end) break;
+        out.push({ type, body: p + hs, end: p + size, size });
+        p += size;
+    }
+    return out;
+}
+function mp4VideoTrack(buf) {
+    const dv = new DataView(buf);
+    const kids = (b, t) => mp4Boxes(dv, b.body, b.end).filter(x => x.type === t);
+    const kid = (b, t) => b && kids(b, t)[0];
+    const moov = mp4Boxes(dv, 0, buf.byteLength).find(b => b.type === 'moov');
+    if (!moov) return null;
+    for (const trak of kids(moov, 'trak')) {
+        const mdia = kid(trak, 'mdia'), hdlr = kid(mdia, 'hdlr');
+        if (!hdlr || String.fromCharCode(...new Uint8Array(buf, hdlr.body + 8, 4)) !== 'vide') continue;
+        const mdhd = kid(mdia, 'mdhd'), ver = dv.getUint8(mdhd.body);
+        const timescale = dv.getUint32(mdhd.body + (ver === 1 ? 20 : 12));
+        const stbl = kid(kid(mdia, 'minf'), 'stbl'), stsd = kid(stbl, 'stsd');
+        const entry = mp4Boxes(dv, stsd.body + 8, stsd.end)[0];
+        if (!entry || entry.type !== 'avc1') return null;            // H.264 seulement (sinon : lecture classique)
+        const width = dv.getUint16(entry.body + 24), height = dv.getUint16(entry.body + 26);
+        const avcC = mp4Boxes(dv, entry.body + 78, entry.end).find(b => b.type === 'avcC');
+        if (!avcC) return null;
+        const desc = new Uint8Array(buf.slice(avcC.body, avcC.end));
+        const hex = b => b.toString(16).padStart(2, '0');
+        const codec = 'avc1.' + hex(desc[1]) + hex(desc[2]) + hex(desc[3]);
+        const u32 = o => dv.getUint32(o);
+        // tailles, positions et temps de chaque image
+        const stsz = kid(stbl, 'stsz'), fixed = u32(stsz.body + 4), n = u32(stsz.body + 8);
+        const sizes = []; for (let i = 0; i < n; i++) sizes.push(fixed || u32(stsz.body + 12 + i * 4));
+        const stco = kid(stbl, 'stco'), co64 = kid(stbl, 'co64'), offs = [];
+        if (stco) { const c = u32(stco.body + 4); for (let i = 0; i < c; i++) offs.push(u32(stco.body + 8 + i * 4)); }
+        else if (co64) { const c = u32(co64.body + 4); for (let i = 0; i < c; i++) offs.push(Number(dv.getBigUint64(co64.body + 8 + i * 8))); }
+        const stsc = kid(stbl, 'stsc'), sc = [];
+        for (let i = 0, c = u32(stsc.body + 4); i < c; i++) sc.push([u32(stsc.body + 8 + i * 12), u32(stsc.body + 12 + i * 12)]);
+        const pos = [];
+        for (let ch = 0, s = 0; ch < offs.length && s < n; ch++) {
+            let per = 0; for (const [first, cnt] of sc) if (first <= ch + 1) per = cnt;
+            let o = offs[ch];
+            for (let k = 0; k < per && s < n; k++, s++) { pos.push(o); o += sizes[s]; }
+        }
+        const stts = kid(stbl, 'stts'), dts = [], durs = [];
+        let tt = 0;
+        for (let i = 0, c = u32(stts.body + 4); i < c; i++) { const cnt = u32(stts.body + 8 + i * 8), d = u32(stts.body + 12 + i * 8); for (let k = 0; k < cnt; k++) { dts.push(tt); durs.push(d); tt += d; } }
+        const ctts = kid(stbl, 'ctts'), cto = new Array(n).fill(0);
+        if (ctts) { const v1 = dv.getUint8(ctts.body) === 1; let s = 0; for (let i = 0, c = u32(ctts.body + 4); i < c; i++) { const cnt = u32(ctts.body + 8 + i * 8), o = v1 ? dv.getInt32(ctts.body + 12 + i * 8) : u32(ctts.body + 12 + i * 8); for (let k = 0; k < cnt && s < n; k++) cto[s++] = o; } }
+        const stss = kid(stbl, 'stss'), keys = stss ? new Set() : null;
+        if (stss) for (let i = 0, c = u32(stss.body + 4); i < c; i++) keys.add(u32(stss.body + 8 + i * 4));
+        if (pos.length < n || dts.length < n) return null;
+        const cts = dts.map((d, i) => d + cto[i]), min = Math.min(...cts);
+        const samples = sizes.map((size, i) => ({ offset: pos[i], size, key: keys ? keys.has(i + 1) : true,
+            ts: Math.round((cts[i] - min) / timescale * 1e6), dur: Math.round(durs[i] / timescale * 1e6) }));
+        const duration = Math.max(...samples.map(s => s.ts + s.dur)) / 1e6;
+        return { codec, width, height, description: desc, samples, duration };
+    }
+    return null;
+}
+async function xpClipReader(blob) {
+    if (typeof VideoDecoder !== 'function' || typeof EncodedVideoChunk !== 'function') return null;
+    const buf = await blob.arrayBuffer();
+    let tr = null;
+    try { tr = mp4VideoTrack(buf); } catch (e) { tr = null; }
+    if (!tr || !tr.samples.length || !tr.samples[0].key) return null;
+    const config = { codec: tr.codec, codedWidth: tr.width, codedHeight: tr.height, description: tr.description };
+    try { if (!(await VideoDecoder.isConfigSupported(config)).supported) return null; } catch (e) { return null; }
+    const q = []; let err = null, next = 0, flushed = false, cur = null;
+    const dec = new VideoDecoder({ output: f => q.push(f), error: e => { err = e; } });
+    dec.configure(config);
+    return {
+        dur: tr.duration,
+        // dernière image à montrer à l'instant t (s) ; t ne recule jamais pendant une scène
+        async frameAt(t) {
+            const us = t * 1e6;
+            for (let guard = 0; guard < 100000; guard++) {
+                if (err) throw err;
+                q.sort((a, b) => a.timestamp - b.timestamp);
+                while (q.length && q[0].timestamp <= us + 1) { if (cur) cur.close(); cur = q.shift(); }
+                if (q.length || flushed) return cur || q[0] || null;
+                if (next < tr.samples.length) {
+                    if (dec.decodeQueueSize < 6) {
+                        const s = tr.samples[next++];
+                        dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: s.ts, duration: s.dur, data: new Uint8Array(buf, s.offset, s.size) }));
+                    } else await yieldUI();
+                } else { await dec.flush(); flushed = true; }
+            }
+            return cur;
+        },
+        close() { try { dec.close(); } catch (e) {} q.forEach(f => f.close()); q.length = 0; if (cur) { cur.close(); cur = null; } }
+    };
+}
+
+function xpMediaBox() {
+    let box = document.getElementById('xp-media');
+    if (!box) { box = document.createElement('div'); box.id = 'xp-media'; box.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1'; document.body.appendChild(box); }
+    return box;
+}
+async function xpLoadClips(list, forPlayback) {
+    const out = [];
+    for (const it of list) {
+        const v = it.video;
+        if (!v) { out.push(null); continue; }
+        const url = await xpClipUrl(v);
+        if (!url) { out.push(null); continue; }
+        const align = (v.provider || (/^blob:/.test(v.url) ? '1min' : 'agnes')) === '1min' ? 'start' : 'end';
+        if (!forPlayback) {          // calcul rapide : décodage direct du fichier, image par image
+            let blob = v._blob;
+            if (!blob) { try { blob = await (await fetch(url)).blob(); } catch (e) {} }
+            const reader = blob ? await xpClipReader(blob).catch(() => null) : null;
+            if (reader && reader.dur > 0.3) { out.push({ reader, dur: reader.dur, align }); continue; }
+            if (reader) reader.close();
+        }
+        const el = document.createElement('video');
+        el.muted = true; el.playsInline = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+        xpMediaBox().appendChild(el);
+        el.src = url;
+        const ok = await new Promise(r => { const t = setTimeout(() => r(false), 20000); el.onloadeddata = () => { clearTimeout(t); r(true); }; el.onerror = () => { clearTimeout(t); r(false); }; });
+        if (ok && el.duration > 0.3) out.push({ el, dur: el.duration, align });
+        else { el.remove(); out.push(null); }
+    }
+    return out;
+}
+function xpSeek(el, t) {
+    t = Math.max(0, Math.min(t, (el.duration || 0) - 0.04));
+    if (Math.abs(el.currentTime - t) < 0.004 && el.readyState >= 2) return Promise.resolve();
+    return new Promise(r => {
+        const done = () => { clearTimeout(to); el.removeEventListener('seeked', done); r(); };
+        const to = setTimeout(done, 2500);
+        el.addEventListener('seeked', done);
+        el.currentTime = t;
+    });
+}
+// Clip Agnes (image de la scène → image suivante) : il se termine pile à la fin de la scène, comme une transition.
+// Clip 1min.ai (image animée) : il démarre avec la scène, puis garde sa dernière image.
+function xpClipTime(S, clip, t) {
+    const last = clip.dur - 1 / XP_FPS;
+    return Math.max(0, Math.min(last, clip.align === 'end' ? t - (S.t1 - clip.dur) : t - S.t0));
+}
+
+// ── Voix : chaque réplique est préparée en fichier son ──
+async function xpDecode(blob, dctx) { return dctx.decodeAudioData(await blob.arrayBuffer()); }
+const xpEstimate = (text, silent) => silent ? 0.8 + text.length * 0.06 : 0.6 + text.length * 0.065;
+async function xpLine(text, role, eng, single, dctx) {
+    if (!text) return { dur: 0 };
+    if (manualOn()) {                                   // voix enregistrée à la main pour cette réplique : prioritaire
+        const k = recKey(role, text);
+        if (_recKeys.has(k)) {
+            try { const r = await dbGetRec(k); if (r && r.blob) { const buf = await xpDecode(r.blob, dctx); return { buf, rate: 1, dur: buf.duration }; } } catch (e) {}
+        }
+    }
+    if (!eng) return { dur: xpEstimate(text, true) };
+    const isNarr = role === '__narrator__';
+    const tries = eng === 'piper' ? ['piper'] : [eng, 'piper'];
+    for (const e of tries) {
+        try {
+            const asRole = single || e !== eng ? '__narrator__' : role;   // une seule voix : le narrateur prête sa voix, le ton change
+            if (e === 'piper' && e !== eng && !voiceCfg.narrator.piper && _piperStored.size) voiceCfg.narrator.piper = [..._piperStored][0];
+            const limit = e === 'supertonic' ? (st.ready ? 90000 + text.length * 300 : 900000) : isLocalNeural(e) ? (piperNeedsDownload(asRole) ? 300000 : 60000) : 30000;
+            const url = await withTimeout(cloudAudioUrl(text, asRole, e), limit, 'Voix');
+            const buf = await xpDecode(await (await fetch(url)).blob(), dctx);
+            const userRate = parseFloat((document.getElementById('vw-rate') || {}).value || 0.9) / 0.9;
+            let rate = 1;
+            if (e === 'supertonic') {
+                const pb = stPlayback(isNarr ? (voiceCfg.narrator.supertonic || 'F1') : ensureCharVoice(role, 'supertonic'), role);
+                rate = pb.preservesPitch ? 1 : pb.rate;
+            } else if (e === 'piper' && !isNarr) {
+                const tone = TONES[charCfg(role).tone] || TONES.normal;
+                const voiceShift = asRole === '__narrator__' ? (characterGender(role) === 'f' ? 1.1 : 0.94) : 1;
+                rate = Math.max(0.7, Math.min(1.35, (1 + (tone.pitch - 1) * 0.3) * voiceShift * userRate));
+            }
+            if (e !== eng) logConsole('Vidéo : voix Piper utilisée pour « ' + text.slice(0, 30) + '… »', 'warn');
+            return { buf, rate, dur: buf.duration / rate };
+        } catch (err) {
+            logConsole('Vidéo : voix ' + e + ' indisponible pour « ' + text.slice(0, 30) + '… » (' + (err.message || err) + ')', 'warn');
+        }
+    }
+    return { dur: xpEstimate(text, false) };
+}
+
+function xpWordTimes(text, t0, dur) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const w = words.map(o => o.length + 2 + (/[.!?…]$/.test(o) ? 6 : /[,;:]$/.test(o) ? 3 : 0));
+    const total = w.reduce((a, b) => a + b, 0) || 1;
+    let acc = 0;
+    return words.map((o, k) => { const at = t0 + acc / total * dur; acc += w[k]; return at; });
+}
+
+// ── Déroulé de la vidéo (mêmes temps que la lecture en plein écran) ──
+async function xpStoryPlan(src, o, ui) {
+    const dctx = new OfflineAudioContext(2, XP_SR, XP_SR);
+    let eng = o.voice === 'engine' ? voiceCfg.engine : o.voice === 'piper1' ? 'piper' : o.voice === 'supertonic' ? 'supertonic' : null;
+    let single = o.voice === 'piper1';
+    if (eng === 'browser') eng = null;
+    if (eng && !isLocalNeural(eng)) {
+        ui.step('Connexion aux voix IA…', 0.06);
+        if (!(await ensureCloudReady())) {
+            logConsole('Voix IA indisponibles (' + cloud.state + ') : voix Piper gratuite utilisée pour la vidéo.', 'warn');
+            showToast('Voix IA indisponibles : voix Piper gratuite utilisée', 'warn', 5000);
+            eng = 'piper'; single = true;
+        }
+    }
+    const P = { scenes: [], voice: [], duck: [] };
+    const intro = src.kind === 'story' && voiceCfg.intro && src.list[0] && !/^\s*il était une fois/i.test(narrationOf(src.list[0].sc));
+    // toutes les répliques, dans l'ordre de lecture
+    const lines = [];
+    if (intro) lines.push({ text: 'Il était une fois…', role: '__narrator__' });
+    src.list.forEach(it => {
+        if (narrationOf(it.sc)) lines.push({ text: narrationOf(it.sc), role: '__narrator__' });
+        if (src.mode !== 'photo') dialoguesOf(it.sc).forEach(d => lines.push({ text: d.text, role: d.character }));
+    });
+    const jobs = lines.map(l => ({ l, p: null }));
+    const ahead = eng && !isLocalNeural(eng) ? 2 : 0;     // voix calculées sur l'appareil : une à la fois (évite deux téléchargements de la même voix)
+    let k = 0;
+    const next = async () => {
+        for (let a = k; a <= Math.min(jobs.length - 1, k + ahead); a++) if (!jobs[a].p) jobs[a].p = xpLine(jobs[a].l.text, jobs[a].l.role, eng, single, dctx);
+        ui.step(eng ? 'Voix ' + (k + 1) + '/' + jobs.length + '…' : 'Préparation du texte…', 0.05 + 0.3 * k / Math.max(1, jobs.length));
+        const r = await jobs[k].p; k++;
+        xpCheck();
+        return r;
+    };
+    let t = 0;
+    const cov = src.coverPic != null;
+    if (cov) { P.scenes.push({ img: src.coverPic, i: 0, sc: { narration: '' }, keys: [], t0: 0, t1: 3, segs: [{ t: 0, phase: 'idle', text: src.title, wordIdx: 9999 }], kbDur: 3 }); t = 3; }
+    let duckOpen = null;
+    for (let i = 0; i < src.list.length; i++) {
+        xpCheck();
+        const it = src.list[i], sc = it.sc;
+        const S = { img: it.pic, i: i + (cov ? 1 : 0), clip: it.video ? i : null, sc, keys: sceneFx(sc), t0: t, segs: [{ t, phase: 'idle', dialogIdx: -1, wordIdx: -1 }], trig: [] };
+        t += 0.4;
+        if (i === 0 && intro) {
+            const a = await next();
+            duckOpen = t;
+            S.segs.push({ t, phase: 'narr', dialogIdx: -1, wordIdx: -1 });
+            if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
+            t += a.dur + 0.3;
+        }
+        S.readT = t;
+        if (duckOpen == null) duckOpen = t;
+        const narr = narrationOf(sc);
+        if (narr) {
+            const a = await next();
+            const words = xpWordTimes(narr, t, a.dur);
+            S.segs.push({ t, phase: 'narr', dialogIdx: -1, words });
+            if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
+            // explosion, tonnerre, fête : déclenchés au mot qui les raconte
+            const ws = narr.split(/\s+/).filter(Boolean);
+            ws.forEach((w, n) => fxWordKinds(w, S.keys).forEach(kind => S.trig.push({ t: words[n], kind })));
+            t += a.dur;
+            S.segs.push({ t, phase: 'narr', dialogIdx: -1, wordIdx: 9999 });
+        }
+        const dl = src.mode !== 'photo' ? dialoguesOf(sc) : [];
+        for (let d = 0; d < dl.length; d++) {
+            S.segs.push({ t, phase: 'dialog', speaker: dl[d].character, dialogIdx: d, wordIdx: narr ? 9999 : -1 });
+            t += d ? 0.22 : 0.3;
+            const a = await next();
+            if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
+            t += a.dur;
+        }
+        S.segs.push({ t, phase: 'idle', dialogIdx: dl.length ? dl.length - 1 : -1, wordIdx: narr ? 9999 : -1 });
+        P.duck.push([duckOpen, t]); duckOpen = null;
+        t += 0.9;
+        S.t1 = t;
+        P.scenes.push(S);
+    }
+    P.musicEnd = t; P.dur = t + 2.2;
+    P.scenes[P.scenes.length - 1].t1 = P.dur;
+    return P;
+}
+
+// Scène affichée selon l'avancée de la voix (même calcul que la lecture « Ma voix »)
+function xpVoiceBounds(subs, dur, lens) {
+    const n = lens.length;
+    if (n <= 1) return [0];
+    const totalN = lens.reduce((a, b) => a + b, 0), totalS = subs.reduce((a, s) => a + s.text.length, 0);
+    if (!totalN || !totalS || lens.some(l => !l)) return lens.map((_, i) => dur * i / n);
+    const timeAt = pos => { let acc = 0; for (const s of subs) { const L = s.text.length; if (acc + L >= pos) return s.t + (s.end - s.t) * (pos - acc) / Math.max(1, L); acc += L; } return dur; };
+    let acc = 0;
+    return lens.map((l, i) => { const v = i ? timeAt(acc / totalN * totalS) : 0; acc += l; return v; });
+}
+async function xpMyVoicePlan(src, ui) {
+    ui.step('Votre enregistrement…', 0.08);
+    const buf = await storyRecBuffer();
+    if (!buf) throw new Error('enregistrement introuvable : enregistrez ou importez votre audio');
+    const dur = buf.duration;
+    const subs = voiceSubtitles(dur);
+    const P = { scenes: [], voice: [], duck: [], myVoice: true };
+    const cov = src.coverPic != null, lead = cov ? 3 : 0.4;
+    if (cov) P.scenes.push({ img: src.coverPic, i: 0, sc: { narration: '' }, keys: [], t0: 0, t1: lead, segs: [{ t: 0, phase: 'idle', text: src.title, wordIdx: 9999 }], kbDur: lead, title: true });
+    // photo seule : une scène pour tout l'enregistrement ; histoire : les images suivent la voix
+    const list = src.samePic ? [src.list[0]] : src.list;
+    const bounds = xpVoiceBounds(subs, dur, list.map(it => narrationOf(it.sc).length));
+    const end = lead + dur + 0.6 + 2.2;
+    list.forEach((it, k) => {
+        const t0 = k ? lead + bounds[k] : (cov ? lead : 0);
+        const t1 = k < list.length - 1 ? lead + bounds[k + 1] : end;
+        P.scenes.push({ img: it.pic, i: k + (cov ? 1 : 0), clip: it.video ? k : null, sc: it.sc, keys: sceneFx(it.sc), t0, t1, segs: [{ t: t0, phase: 'idle', dialogIdx: -1, wordIdx: -1 }], kbDur: Math.max(14, t1 - t0) });
+    });
+    P.voice.push({ t: lead, buf, rate: 1 });
+    P.duck.push([lead, lead + dur]);
+    P.subs = subs.map(s => ({ t: lead + s.t, end: lead + s.end, text: s.text, words: xpWordTimes(s.text, lead + s.t, Math.max(0.3, s.end - s.t)) }));
+    P.musicEnd = lead + dur + 0.6; P.dur = end;
+    return P;
+}
+
+function xpStateAt(P, S, t) {
+    let g = S.segs[0];
+    for (const s of S.segs) { if (s.t <= t + 1e-6) g = s; else break; }
+    const st = { phase: g.phase || 'idle', speaker: g.speaker || '', dialogIdx: g.dialogIdx != null ? g.dialogIdx : -1, wordIdx: g.wordIdx != null ? g.wordIdx : -1, text: g.text != null ? g.text : null };
+    if (g.words) { st.wordIdx = -1; for (let k = 0; k < g.words.length && g.words[k] <= t; k++) st.wordIdx = k; }
+    if (P.myVoice && !S.title) {
+        const s = P.subs.find(x => t >= x.t && t < x.end);
+        st.text = s ? s.text : '';
+        st.wordIdx = -1;
+        if (s) for (let k = 0; k < s.words.length && s.words[k] <= t; k++) st.wordIdx = k;
+    }
+    return st;
+}
+
+// ── Son : voix + musique + bruitages, mixés hors temps réel ──
+async function xpRenderAudio(P, o) {
+    const oc = new OfflineAudioContext(2, Math.max(1, Math.ceil(P.dur * XP_SR)), XP_SR);
+    const comp = oc.createDynamicsCompressor();      // évite la saturation quand tout joue en même temps
+    comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
+    comp.connect(oc.destination);
+    const out = oc.createGain(); out.connect(comp);
+    P.voice.forEach(v => { const s = oc.createBufferSource(); s.buffer = v.buf; s.playbackRate.value = v.rate || 1; s.connect(out); s.start(v.t); });
+    if (o.music) music.renderOffline(oc, out, o.musicStyle, P.duck, P.musicEnd, o.musicStyle === 'myrec' ? await storyRecBuffer() : null);
+    const scenes = P.scenes.filter(S => S.keys && S.keys.length).map(S => ({ keys: S.keys, t0: S.readT != null ? S.readT : S.t0, t1: S.t1, trig: S.trig || [] }));
+    P.flashes = o.sfx && !P.myVoice ? fx.renderOffline(oc, out, scenes) : [];
+    P.flashes.sort((a, b) => a.t - b.t);
+    return oc.startRendering();
+}
+async function xpEncodeAudio(abuf, ac, muxer) {
+    let err = null;
+    const enc = new AudioEncoder({ output: (ch, meta) => muxer.addAudioChunk(ch, meta), error: e => { err = e; } });
+    enc.configure(ac.cfg);
+    const n = abuf.length, c0 = abuf.getChannelData(0), c1 = abuf.numberOfChannels > 1 ? abuf.getChannelData(1) : c0;
+    for (let i = 0; i < n; i += 4800) {
+        if (err) throw err;
+        xpCheck();
+        const k = Math.min(4800, n - i), data = new Float32Array(k * 2);
+        data.set(c0.subarray(i, i + k), 0); data.set(c1.subarray(i, i + k), k);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: XP_SR, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i / XP_SR * 1e6), data });
+        enc.encode(ad); ad.close();
+        if (enc.encodeQueueSize > 32) await yieldUI();
+    }
+    await enc.flush(); enc.close();
+    if (err) throw err;
+}
+function xpWav(abuf) {          // secours : son en WAV, ajouté ensuite par ffmpeg
+    const n = abuf.length, ch = 2, out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+    const W = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+    W(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); W(8, 'WAVE'); W(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true);
+    out.setUint16(22, ch, true); out.setUint32(24, abuf.sampleRate, true); out.setUint32(28, abuf.sampleRate * ch * 2, true); out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true);
+    W(36, 'data'); out.setUint32(40, n * ch * 2, true);
+    const c0 = abuf.getChannelData(0), c1 = abuf.numberOfChannels > 1 ? abuf.getChannelData(1) : c0;
+    for (let i = 0, p = 44; i < n; i++) { for (const c of [c0, c1]) { const v = Math.max(-1, Math.min(1, c[i])); out.setInt16(p, v < 0 ? v * 0x8000 : v * 0x7fff, true); p += 2; } }
+    return new Blob([out.buffer], { type: 'audio/wav' });
+}
+
+// ── Images de la vidéo ──
+async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
+    let err = null;
+    const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { err = e; } });
+    enc.configure(vcfg);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const N = Math.max(1, Math.ceil(P.dur * XP_FPS)), flashes = P.flashes || [];
+    const thumbAt = Math.min(N - 1, Math.round(Math.min(3.5, P.dur / 2) * XP_FPS));
+    const waitQueue = () => new Promise(r => { if ('ondequeue' in enc) enc.addEventListener('dequeue', () => r(), { once: true }); else yieldUI().then(r); });
+    let si = 0, fi = 0, last = -1, thumb = '';
+    const t0 = performance.now();
+    // même photo d'une page à l'autre : le zoom lent continue au lieu de repartir
+    const photoScenes = src.samePic ? P.scenes.filter(x => x.img === 0) : [];
+    const kbSpan = photoScenes.length ? { t0: photoScenes[0].t0, dur: Math.max(14, photoScenes[photoScenes.length - 1].t1 - photoScenes[0].t0) } : null;
+    const kbOrigin = S => kbSpan && S.img === 0 ? { t0: kbSpan.t0, dur: kbSpan.dur, first: S === photoScenes[0] } : null;
+    for (let f = 0; f < N; f++) {
+        if (err) throw err;
+        xpCheck();
+        const t = f / XP_FPS;
+        while (si < P.scenes.length - 1 && t >= P.scenes[si].t1) si++;
+        const S = P.scenes[si];
+        if (si !== last) {
+            const old = last >= 0 && P.scenes[last].clip != null ? clips[P.scenes[last].clip] : null;
+            if (old && old.reader) old.reader.close();          // libère le décodeur du clip précédent
+            last = si; fx.setVisual(S.keys || [], S.t0 * 1000);
+        }
+        while (fi < flashes.length && flashes[fi].t <= t) { if (flashes[fi].t >= S.t0 - 0.05) fx.flashAt(flashes[fi].kind, flashes[fi].t * 1000); fi++; }
+        let pic = imgs[S.img];
+        const clip = S.clip != null ? clips[S.clip] : null;
+        if (clip) {
+            const ct = xpClipTime(S, clip, t);
+            if (clip.reader) { const fr = await clip.reader.frameAt(ct); if (fr) pic = fr; }
+            else { await xpSeek(clip.el, ct); pic = clip.el; }
+        }
+        const prev = P.scenes[si - 1], prevClip = prev && prev.clip != null ? clips[prev.clip] : null;
+        const kb = kbOrigin(S);
+        drawRecFrameAt(g, W, H, t * 1000, Object.assign({
+            i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
+            fadeIn: !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
+            kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip
+        }, xpStateAt(P, S, t)));
+        const frame = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / XP_FPS), duration: Math.round(1e6 / XP_FPS) });
+        enc.encode(frame, { keyFrame: f % (XP_FPS * 2) === 0 });
+        frame.close();
+        if (f === thumbAt) { try { const tc = document.createElement('canvas'); tc.width = 120; tc.height = Math.round(120 * H / W); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); thumb = tc.toDataURL('image/jpeg', 0.7); } catch (e) {} }
+        while (enc.encodeQueueSize > 6) { if (err) throw err; await waitQueue(); }
+        if (f % 12 === 0) { const el = (performance.now() - t0) / 1000, done = (f + 1) / N; ui.frames(done, done > 0.02 ? el / done * (1 - done) : null); await yieldUI(); }
+    }
+    await enc.flush(); enc.close();
+    if (err) throw err;
+    return thumb;
+}
+
+// ── Fenêtre d'avancement ──
+function xpHost() {
+    if (viewer.open) return document.getElementById('vw-recmodal');
+    let m = document.getElementById('xp-modal');
+    if (!m) { m = document.createElement('div'); m.id = 'xp-modal'; m.className = 'vw-modal xp-fixed hidden'; document.body.appendChild(m); }
+    return m;
+}
+function xpProgressUI() {
+    const m = xpHost();
+    m.innerHTML = '<div class="vw-modal-box xp-box"><h3>⚡ Création de la vidéo…</h3>' +
+        '<div class="xp-prog"><div class="xp-prog-fill" id="xp-fill"></div></div><div class="xp-prog-txt" id="xp-txt">Préparation…</div>' +
+        '<div class="vw-modal-note">Calcul direct, sans rejouer la lecture : vous pouvez continuer à utiliser l\'application. Gardez seulement cette page ouverte.</div>' +
+        '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-act="stop">⏹ Annuler</button></div></div>';
+    m.classList.remove('hidden');
+    m.querySelector('[data-act=stop]').onclick = () => { xp.cancel = true; m.querySelector('#xp-txt').textContent = 'Annulation…'; };
+    const set = (txt, frac) => {
+        const f = m.querySelector('#xp-fill'), x = m.querySelector('#xp-txt');
+        if (f && frac != null) f.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+        if (x && txt) x.textContent = txt;
+        setStatus('Vidéo : ' + txt);
+    };
+    return {
+        step: set,
+        frames: (done, eta) => set('Images de la vidéo : ' + Math.round(done * 100) + ' %' + (eta != null ? ' · reste ≈ ' + fmtTime(Math.max(1, eta)) : ''), 0.4 + 0.56 * done),
+        close: () => { m.classList.add('hidden'); setStatus(null); }
+    };
+}
+
+// ── Création complète ──
+async function xpRun(o) {
+    if (xp.busy) return;
+    xp.busy = true; xp.cancel = false;
+    updateReadBtn();
+    const F = VIDEO_FORMATS[o.format] || VIDEO_FORMATS.tiktok;
+    const W = Math.round(F.w * o.q / 2) * 2, H = Math.round(F.h * o.q / 2) * 2;
+    const vcfg = await xpVideoConfig(W, H, o.q === 1 ? 4500000 : 2500000);
+    if (!vcfg) {
+        xp.busy = false; updateReadBtn();
+        showToast('Calcul rapide indisponible sur ce navigateur : la vidéo est filmée pendant la lecture', 'warn', 5000);
+        return xpRealtime(Object.assign({}, o, { voice: ['mine', 'none'].includes(o.voice) ? o.voice : 'engine' }));
+    }
+    stopReading(); stopAllVideos(); music.stop();
+    const ui = xpProgressUI();
+    const t0 = performance.now();
+    let clips = [];
+    await activateWakeLock();
+    try {
+        const src = xpSource(o.source);
+        if (!src.list.length || !src.list[0].url) throw new Error('aucune image : créez d\'abord l\'histoire ou ajoutez une photo');
+        ui.step('Images…', 0.01);
+        const imgs = await loadBoardImages(src.pics.map((u, k) => ({ url: u, localUrl: u, sceneIndex: k })));
+        const bad = imgs.map((im, k) => !im || im._tainted ? k + 1 : 0).filter(Boolean);
+        if (bad.length) throw new Error('image(s) ' + bad.join(', ') + ' impossibles à récupérer (lien expiré ou connexion) : régénérez-les (↻) puis réessayez');
+        if (o.clips && src.kind === 'story' && src.list.some(it => it.video)) { ui.step('Clips animés…', 0.03); clips = await xpLoadClips(src.list); }
+        src.list.forEach((it, k) => { if (!clips[k]) it.video = null; });
+        const P = o.voice === 'mine' ? await xpMyVoicePlan(src, ui) : await xpStoryPlan(src, o, ui);
+        xpCheck();
+        ui.step('Mixage du son…', 0.36);
+        const audio = await xpRenderAudio(P, o);
+        xpCheck();
+        ui.step('Encodeurs…', 0.39);
+        const M = await loadMuxer();
+        const acfg = await xpAudioConfig();
+        const target = new M.ArrayBufferTarget();
+        const muxer = new M.Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: XP_FPS },
+            audio: acfg ? { codec: acfg.mux, numberOfChannels: 2, sampleRate: XP_SR } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+        if (acfg) await xpEncodeAudio(audio, acfg, muxer);
+        const thumb = await xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui);
+        muxer.finalize();
+        let blob = new Blob([target.buffer], { type: 'video/mp4' });
+        if (!acfg || acfg.mux !== 'aac') {     // son en AAC : lu partout (iPhone, TikTok, Instagram)
+            try {
+                ui.step('Finalisation du son…', 0.97);
+                blob = await convertToMp4(blob, true, p => ui.step('Finalisation du son… ' + Math.round(p * 100) + ' %', 0.97 + 0.03 * p), acfg ? null : xpWav(audio));
+            } catch (e) { logConsole('Son de la vidéo gardé ' + (acfg ? 'en Opus' : 'absent') + ' (' + e.message + ')', 'warn'); }
+        }
+        const secs = (performance.now() - t0) / 1000;
+        const base = src.title.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'histoire';
+        const name = base + '_' + o.format + '.mp4';
+        rec.lastBlob = blob; rec.lastName = name;
+        if (src.kind === 'story' && state.scenario) await saveToLibrary(true);
+        logConsole('⚡ Vidéo prête : ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' Mo, ' + fmtTime(P.dur) + ') calculée en ' + fmtTime(secs) + (P.dur / secs >= 1.3 ? ' — ' + (P.dur / secs).toFixed(1) + '× plus vite que la lecture' : ''), 'success');
+        ui.close();
+        showResultModal({ blob, name, format: F, duration: P.dur, w: W, h: H, title: src.title, thumb, speed: P.dur / secs });
+    } catch (e) {
+        ui.close();
+        if (/Arrêt demandé/.test(e.message)) showToast('Création de la vidéo annulée', 'warn');
+        else showResultModal({ error: 'Vidéo non créée : ' + e.message });
+    } finally {
+        clips.forEach(cl => { if (cl && cl.el) cl.el.remove(); if (cl && cl.reader) cl.reader.close(); });
+        xp.busy = false; xp.cancel = false;
+        if (viewer.open && viewer.mode === 'story') renderViewer(); else fx.setVisual([]);
+        setStatus(null);
+        updateReadBtn();
+        await deactivateWakeLock();
+    }
+}
+
+// Ancien mode « en direct » : la lecture est rejouée et filmée (secours si le calcul rapide n'est pas possible)
+async function xpRealtime(o) {
+    const snap = { scenario: state.scenario, images: state.images, mode: state.mode, videos: state.videos, projectId: state.projectId };
+    const isPhoto = o.source === 'photo';
+    const viewerCtl = ['vw-myvoice', 'vw-voice'].map(id => [id, document.getElementById(id).checked]);
+    if (isPhoto) {
+        const src = xpSource('photo');
+        const list = (src.coverPic != null ? [{ url: src.pics[src.coverPic], sc: { narration: '', dialogues: [] } }] : []).concat(o.voice === 'mine' ? [src.list[0]] : src.list);
+        state.scenario = { title: src.title, characters: [], scenes: list.map(x => x.sc) };
+        state.images = list.map((x, i) => ({ url: x.url, localUrl: x.url, sceneIndex: i }));
+        state.mode = 'photo'; state.videos = []; state.projectId = null;
+    }
+    document.getElementById('vw-myvoice').checked = o.voice === 'mine';
+    document.getElementById('vw-voice').checked = o.voice !== 'none';
+    let r = null;
+    try {
+        if (!viewer.open) await openViewer('story');
+        r = await recordVideo(o.format, o.q, { clips: o.clips, deferResult: true, noLibrary: isPhoto });
+    } finally {
+        viewerCtl.forEach(([id, v]) => { document.getElementById(id).checked = v; });
+        if (isPhoto) { Object.assign(state, snap); if (viewer.open) closeViewer(); }
+    }
+    if (r) showResultModal(r);
+}
+
+// ── Fenêtre « Créer la vidéo MP4 » ──
+function xpVoiceChoices(fast) {
+    const c = [];
+    const eng = voiceCfg.engine, engLabel = ENGINES[eng] ? ENGINES[eng].label.replace(/^[^A-Za-zÀ-ÿ]+/, '') : eng;
+    if (storyRec.blob) c.push(['mine', '🎙️ Ma voix enregistrée + sous-titres mot à mot']);
+    if (eng !== 'browser') c.push(['engine', '🗣 Voix réglées : ' + engLabel]);
+    if (fast) {
+        if (eng !== 'piper') c.push(['piper1', '🧠 Voix Piper gratuite' + (_piperStored.size ? '' : ' (≈ 60 Mo téléchargés une seule fois)')]);
+        if (eng !== 'supertonic' && st.ready) c.push(['supertonic', '💎 Voix premium Supertonic (prête)']);
+    } else if (eng === 'browser') c.push(['engine', '🗣 Voix de l\'appareil (non enregistrable : silence dans la vidéo)']);
+    c.push(['none', '🔇 Sans voix : texte à l\'écran + musique']);
+    return c;
+}
+function xpDefaultVoice(choices, wanted, source) {
+    const has = v => choices.some(c => c[0] === v);
+    if (wanted && has(wanted)) return wanted;
+    if (source === 'photo' && has('mine')) return 'mine';
+    if (xpPrefs.voice && has(xpPrefs.voice)) return xpPrefs.voice;
+    if (document.getElementById('vw-myvoice').checked && has('mine')) return 'mine';
+    if (!document.getElementById('vw-voice').checked) return 'none';
+    return has('engine') && voiceCfg.engine !== 'browser' ? 'engine' : has('piper1') ? 'piper1' : choices[0][0];
+}
+function xpOptions(source, wantedVoice) {        // réglages par défaut (création automatique en fin de génération)
+    const fast = xpPrefs.fast !== false && fastVideoOK();
+    const choices = xpVoiceChoices(fast);
+    return { source, format: VIDEO_FORMATS[xpPrefs.format] ? xpPrefs.format : 'tiktok', q: xpPrefs.q || 1, voice: xpDefaultVoice(choices, wantedVoice, source),
+             clips: xpPrefs.clips !== false, music: document.getElementById('vw-music').checked, musicStyle: document.getElementById('vw-music-style').value,
+             sfx: document.getElementById('vw-sfx').checked, fast };
+}
+function openRecSetup(opts = {}) {
+    if (rec.active) { stopReading(); return; }
+    if (xp.busy) { xp.cancel = true; return; }
+    const hasStory = state.images.length > 0, hasPhoto = !!_photo;
+    if (!hasStory && !hasPhoto) { showToast('Créez d\'abord l\'histoire (Générer) ou ajoutez une photo 📷', 'warn', 5000); return; }
+    let source = opts.source || (hasStory ? 'story' : 'photo');
+    if (source === 'story' && !hasStory) source = 'photo';
+    if (source === 'photo' && !hasPhoto) source = 'story';
+    const m = xpHost();
+    const o = xpOptions(source, opts.voice);
+    const draw = () => {
+        const isClaude = o.source === 'story' && state.mode === 'claude';
+        const canFast = fastVideoOK() && !isClaude;
+        const fast = canFast && o.fast;
+        const choices = xpVoiceChoices(fast);
+        o.voice = xpDefaultVoice(choices, o.voice, o.source);
+        const clipN = o.source === 'story' ? sortedImages().filter(im => clipOfScene(im.sceneIndex)).length : 0;
+        const txt = xpPhotoText();
+        const styles = Object.entries(MUSIC_STYLES).map(([k, v]) => '<option value="' + k + '"' + (k === o.musicStyle ? ' selected' : '') + '>' + v.name + '</option>').join('') +
+            (storyRec.blob ? '<option value="myrec"' + (o.musicStyle === 'myrec' ? ' selected' : '') + '>🎙️ Mon enregistrement</option>' : '');
+        const notes = [];
+        if (fast) notes.push('⚡ <b>Calcul rapide</b> : la vidéo est fabriquée directement, en général plusieurs fois plus vite que sa durée. Vous pouvez continuer à utiliser l\'application.');
+        else notes.push('🎥 La lecture complète va être rejouée et filmée en temps réel : gardez cet onglet ouvert jusqu\'à la fin.' + (isClaude ? ' (Les dessins animés Claude se filment en direct.)' : !fastVideoOK() ? ' (Calcul rapide non pris en charge par ce navigateur.)' : ''));
+        if (o.voice === 'mine') notes.push('🎙️ Votre enregistrement raconte l\'histoire ; les phrases s\'affichent en sous-titres, mot à mot.');
+        if (o.voice === 'piper1' && !_piperStored.size) notes.push('🧠 Première fois : la voix Piper (≈ 60 Mo) se télécharge, puis reste sur l\'appareil.');
+        if (o.voice === 'engine' && voiceCfg.engine === 'browser') notes.push('⚠️ La voix de l\'appareil ne peut pas être enregistrée : choisissez « Voix Piper gratuite » (calcul rapide) pour avoir la narration dans la vidéo.');
+        if (o.source === 'photo' && o.voice !== 'mine' && !txt) notes.push('✍️ Écrivez l\'histoire (ou enregistrez-la) : c\'est elle qui sera lue sur la photo.');
+        m.innerHTML = '<div class="vw-modal-box xp-box">' +
+            '<h3>🎬 Créer la vidéo MP4</h3>' +
+            (hasStory && hasPhoto ? '<div class="xp-src">' +
+                '<label class="xp-srcopt' + (o.source === 'story' ? ' sel' : '') + '"><input type="radio" name="xsrc" value="story"' + (o.source === 'story' ? ' checked' : '') + '>📖 <b>Mon histoire illustrée</b><small>' + state.images.length + ' scène(s)' + (clipN ? ' · ' + clipN + ' clip(s) animé(s)' : '') + '</small></label>' +
+                '<label class="xp-srcopt' + (o.source === 'photo' ? ' sel' : '') + '"><input type="radio" name="xsrc" value="photo"' + (o.source === 'photo' ? ' checked' : '') + '>📷 <b>Ma photo</b><small>' + (storyRec.blob ? '+ mon audio' : '+ mon texte lu') + '</small></label></div>'
+                : '<div class="vw-modal-note">' + (o.source === 'story' ? '📖 ' + esc((state.scenario && state.scenario.title) || 'Mon histoire') + ' · ' + state.images.length + ' scène(s)' + (clipN ? ' · ' + clipN + ' clip(s) animé(s)' : '') : '📷 Ma photo ' + (storyRec.blob ? '+ mon audio' : '+ mon texte')) + '</div>') +
+            '<div class="vw-formats">' + Object.entries(VIDEO_FORMATS).map(([k, f]) =>
+                '<label class="vw-format' + (k === o.format ? ' sel' : '') + '"><input type="radio" name="vfmt" value="' + k + '"' + (k === o.format ? ' checked' : '') + '>' +
+                '<span class="vw-fshape" style="aspect-ratio:' + f.w + '/' + f.h + '"></span><b>' + f.ratio + '</b><small>' + f.label + '</small></label>').join('') + '</div>' +
+            '<div class="vw-modal-row"><label>Voix <select id="xp-voice">' + choices.map(([v, l]) => '<option value="' + v + '"' + (v === o.voice ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label></div>' +
+            '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-music"' + (o.music ? ' checked' : '') + '> 🎵 Musique</label><select id="xp-mstyle">' + styles + '</select>' +
+                '<label><input type="checkbox" id="xp-sfx"' + (o.sfx ? ' checked' : '') + '> 🌬 Bruitages</label>' +
+                (clipN ? '<label><input type="checkbox" id="xp-clips"' + (o.clips ? ' checked' : '') + '> 🎞 Clips animés (' + clipN + ')</label>' : '') + '</div>' +
+            '<div class="vw-modal-row"><label>Qualité <select id="vw-recq"><option value="1"' + (o.q === 1 ? ' selected' : '') + '>Full HD 1080p</option><option value="0.6667"' + (o.q !== 1 ? ' selected' : '') + '>HD 720p (plus léger, plus rapide)</option></select></label>' +
+                (canFast ? '<label class="xp-fast"><input type="checkbox" id="xp-fast"' + (fast ? ' checked' : '') + '> ⚡ Calcul rapide</label>' : '') + '</div>' +
+            notes.map(n => '<div class="vw-modal-note">' + n + '</div>').join('') +
+            '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-act="cancel">Annuler</button><button type="button" class="vw-play" data-act="go">🎬 Créer la vidéo</button></div></div>';
+        m.classList.remove('hidden');
+        m.querySelectorAll('input[name=xsrc]').forEach(r => r.addEventListener('change', () => { o.source = r.value; if (r.value === 'photo' && storyRec.blob) o.voice = 'mine'; draw(); }));
+        m.querySelectorAll('input[name=vfmt]').forEach(r => r.addEventListener('change', () => { o.format = r.value; m.querySelectorAll('.vw-format').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked)); }));
+        m.querySelector('#xp-voice').onchange = e => { o.voice = e.target.value; draw(); };
+        m.querySelector('#xp-music').onchange = e => { o.music = e.target.checked; };
+        m.querySelector('#xp-mstyle').onchange = e => { o.musicStyle = e.target.value; };
+        m.querySelector('#xp-sfx').onchange = e => { o.sfx = e.target.checked; };
+        const cb = m.querySelector('#xp-clips'); if (cb) cb.onchange = e => { o.clips = e.target.checked; };
+        m.querySelector('#vw-recq').onchange = e => { o.q = parseFloat(e.target.value); };
+        const fb = m.querySelector('#xp-fast'); if (fb) fb.onchange = e => { o.fast = e.target.checked; draw(); };
+        m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
+        m.querySelector('[data-act=go]').onclick = () => {
+            if (o.source === 'photo' && o.voice !== 'mine' && !xpPhotoText()) { showToast('Écrivez ou enregistrez d\'abord l\'histoire de la photo', 'warn', 4000); return; }
+            unlockAudio();
+            Object.assign(xpPrefs, { format: o.format, q: o.q, voice: o.voice, clips: o.clips, fast: o.fast }); saveXpPrefs();
+            document.getElementById('vw-music').checked = o.music;
+            document.getElementById('vw-music-style').value = o.musicStyle;
+            document.getElementById('vw-sfx').checked = o.sfx;
+            saveUiState();
+            m.classList.add('hidden');
+            if (canFast && o.fast) xpRun(o); else xpRealtime(o);
+        };
+    };
+    draw();
+}
+
+// Création automatique à la fin de la génération (case « vidéo automatique »)
+async function xpAuto() {
+    if (!state.images.length) return;
+    if (state.mode === 'claude' || !fastVideoOK()) { logConsole('Vidéo automatique : ouvrez le plein écran puis ⏺ pour la filmer (calcul rapide indisponible ici).', 'info'); return; }
+    logConsole('⚡ Vidéo MP4 automatique (' + (VIDEO_FORMATS[xpPrefs.format] || VIDEO_FORMATS.tiktok).label + ')…', 'info');
+    await xpRun(xpOptions('story'));
+}
+
+// ══════════════════════════════════════════════════════════════════
 // PIPELINE PRINCIPAL
 // ══════════════════════════════════════════════════════════════════
 async function runFullPipeline() {
@@ -2504,6 +3266,7 @@ async function runFullPipeline() {
     await activateWakeLock();
     setStatus('Initialisation…');
 
+    let autoVideo = false;
     try {
         // ═══ ÉTAPE 1 : SCÉNARIO ═══
         logConsole('ÉTAPE 1/3 — Scénario pour enfants', 'success');
@@ -2635,6 +3398,7 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
             await sleep(3000);
             setStatus(null);
         }
+        autoVideo = !state.stopRequested && document.getElementById('auto-video').checked;
     } catch (e) {
         logConsole('ERREUR : ' + e.message, 'error');
         setStatus('Erreur : ' + e.message.slice(0, 50));
@@ -2649,67 +3413,104 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
     updateGenerateBtn();
     updateRestoreBtn();
     await deactivateWakeLock();
+    if (autoVideo) await xpAuto();
 }
 
 // ═══ ÉTAPE VIDÉOS (réutilisable depuis une BD) ═══
-async function runVideoStage() {
-        // Un clip PAR SCÈNE : scène i → scène i+1, et la dernière scène anime sa propre image
-        logConsole('ÉTAPE 3/3 — Vidéos animées (images clés)', 'success');
-        state.videos = [];
-        document.getElementById('generated-videos').innerHTML = '';
-        setStatus('Création des clips vidéo…');
-
-        const totalClips = state.images.length;
-        for (let i = 0; i < totalClips; i++) createPendingVideoCard(i, totalClips);
-        document.getElementById('section-videos').classList.remove('hidden');
-        document.getElementById('section-videos').classList.add('open');
-
-        const videoPromises = [];
-        for (let i = 0; i < totalClips; i++) {
-            if (state.stopRequested) break;
-            const isLast = i === totalClips - 1;
-            const startImg = state.images[i];
-            const endImg = isLast ? startImg : state.images[i + 1];
-            const scene = startImg.scene || {};
-            const nextScene = isLast ? null : endImg.scene;
-            const dialogue = scene.dialogue;
-
-            updatePendingVideoCard(i, 'Création de la tâche…', 0, 0);
-            try {
-                let job;
-                if (videoProvider() === '1min') job = omVideo(startImg, endImg, buildVideoPrompt(scene, nextScene, isLast), i);
-                else {
-                    const videoId = await createVideoTask(startImg.url, endImg.url, buildVideoPrompt(scene, nextScene, isLast));
-                    updatePendingVideoCard(i, 'En file d\'attente…', 0, 0);
-                    job = pollVideo(videoId, i);
-                }
-                videoPromises.push(
-                    job.then(result => {
-                        state.videos[i] = { sceneIndex: startImg.sceneIndex, url: result.videoUrl, dialogue, sceneNumber: i + 1 };
-                        replacePendingWithVideo(i, result.videoUrl, dialogue, i + 1);
-                        document.getElementById('section-player').classList.remove('hidden');
-                        saveProject();
-                        showToast('Clip ' + (i + 1) + ' prêt !', 'success', 2000);
-                        return result;
-                    }).catch(e => {
-                        logConsole('Erreur clip ' + (i + 1) + ' : ' + e.message, 'error');
-                        markPendingFailed(i, e.message);
-                        return null;
-                    })
-                );
-            } catch (e) {
-                logConsole('Échec création clip ' + (i + 1) + ' : ' + e.message, 'error');
-                markPendingFailed(i, e.message);
-            }
-            await sleep(1500);
+// Image envoyée à Agnes : lien public encore valide ; sinon hébergée à nouveau (ImgBB) à partir de la copie locale
+async function agnesFrameUrl(im) {
+    if (im.hosted) return im.hosted;
+    if (/^https?:/.test(im.url) && await urlAlive(im.url, 8000)) return im.url;
+    const blob = im._blob || await getImageBlob(im.localUrl || im.url);
+    if (blob && imgbbKey()) { im.hosted = await hostPermanently(blob); if (im.hosted) return im.hosted; }
+    throw new Error('image ' + (im.sceneIndex + 1) + ' expirée ou locale : régénérez-la (↻) ou ajoutez une clé ImgBB (Personnages → portraits)');
+}
+// Copie locale d'un clip (vidéo finale, lecture hors ligne, bibliothèque)
+async function keepClipCopy(v) {
+    if (!v || v._blob || !v.url) return;
+    try {
+        const r = await withTimeout(fetch(v.url), 60000, 'Clip');
+        if (r.ok) { const b = await r.blob(); if (b.size > 1000) { v._blob = b; v.localUrl = /^blob:/.test(v.url) ? v.url : URL.createObjectURL(b); } }
+    } catch (e) {}
+}
+// Un clip PAR SCÈNE : scène i → scène i+1, et la dernière scène anime sa propre image
+async function startClipJob(i, imgs) {
+    const total = imgs.length, isLast = i === total - 1;
+    const startImg = imgs[i], endImg = isLast ? startImg : imgs[i + 1];
+    const scene = sceneOf(startImg), nextScene = isLast ? null : sceneOf(endImg);
+    const provider = videoProvider();
+    updatePendingVideoCard(i, 'Création de la tâche…', 0, 0);
+    try {
+        const prompt = buildVideoPrompt(scene, nextScene, isLast);
+        let job;
+        if (provider === '1min') job = omVideo(startImg, endImg, prompt, i);
+        else {
+            const a = await agnesFrameUrl(startImg), b = isLast ? a : await agnesFrameUrl(endImg);
+            const videoId = await createVideoTask(a, b, prompt);
+            updatePendingVideoCard(i, 'En file d\'attente…', 0, 0);
+            job = pollVideo(videoId, i);
         }
-
-        setStatus('Attente des clips…');
-        await Promise.allSettled(videoPromises);
-
-        const ready = state.videos.filter(v => v && v.url);
-        logConsole(ready.length + '/' + totalClips + ' clips générés', ready.length > 0 ? 'success' : 'error');
-        showToast(ready.length + ' clip(s) généré(s)', 'success');
+        return job.then(result => {
+            const v = state.videos[i] = { sceneIndex: startImg.sceneIndex, url: result.videoUrl, dialogue: scene.dialogue, sceneNumber: i + 1, provider };
+            replacePendingWithVideo(i, result.videoUrl, scene.dialogue, i + 1);
+            document.getElementById('section-player').classList.remove('hidden');
+            saveProject();
+            keepClipCopy(v);
+            showToast('Clip ' + (i + 1) + ' prêt !', 'success', 2000);
+            return result;
+        }).catch(e => {
+            logConsole('Erreur clip ' + (i + 1) + ' : ' + e.message, 'error');
+            markPendingFailed(i, e.message);
+            return null;
+        });
+    } catch (e) {
+        logConsole('Échec création clip ' + (i + 1) + ' : ' + e.message, 'error');
+        markPendingFailed(i, e.message);
+        return null;
+    }
+}
+async function runVideoStage() {
+    logConsole('ÉTAPE 3/3 — Vidéos animées (images clés)', 'success');
+    state.videos = [];
+    document.getElementById('generated-videos').innerHTML = '';
+    setStatus('Création des clips vidéo…');
+    const imgs = sortedImages();
+    for (let i = 0; i < imgs.length; i++) createPendingVideoCard(i, imgs.length);
+    document.getElementById('section-videos').classList.remove('hidden');
+    document.getElementById('section-videos').classList.add('open');
+    const jobs = [];
+    for (let i = 0; i < imgs.length; i++) {
+        if (state.stopRequested) break;
+        jobs.push(await startClipJob(i, imgs));
+        await sleep(1500);
+    }
+    setStatus('Attente des clips…');
+    await Promise.allSettled(jobs);
+    const ready = state.videos.filter(v => v && v.url);
+    logConsole(ready.length + '/' + imgs.length + ' clips générés' + (ready.length < imgs.length ? ' — bouton « ↻ Réessayer » sur les clips en échec' : ''), ready.length > 0 ? 'success' : 'error');
+    if (ready.length && !document.getElementById('auto-video').checked) logConsole('🎥 « Film complet MP4 » assemble ces clips avec la narration, les répliques, la musique et les sous-titres en une seule vidéo.', 'info');
+    showToast(ready.length + ' clip(s) généré(s)', 'success');
+}
+// Relance un seul clip en échec
+async function retryClip(i) {
+    if (state.isRunning) { showToast('Patientez : une création est en cours', 'warn'); return; }
+    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API', 'error'); return; }
+    const imgs = sortedImages();
+    if (!imgs[i]) return;
+    const card = document.getElementById('pending-video-' + i);
+    if (card) card.innerHTML = '<div class="pending-spinner"></div><div class="pending-label">Clip ' + (i + 1) + ' / ' + imgs.length + '</div>' +
+        '<div class="pending-progress-text" id="pending-progress-' + i + '">Nouvel essai…</div><div class="pending-progress-bar"><div class="pending-progress-fill" id="pending-fill-' + i + '"></div></div>';
+    state.isRunning = true; state.stopRequested = false;
+    state.videoSeconds = parseInt(document.getElementById('duration-select').value);
+    document.getElementById('stop-btn').classList.add('visible');
+    updateGenerateBtn();
+    try { await (await startClipJob(i, imgs)); }
+    finally {
+        state.isRunning = false;
+        document.getElementById('stop-btn').classList.remove('visible');
+        updateGenerateBtn();
+        if (state.projectId) saveToLibrary(true);
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -4293,7 +5094,8 @@ const fxEnabled = () => { const c = document.getElementById('vw-sfx'); return !c
 
 const fx = (() => {
     let bus = null, nodes = [], timers = [], keys = [], flashes = [], parts = [], sceneStart = 0, playing = false;
-    const ctx = () => audioHub.get();
+    let _oc = null, _span = null, _flashSink = null;     // calcul rapide de la vidéo : contexte hors temps réel, période de la scène, éclairs notés
+    const ctx = () => _oc || audioHub.get();
     const vol = () => { const r = document.getElementById('vw-sfx-vol'); return (r ? parseInt(r.value) : 50) / 100; };
     let nb = null;
     function noise() {
@@ -4306,12 +5108,14 @@ const fx = (() => {
     function lfo(target, freq, depth, base) {
         const c = ctx(), o = c.createOscillator(), g = c.createGain();
         o.frequency.value = freq; g.gain.value = depth; target.value = base;
-        o.connect(g); g.connect(target); o.start(); nodes.push(o);
+        o.connect(g); g.connect(target);
+        if (_oc) { o.start(_span[0]); o.stop(_span[1]); } else { o.start(); nodes.push(o); }
     }
     function loopNoise(type, f, q, gain) {
         const c = ctx(), s = src(true), fl = c.createBiquadFilter(), g = c.createGain();
         fl.type = type; fl.frequency.value = f; fl.Q.value = q || 0.7; g.gain.value = gain;
-        s.connect(fl); fl.connect(g); g.connect(bus); s.start(); nodes.push(s);
+        s.connect(fl); fl.connect(g); g.connect(bus);
+        if (_oc) { s.start(_span[0]); s.stop(_span[1]); } else { s.start(); nodes.push(s); }
         return { s, fl, g };
     }
     function burst(t, type, f, peak, dur) {
@@ -4326,7 +5130,10 @@ const fx = (() => {
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
     }
-    const every = (ms, jitter, fn) => { const run = () => { if (!playing) return; fn(ctx().currentTime + 0.02); timers.push(setTimeout(run, ms + Math.random() * jitter)); }; timers.push(setTimeout(run, Math.random() * ms * 0.5)); };
+    const every = (ms, jitter, fn) => {
+        if (_oc) { for (let t = _span[0] + Math.random() * ms * 0.0005; t < _span[1] - 1.2; t += (ms + Math.random() * jitter) / 1000) fn(t); return; }
+        const run = () => { if (!playing) return; fn(ctx().currentTime + 0.02); timers.push(setTimeout(run, ms + Math.random() * jitter)); }; timers.push(setTimeout(run, Math.random() * ms * 0.5));
+    };
 
     const SOUNDS = {
         wind() { const n = loopNoise('bandpass', 500, 0.8, 0.0); lfo(n.fl.frequency, 0.13, 350, 600); lfo(n.g.gain, 0.09, 0.1, 0.16); },
@@ -4337,7 +5144,7 @@ const fx = (() => {
         magic() { every(700, 1400, t => { for (let k = 0; k < 3; k++) blip(t + k * 0.07, 2000 + Math.random() * 2500, 4000, 0.025, 0.5); }); },
         snow() { const n = loopNoise('bandpass', 900, 1.2, 0); lfo(n.g.gain, 0.07, 0.03, 0.045); every(1600, 2200, t => blip(t, 3500 + Math.random() * 1500, 3400, 0.018, 0.9)); },
         night() { every(380, 500, t => { for (let k = 0; k < 4; k++) blip(t + k * 0.045, 4300, 4250, 0.012, 0.03, 'triangle'); }); },
-        thunder() { every(7000, 6000, t => { rumble(t); triggerFlash('thunder'); }); },
+        thunder() { every(7000, 6000, t => { rumble(t); triggerFlash('thunder', t); }); },
         explosion() { /* déclenchée au bon mot de la narration (voir trigger) */ },
         party() { }
     };
@@ -4345,7 +5152,7 @@ const fx = (() => {
     function boom(t) { blip(t, 110, 28, 0.7, 1.4); burst(t, 'lowpass', 700, 0.6, 1.6); burst(t + 0.02, 'highpass', 1500, 0.25, 0.5); }
     function cheer(t) { for (let k = 0; k < 45; k++) burst(t + Math.random() * 2.2, 'bandpass', 1500 + Math.random() * 1500, 0.06 + Math.random() * 0.05, 0.05); burst(t, 'bandpass', 900, 0.08, 2.5); }
 
-    function triggerFlash(kind) { flashes.push({ kind, t: performance.now() }); }
+    function triggerFlash(kind, at) { if (_flashSink) _flashSink(kind, at); else flashes.push({ kind, t: performance.now() }); }
 
     return {
         // démarre les sons d'une scène (pendant la lecture)
@@ -4377,7 +5184,27 @@ const fx = (() => {
             if (bus) { const b = bus; try { b.gain.setTargetAtTime(0.0001, ctx().currentTime, 0.3); } catch (e) {} setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 1200); bus = null; }
         },
         setVolume() { if (bus) bus.gain.setTargetAtTime(vol(), ctx().currentTime, 0.2); },
-        setVisual(sceneKeys) { keys = sceneKeys || []; sceneStart = performance.now(); flashes = []; parts = []; },
+        setVisual(sceneKeys, at) { keys = sceneKeys || []; sceneStart = at != null ? at : performance.now(); flashes = []; parts = []; },
+        flashAt(kind, ms) { flashes.push({ kind, t: ms }); },
+        // Calcul rapide : sons d'ambiance de chaque scène écrits d'avance ; renvoie les éclairs à dessiner (temps en s)
+        renderOffline(oc, dest, scenes) {
+            const out = [], saved = { bus, nb };
+            _oc = oc; nb = null;
+            _flashSink = (kind, t) => out.push({ kind, t });
+            try {
+                for (const S of scenes) {
+                    bus = oc.createGain(); bus.connect(dest);
+                    bus.gain.setValueAtTime(0.0001, 0); bus.gain.setValueAtTime(vol(), S.t0); bus.gain.setTargetAtTime(0.0001, S.t1, 0.3);
+                    _span = [S.t0, S.t1 + 1.2];
+                    S.keys.forEach(k => SOUNDS[k] && SOUNDS[k]());
+                    (S.trig || []).forEach(e => {
+                        if (e.kind === 'explosion') boom(e.t); if (e.kind === 'thunder') rumble(e.t); if (e.kind === 'party') cheer(e.t);
+                        out.push({ kind: e.kind, t: e.t });
+                    });
+                }
+            } finally { bus = saved.bus; nb = saved.nb; _oc = null; _span = null; _flashSink = null; }
+            return out;
+        },
         active(now) { return keys.length > 0 || flashes.some(f => now - f.t < 3000); },
         // secousse (px) pour l'image, selon les explosions récentes
         shake(now) {
@@ -4490,15 +5317,16 @@ function fxLoop() {
 function startFxLoop() { if (!_fxRaf) _fxRaf = requestAnimationFrame(fxLoop); }
 
 // Événements ponctuels : quand la narration atteint le mot (« explosion », « tonnerre », « hourra »…)
-function fxOnWord(word) {
+function fxWordKinds(word, keys) {
     const w = String(word).replace(/[^\p{L}'’-]/gu, '');
-    ['explosion', 'thunder', 'party'].forEach(k => {
-        if (!fx.keys().includes(k)) return;
+    return ['explosion', 'thunder', 'party'].filter(k => {
+        if (!keys.includes(k)) return false;
         const re = FX_TYPES[k].re; re.lastIndex = 0;
         // un mot seul (« boum », « tonnerre », « hourra ») ou le début d'une expression (« feux » d'artifice)
-        if (re.test(w) || (k === 'explosion' && /^(feux?|boum|explos)/i.test(w))) fx.trigger(k);
+        return re.test(w) || (k === 'explosion' && /^(feux?|boum|explos)/i.test(w));
     });
 }
+function fxOnWord(word) { fxWordKinds(word, fx.keys()).forEach(k => fx.trigger(k)); }
 
 // ══════════════════════════════════════════════════════════════════
 // MES VIDÉOS : les vidéos de lecture enregistrées sont gardées sur l'appareil (IndexedDB)
@@ -4512,7 +5340,7 @@ async function saveVideoToLibrary(r, thumb) {
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         const v = {
             id: 'v' + Date.now().toString(36), projectId: state.projectId || null,
-            title: (state.scenario && state.scenario.title) || 'Mon histoire', name: r.name,
+            title: r.title || (state.scenario && state.scenario.title) || 'Mon histoire', name: r.name,
             formatLabel: r.format.label, ratio: r.format.ratio, w: r.w, h: r.h,
             duration: r.duration, size: r.blob.size, type: r.blob.type, blob: r.blob, thumb: thumb || '', createdAt: Date.now()
         };
@@ -4536,7 +5364,7 @@ async function renderVideoLibrary() {
     document.getElementById('video-count').textContent = items.length ? '(' + items.length + ')' : '';
     let usage = '';
     try { const e = await navigator.storage.estimate(); usage = (e.usage / 1048576).toFixed(0) + ' Mo utilisés sur ' + (e.quota / 1073741824).toFixed(1) + ' Go disponibles'; } catch (e) {}
-    if (!items.length) { list.innerHTML = '<div class="lib-empty">Aucune vidéo. Enregistrez une lecture depuis le plein écran (⏺).</div>'; return; }
+    if (!items.length) { list.innerHTML = '<div class="lib-empty">Aucune vidéo. Créez-en une avec « 🎥 Vidéo MP4 » (en haut).</div>'; return; }
     list.innerHTML = '';
     items.forEach(v => {
         const row = document.createElement('div');
@@ -5305,7 +6133,7 @@ const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' Mo';
 
 // ── Réglages de l'interface (gardés sur l'appareil, et envoyés sur GitHub) ──
 const UI_KEY = 'da_ui';
-const UI_FIELDS = ['keep-text', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
+const UI_FIELDS = ['keep-text', 'auto-video', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
     'opt-bubbles', 'opt-captions', 'opt-titlebar', 'opt-cover', 'opt-endpage', 'opt-pagenum', 'opt-sameface', 'vw-music-style', 'vw-music-vol', 'vw-sfx', 'vw-sfx-vol', 'vw-anim', 'vw-auto', 'vw-rate', 'vw-voice', 'vw-music'];
 function readUiState() {
     const o = {};
@@ -5582,9 +6410,14 @@ async function driveBackup(silent) {
             for (const [idx, b] of Object.entries(p.blobs || {})) {
                 if (b && b.blob) images[idx] = await put('img:' + p.id + ':' + idx, b.url + '|' + b.blob.size, b.blob, safeName(p.title) + '_scene' + (+idx + 1) + '.' + extOf(b.blob), 'images');
             }
-            const meta = Object.assign({}, p); delete meta.blobs;
+            const clips = {};
+            for (const [idx, b] of Object.entries(p.clips || {})) {
+                if (b && b.blob) clips[idx] = await put('clip:' + p.id + ':' + idx, b.url + '|' + b.blob.size, b.blob, safeName(p.title) + '_clip' + (+idx + 1) + '.mp4', 'videos');
+            }
+            const meta = Object.assign({}, p); delete meta.blobs; delete meta.clips;
             const jsonId = await put('proj:' + p.id, String(p.savedAt), jsonBlob(meta), safeName(p.title) + '_' + p.id + '.json', 'projets');
-            manifest.projects.push({ id: p.id, title: p.title, json: jsonId, images, imageUrls: Object.fromEntries(Object.entries(p.blobs || {}).map(([k, b]) => [k, b.url])) });
+            manifest.projects.push({ id: p.id, title: p.title, json: jsonId, images, imageUrls: Object.fromEntries(Object.entries(p.blobs || {}).map(([k, b]) => [k, b.url])),
+                                     clips, clipUrls: Object.fromEntries(Object.entries(p.clips || {}).map(([k, b]) => [k, b.url])) });
         }
         const videos = await dbAllVideos();
         for (const [n, v] of videos.entries()) {
@@ -5644,7 +6477,9 @@ async function driveRestore() {
             const meta = JSON.parse(await (await get(p.json)).text());
             const blobs = {};
             for (const [idx, fid] of Object.entries(p.images || {})) { blobs[idx] = { url: (p.imageUrls || {})[idx] || '', blob: await get(fid) }; map['img:' + p.id + ':' + idx] = { id: fid, sig: blobs[idx].url + '|' + blobs[idx].blob.size }; }
-            await dbPut(Object.assign(meta, { blobs }));
+            const clips = {};
+            for (const [idx, fid] of Object.entries(p.clips || {})) { clips[idx] = { url: (p.clipUrls || {})[idx] || '', blob: await get(fid) }; map['clip:' + p.id + ':' + idx] = { id: fid, sig: clips[idx].url + '|' + clips[idx].blob.size }; }
+            await dbPut(Object.assign(meta, { blobs, clips }));
             map['proj:' + p.id] = { id: p.json, sig: String(meta.savedAt) };
         }
         n = 0;
@@ -5846,7 +6681,9 @@ function renderViewer() {
         wrap.className = 'vw-scene kb' + (i % 4);
         anim.sceneIdx = i; anim.sceneT0 = performance.now(); anim.wordIdx = -1; anim.dialogIdx = -1;
         fx.setVisual(sceneFx(sc)); _lastFxWord = -1;
-        wrap.innerHTML = '<div class="vw-kb"><img src="' + esc(im.localUrl || im.url) + '" alt=""></div><canvas class="vw-fx" id="vw-fx"></canvas>' +
+        const clipV = clipOfScene(im.sceneIndex);
+        wrap.innerHTML = '<div class="vw-kb">' + (clipV ? '<video src="' + esc(clipV.localUrl || clipV.url) + '" muted autoplay playsinline preload="auto" poster="' + esc(im.localUrl || im.url) + '"></video>'
+                                                    : '<img src="' + esc(im.localUrl || im.url) + '" alt="">') + '</div><canvas class="vw-fx" id="vw-fx"></canvas>' +
             '<div class="vw-badge" id="vw-badge"><span class="vw-badge-txt"></span><span class="vw-waves"><i></i><i></i><i></i><i></i></span></div>' +
             (state.mode !== 'photo' && dialoguesOf(sc).length ? (() => {
                 const dl = dialoguesOf(sc), sp = [...new Set(dl.map(d => d.character))];
@@ -5947,6 +6784,8 @@ function markAllWordsRead() {
 async function startReading() {
     if (viewer.playing) return stopReading();
     if (!viewerCount()) { showToast('Rien à lire : aucune image', 'warn'); return; }
+    // « Ma voix » se lit sur les images de l'histoire : on bascule AVANT de démarrer (sinon le changement de vue arrêtait la lecture)
+    if (document.getElementById('vw-myvoice').checked && storyRec.blob && viewer.mode === 'pages') await setViewerMode('story');
     viewer.playing = true;
     cloud.failures = 0; if (cloud.state === 'off') cloud.state = 'unknown';
     const token = ++viewer.token;
@@ -5955,7 +6794,6 @@ async function startReading() {
     const useMyVoice = document.getElementById('vw-myvoice').checked && storyRec.blob;
     if (document.getElementById('vw-music').checked && !(useMyVoice && document.getElementById('vw-music-style').value === 'myrec')) music.start(document.getElementById('vw-music-style').value);
     if (useMyVoice) {
-        if (viewer.mode === 'pages') setViewerMode('story');
         music.duck(true);
         try { await playMyVoice(token); } catch (e) { logConsole('Lecture avec ma voix : ' + e.message, 'warn'); }
         music.duck(false);
@@ -6084,11 +6922,11 @@ const MUSIC_STYLES = {
 
 const music = (() => {
     let master = null, timer = null, step = 0, ducked = false, style = 'happy', extras = [];
-    let noiseBuf = null;
+    let noiseBuf = null, _oc = null;     // _oc : contexte hors temps réel (calcul rapide de la vidéo)
     const freq = m => 440 * Math.pow(2, (m - 69) / 12);
     const vol = () => parseInt(document.getElementById('vw-music-vol').value) / 100;
     const level = () => vol() * (ducked ? 0.22 : 1) * 0.7;   // la musique baisse pendant la voix
-    const ctx = () => audioHub.ctx;
+    const ctx = () => _oc || audioHub.ctx;
     function noise() {
         if (noiseBuf) return noiseBuf;
         const c = ctx(), b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0);
@@ -6144,20 +6982,17 @@ const music = (() => {
         o.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + 0.12);
         env(g, t, 0.01, 0.025, 0.14); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.16);
     }
-    function startWaves() {
+    function startWaves(until) {
         const c = ctx(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
         s.buffer = noise(); s.loop = true; f.type = 'lowpass'; f.frequency.value = 500;
         g.gain.value = 0.05; lfo.frequency.value = 0.12; lg.gain.value = 0.045;
         lfo.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(master);
-        s.start(); lfo.start();
-        extras.push(s, lfo);
+        s.start(0); lfo.start(0);
+        if (until) { s.stop(until); lfo.stop(until); } else extras.push(s, lfo);
     }
     const deg = (S, d) => S.root + S.scale[((d % S.scale.length) + S.scale.length) % S.scale.length] + 12 * Math.floor(d / S.scale.length);
-    function tick() {
-        if (!master) return;
-        const S = MUSIC_STYLES[style] || MUSIC_STYLES.happy;
+    function scheduleStep(S, step, t) {
         const b = 60 / S.bpm / 2;                               // durée d'une croche
-        const t = ctx().currentTime + 0.06;
         const posInBar = step % S.meter;
         const bar = Math.floor(step / S.meter);
         const chord = S.chords[bar % S.chords.length];
@@ -6176,8 +7011,13 @@ const music = (() => {
         if (S.drums === 'claps' && (posInBar === 2 || posInBar === 6)) drum('clap', t);
         if (S.sparkle && step % S.meter === S.meter - 1 && Math.random() < 0.6) tone(deg(S, 7 + Math.floor(Math.random() * 5)), t + b / 2, b * 3, 0.03, 'sine', 0.002);
         if (S.birds && Math.random() < 0.08) { bird(t + Math.random() * b); if (Math.random() < 0.5) bird(t + b * 0.6); }
+    }
+    function tick() {
+        if (!master) return;
+        const S = MUSIC_STYLES[style] || MUSIC_STYLES.happy;
+        scheduleStep(S, step, ctx().currentTime + 0.06);
         step++;
-        timer = setTimeout(tick, b * 1000);
+        timer = setTimeout(tick, 60 / S.bpm / 2 * 1000);
     }
     return {
         styles: MUSIC_STYLES,
@@ -6219,7 +7059,25 @@ const music = (() => {
             if (master) master.gain.setTargetAtTime(level(), ctx().currentTime, 0.25);
         },
         setVolume() { this.duck(ducked); },
-        preview(st) { this.start(st); setTimeout(() => { if (!viewer.playing) this.fadeOutAndStop(1.5); }, 6000); }
+        preview(st) { this.start(st); setTimeout(() => { if (!viewer.playing) this.fadeOutAndStop(1.5); }, 6000); },
+        // Calcul rapide de la vidéo : toute la musique est écrite d'avance, baissée pendant les voix (duck = [[début, fin], …])
+        renderOffline(oc, dest, st, duck, endAt, recBuf) {
+            const S = MUSIC_STYLES[st];
+            if (!S && !(st === 'myrec' && recBuf)) return;
+            const saved = { master, noiseBuf };
+            _oc = oc; noiseBuf = null;
+            try {
+                master = oc.createGain(); master.connect(dest);
+                const full = Math.max(0.0001, vol() * 0.7), low = Math.max(0.0001, full * 0.22);
+                master.gain.setValueAtTime(full, 0);
+                duck.forEach(([a, b]) => { master.gain.setTargetAtTime(low, Math.max(0, a), 0.25); if (b != null) master.gain.setTargetAtTime(full, b, 0.25); });
+                master.gain.setTargetAtTime(0.0001, endAt, 2.5 / 3);
+                if (!S) { const s = oc.createBufferSource(); s.buffer = recBuf; s.loop = true; s.connect(master); s.start(0); s.stop(endAt + 3); return; }
+                if (S.waves) startWaves(endAt + 3);
+                const b = 60 / S.bpm / 2;
+                for (let k = 0, t = 0.06; t < endAt + 2.6; k++, t += b) scheduleStep(S, k, t);
+            } finally { master = saved.master; noiseBuf = saved.noiseBuf; _oc = null; }
+        }
     };
 })();
 
@@ -6255,50 +7113,57 @@ function recLayout(W, H) {
     return { landscape: false, side, x0: (W - side) / 2, y0, textX: 70, textW: W - 140, textY: y0 + side + 50, titleY: Math.max(46, y0 - 46) };
 }
 
-function drawRecFrame() {
-    const c = rec.canvas, ctx = c.getContext('2d');
-    const W = c.width, H = c.height, now = performance.now();
+// Image (ou clip) recadrée pour remplir le carré, sans déformation
+function drawCover(ctx, src, x, y, w, h) {
+    const sw = src.videoWidth || src.naturalWidth || src.displayWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.displayHeight || src.height;
+    if (!sw || !sh || Math.abs(sw / sh - w / h) < 0.01) { ctx.drawImage(src, x, y, w, h); return; }
+    const r = Math.max(w / sw, h / sh), cw = w / r, ch = h / r;
+    ctx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, x, y, w, h);
+}
+
+// Dessine une image de la vidéo. F : état de la scène (lecture filmée en direct, ou calcul rapide image par image)
+function drawRecFrameAt(ctx, W, H, now, F) {
     const u = Math.min(W, H) / 1080;                 // échelle des textes
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#1b1530'); g.addColorStop(1, '#0b0b12');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
     const L = recLayout(W, H);
-    const list = sortedImages();
-    const i = Math.max(0, Math.min(viewer.index, list.length - 1));
-    const im = rec.imgs[i];
-    const sc = sceneOf(list[i]);
+    const i = F.i, im = F.pic, sc = F.sc || {};
     const { side, x0, y0 } = L;
-    const age = (now - anim.sceneT0) / 1000;
+    const age = (now - F.sceneT0) / 1000;
 
     // titre discret
     ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.font = '600 ' + Math.round(32 * u) + 'px sans-serif'; ctx.textBaseline = 'middle';
     ctx.textAlign = L.landscape ? 'left' : 'center';
-    ctx.fillText((state.scenario && state.scenario.title) || '', L.landscape ? L.textX : W / 2, L.titleY, L.landscape ? L.textW : W - 80);
+    ctx.fillText(F.title || '', L.landscape ? L.textX : W / 2, L.titleY, L.landscape ? L.textW : W - 80);
 
-    // image : zoom et travelling lents (Ken Burns), direction alternée selon la scène
+    // image : zoom et travelling lents (Ken Burns), direction alternée selon la scène ; un clip animé garde son propre mouvement
     ctx.save();
     roundRect(ctx, x0, y0, side, side, 28 * u); ctx.clip();
     if (im) {
-        const p = Math.min(1, age / 14), ease = 1 - Math.pow(1 - p, 2);
-        const z = 1.04 + 0.12 * ease + (anim.phase === 'dialog' ? 0.012 * Math.sin(now / 120) : 0);
-        const dir = i % 4;
-        const dx = (dir === 0 ? -1 : dir === 1 ? 1 : dir === 2 ? -0.5 : 0.5) * 40 * u * ease;
-        const dy = (dir < 2 ? -1 : 1) * 25 * u * ease;
+        const kbAge = (now - (F.kbT0 != null ? F.kbT0 : F.sceneT0)) / 1000;
+        const p = Math.min(1, kbAge / (F.kbDur || 14)), ease = 1 - Math.pow(1 - p, 2);
+        const wobble = F.phase === 'dialog' ? 0.012 * Math.sin(now / 120) : 0;
+        const z = F.noKb ? 1 + wobble : 1.04 + 0.12 * ease + wobble;
+        const dir = F.kbDir != null ? F.kbDir : i % 4;
+        const k = F.noKb ? 0 : ease;
+        const dx = (dir === 0 ? -1 : dir === 1 ? 1 : dir === 2 ? -0.5 : 0.5) * 40 * u * k;
+        const dy = (dir < 2 ? -1 : 1) * 25 * u * k;
         const s = side * z, sh = fx.shake(now);
-        ctx.globalAlpha = Math.min(1, age / 0.6);
-        ctx.drawImage(im, x0 + (side - s) / 2 + dx + sh.x * u, y0 + (side - s) / 2 + dy + sh.y * u, s, s);
+        ctx.globalAlpha = F.fadeIn === false ? 1 : Math.min(1, age / 0.6);
+        drawCover(ctx, im, x0 + (side - s) / 2 + dx + sh.x * u, y0 + (side - s) / 2 + dy + sh.y * u, s, s);
         ctx.globalAlpha = 1;
     } else { ctx.fillStyle = '#333'; ctx.fillRect(x0, y0, side, side); }
     if (document.getElementById('vw-anim').checked) fx.draw(ctx, x0, y0, side, side, now);
     ctx.restore();
 
     // bulle : apparaît quand le personnage prend la parole
-    if (state.mode !== 'photo' && anim.dialogIdx >= 0) drawBubbles(ctx, x0, y0, side, dialoguesOf(sc), i % 2 === 1, { upTo: anim.dialogIdx, speaking: anim.phase === 'dialog' ? anim.dialogIdx : -1 });
+    if (F.mode !== 'photo' && F.dialogIdx >= 0) drawBubbles(ctx, x0, y0, side, dialoguesOf(sc), i % 2 === 1, { upTo: F.dialogIdx, speaking: F.phase === 'dialog' ? F.dialogIdx : -1 });
 
     // badge de la voix qui parle
-    if (anim.phase === 'narr' || anim.phase === 'dialog') {
-        const label = anim.phase === 'dialog' ? anim.speaker : narratorLabel();
+    if (F.phase === 'narr' || F.phase === 'dialog') {
+        const label = F.phase === 'dialog' ? F.speaker : narratorLabel();
         ctx.font = 'bold ' + Math.round(26 * u) + 'px sans-serif';
         const tw = ctx.measureText(label).width;
         const bh = 50 * u, bw = tw + 110 * u, bx = x0 + side - bw - 22 * u, by = y0 + side - bh - 20 * u;
@@ -6310,11 +7175,11 @@ function drawRecFrame() {
         }
     }
 
-    // texte de narration, mot courant surligné
-    const txt = myVoice.on ? myVoice.text : narrationOf(sc);
+    // texte de narration (ou sous-titre de votre voix), mot courant surligné
+    const txt = F.text != null ? F.text : narrationOf(sc);
     if (txt) {
-        const fs = Math.round((L.landscape ? 46 : 42) * u), lh = fs * 1.35;
-        ctx.font = fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        const fs = Math.round((L.landscape ? 46 : H / W > 1.5 ? 54 : 42) * u), lh = fs * 1.35;
+        ctx.font = (H / W > 1.5 ? '600 ' : '') + fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const words = txt.split(/\s+/).filter(Boolean), space = ctx.measureText(' ').width;
         const lines = []; let line = [], lw = 0;
         words.forEach((w, k) => {
@@ -6323,12 +7188,19 @@ function drawRecFrame() {
             line.push({ w, k, ww }); lw += ww + space;
         });
         if (line.length) lines.push({ line, lw });
-        const shown = lines.slice(0, L.landscape ? 9 : 4);
+        const max = L.landscape ? 9 : 4;
+        // texte long : on fait défiler les lignes pour garder le mot lu à l'écran
+        let first = 0;
+        if (lines.length > max && F.wordIdx >= 0 && F.wordIdx < 9999) {
+            const cur = lines.findIndex(ln => ln.line.some(o => o.k === F.wordIdx));
+            if (cur >= 0) first = Math.max(0, Math.min(cur - 1, lines.length - max));
+        }
+        const shown = lines.slice(first, first + max);
         const top = L.landscape ? (H - shown.length * lh) / 2 : L.textY;
         shown.forEach((ln, li) => {
             let x = L.landscape ? L.textX : L.textX + (L.textW - (ln.lw - space)) / 2;
             ln.line.forEach(o => {
-                ctx.fillStyle = o.k === anim.wordIdx ? '#ff6b9d' : o.k < anim.wordIdx ? '#ffffff' : 'rgba(255,255,255,0.72)';
+                ctx.fillStyle = o.k === F.wordIdx ? '#ff6b9d' : o.k < F.wordIdx ? '#ffffff' : 'rgba(255,255,255,0.72)';
                 ctx.fillText(o.w, x, top + li * lh);
                 x += o.ww + space;
             });
@@ -6336,46 +7208,35 @@ function drawRecFrame() {
     }
 
     // barre de progression fine
-    const prog = (i + 1) / Math.max(1, list.length);
+    const prog = (i + 1) / Math.max(1, F.n);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60 * u, H - 34 * u, W - 120 * u, 6 * u);
     ctx.fillStyle = '#ff6b9d'; ctx.fillRect(60 * u, H - 34 * u, (W - 120 * u) * prog, 6 * u);
+}
 
+// Lecture filmée en direct : état courant de la visionneuse (le clip animé de la scène est joué s'il existe)
+function drawRecFrame() {
+    const c = rec.canvas, list = sortedImages();
+    const i = Math.max(0, Math.min(viewer.index, list.length - 1));
+    let pic = rec.imgs[i];
+    const clip = rec.clips && rec.clips[i];
+    if (clip && clip.el) {
+        const key = i + ':' + anim.sceneT0;
+        if (rec.clipKey !== key) {
+            rec.clipKey = key;
+            rec.clips.forEach(cl => { if (cl && cl.el && cl !== clip) cl.el.pause(); });
+            try { clip.el.currentTime = 0; clip.el.play().catch(() => {}); } catch (e) {}
+        }
+        if (clip.el.readyState >= 2) pic = clip.el;
+    }
+    drawRecFrameAt(c.getContext('2d'), c.width, c.height, performance.now(), {
+        i, n: list.length, pic, sc: sceneOf(list[i]), sceneT0: anim.sceneT0, phase: anim.phase, speaker: anim.speaker,
+        dialogIdx: anim.dialogIdx, wordIdx: anim.wordIdx, text: myVoice.on ? myVoice.text : null, noKb: pic !== rec.imgs[i],
+        title: (state.scenario && state.scenario.title) || '', mode: state.mode
+    });
     rec.raf = requestAnimationFrame(drawRecFrame);
 }
 
 // ── Fenêtres de l'enregistrement (dans la visionneuse : visibles même en plein écran) ──
-function openRecSetup() {
-    if (rec.active) { stopReading(); return; }
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-        showToast('Enregistrement vidéo non pris en charge par ce navigateur (essayez Chrome, Edge ou Safari récent)', 'error', 5000); return;
-    }
-    const m = document.getElementById('vw-recmodal');
-    const voiceWarn = voiceCfg.engine === 'browser' && document.getElementById('vw-voice').checked;
-    const mime = pickRecorderMime();
-    m.innerHTML = '<div class="vw-modal-box">' +
-        '<h3>⏺ Enregistrer la lecture en vidéo</h3>' +
-        '<div class="vw-formats">' + Object.entries(VIDEO_FORMATS).map(([k, f]) =>
-            '<label class="vw-format' + (k === rec.format ? ' sel' : '') + '"><input type="radio" name="vfmt" value="' + k + '"' + (k === rec.format ? ' checked' : '') + '>' +
-            '<span class="vw-fshape" style="aspect-ratio:' + f.w + '/' + f.h + '"></span><b>' + f.ratio + '</b><small>' + f.label + '</small></label>').join('') + '</div>' +
-        '<div class="vw-modal-row"><label>Qualité <select id="vw-recq"><option value="1">Full HD 1080p</option><option value="0.6667">HD 720p (plus léger)</option></select></label></div>' +
-        '<div class="vw-modal-note">📼 Fichier : <b>MP4</b>' + (isH264Mp4(mime) ? ' (direct)' : ' — enregistré puis converti automatiquement (un peu plus long)') + '</div>' +
-        (voiceWarn ? '<div class="vw-modal-warn">⚠️ La voix de l\'appareil ne peut pas être enregistrée (limite des navigateurs). La vidéo aura la musique, l\'animation et le texte. Pour la narration dans la vidéo, choisissez une <b>voix IA (Puter)</b> dans « 🎙️ Voix de la lecture ».</div>' : '') +
-        '<div class="vw-modal-note">La lecture complète va être rejouée et filmée. Gardez cet onglet ouvert jusqu\'à la fin.</div>' +
-        '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-act="cancel">Annuler</button><button type="button" class="vw-play" data-act="go">⏺ Démarrer l\'enregistrement</button></div></div>';
-    m.classList.remove('hidden');
-    m.querySelectorAll('input[name=vfmt]').forEach(r => r.addEventListener('change', () => {
-        rec.format = r.value;
-        m.querySelectorAll('.vw-format').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
-    }));
-    m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
-    m.querySelector('[data-act=go]').onclick = () => {
-        unlockAudio();
-        const q = parseFloat(document.getElementById('vw-recq').value);
-        m.classList.add('hidden');
-        recordVideo(rec.format, q);
-    };
-}
-
 function showRecBar(on, text) {
     const bar = document.getElementById('vw-recbar');
     bar.classList.toggle('hidden', !on);
@@ -6383,19 +7244,21 @@ function showRecBar(on, text) {
 }
 const fmtTime = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-async function recordVideo(formatKey, quality) {
+async function recordVideo(formatKey, quality, opts = {}) {
     const F = VIDEO_FORMATS[formatKey] || VIDEO_FORMATS.tiktok;
+    const fail = msg => { const r = { error: msg }; if (!opts.deferResult) showResultModal(r); return r; };
     showToast('Préparation de l\'enregistrement…', 'success', 2000);
     stopReading();
     if (viewer.mode !== 'story') await setViewerMode('story');
     const loaded = await loadBoardImages(sortedImages());
     if (loaded.some(im => im && im._tainted)) {
         const bad = loaded.map((im, k) => im && im._tainted ? k + 1 : 0).filter(Boolean);
-        showResultModal({ error: 'Les images de la scène ' + bad.join(', ') + ' n\'ont pas pu être récupérées (serveur Agnes et relais d\'images inaccessibles, ou lien expiré). ' +
-            'Vérifiez la connexion, puis réessayez. Si le problème continue, régénérez ces images (bouton ↻ sur chaque vignette).' });
-        return;
+        return fail('Les images de la scène ' + bad.join(', ') + ' n\'ont pas pu être récupérées (serveur Agnes et relais d\'images inaccessibles, ou lien expiré). ' +
+            'Vérifiez la connexion, puis réessayez. Si le problème continue, régénérez ces images (bouton ↻ sur chaque vignette).');
     }
     rec.imgs = loaded;
+    rec.clips = opts.clips ? await xpLoadClips(xpSource('story').list, true) : [];
+    rec.clipKey = '';
     rec.canvas = document.createElement('canvas');
     rec.canvas.width = Math.round(F.w * quality / 2) * 2;
     rec.canvas.height = Math.round(F.h * quality / 2) * 2;
@@ -6407,7 +7270,7 @@ async function recordVideo(formatKey, quality) {
         rec.recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: Math.round(8e6 * quality), audioBitsPerSecond: 128000 } : undefined);
     } catch (e) {
         audioHub.stopRecording();
-        showResultModal({ error: 'Impossible de démarrer l\'enregistrement : ' + e.message }); return;
+        return fail('Impossible de démarrer l\'enregistrement : ' + e.message);
     }
     rec.chunks = [];
     rec.recorder.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
@@ -6437,6 +7300,7 @@ async function recordVideo(formatKey, quality) {
     await stopped;
     clearInterval(rec.timer);
     cancelAnimationFrame(rec.raf);
+    (rec.clips || []).forEach(cl => { if (cl && cl.el) cl.el.remove(); }); rec.clips = [];
     audioHub.stopRecording();
     stream.getTracks().forEach(t => t.stop());
     rec.active = false;
@@ -6446,7 +7310,7 @@ async function recordVideo(formatKey, quality) {
 
     const type = (rec.recorder.mimeType || mime || 'video/webm').split(';')[0];
     let blob = new Blob(rec.chunks, { type });
-    if (!blob.size) { showRecBar(false); showResultModal({ error: 'La vidéo est vide : l\'enregistrement a été interrompu trop tôt.' }); return; }
+    if (!blob.size) { showRecBar(false); return fail('La vidéo est vide : l\'enregistrement a été interrompu trop tôt.'); }
 
     // MP4 H.264 + son AAC : format accepté par TikTok, YouTube, Instagram et l'iPhone
     const used = rec.recorder.mimeType || mime;
@@ -6462,14 +7326,16 @@ async function recordVideo(formatKey, quality) {
     const base = ((state.scenario && state.scenario.title) || 'histoire').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_');
     rec.lastBlob = blob;
     rec.lastName = base + '_' + formatKey + '.' + ext;
-    if (state.scenario) await saveToLibrary(true);   // relie la vidéo à son projet et garde les images en local
+    if (state.scenario && !opts.noLibrary) await saveToLibrary(true);   // relie la vidéo à son projet et garde les images en local
     logConsole('Vidéo prête : ' + rec.lastName + ' (' + (blob.size / 1048576).toFixed(1) + ' Mo, ' + fmtTime(duration) + ')', 'success');
-    showResultModal({ blob, name: rec.lastName, format: F, duration, w: rec.canvas.width, h: rec.canvas.height });
+    const r = { blob, name: rec.lastName, format: F, duration, w: rec.canvas.width, h: rec.canvas.height, title: (state.scenario && state.scenario.title) || 'Mon histoire', thumb: rec.thumb };
+    if (!opts.deferResult) showResultModal(r);
+    return r;
 }
 
 // ffmpeg.wasm hébergé avec l'application (chargé uniquement si une conversion est nécessaire)
 let _ffmpeg = null;
-async function convertToMp4(blob, copyVideo, onProgress) {
+async function convertToMp4(blob, copyVideo, onProgress, wav) {
     if (!window.FFmpegWASM) await new Promise((res, rej) => {
         const sc = document.createElement('script');
         sc.src = new URL('vendor/ffmpeg/ffmpeg.js', location.href).href;
@@ -6489,15 +7355,18 @@ async function convertToMp4(blob, copyVideo, onProgress) {
     const onProg = ({ progress }) => onProgress(Math.max(0, Math.min(1, progress || 0)));
     ff.on('progress', onProg);
     try {
-        await ff.writeFile('in.webm', new Uint8Array(await blob.arrayBuffer()));
+        const inName = /mp4/.test(blob.type) ? 'in.mp4' : 'in.webm';
+        await ff.writeFile(inName, new Uint8Array(await blob.arrayBuffer()));
+        if (wav) await ff.writeFile('in.wav', new Uint8Array(await wav.arrayBuffer()));
         const v = copyVideo ? ['-c:v', 'copy'] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-r', '30'];
-        const code = await ff.exec(['-i', 'in.webm', ...v, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4']);
+        const inputs = wav ? ['-i', inName, '-i', 'in.wav', '-map', '0:v:0', '-map', '1:a:0'] : ['-i', inName];
+        const code = await ff.exec([...inputs, ...v, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4']);
         if (code !== 0) throw new Error('code ' + code);
         const data = await ff.readFile('out.mp4');
         return new Blob([data.buffer], { type: 'video/mp4' });
     } finally {
         ff.off('progress', onProg);
-        try { await ff.deleteFile('in.webm'); } catch (e) {}
+        for (const f of ['in.webm', 'in.mp4', 'in.wav']) { try { await ff.deleteFile(f); } catch (e) {} }
         try { await ff.deleteFile('out.mp4'); } catch (e) {}
     }
 }
@@ -6510,7 +7379,7 @@ function downloadBlob(blob, name) {
 }
 
 function showResultModal(r) {
-    const m = document.getElementById('vw-recmodal');
+    const m = xpHost();
     if (r.error) {
         m.innerHTML = '<div class="vw-modal-box"><h3>❌ Vidéo non enregistrée</h3><div class="vw-modal-warn">' + esc(r.error) + '</div>' +
             '<div class="vw-modal-actions"><button type="button" class="vw-play" data-act="close">Fermer</button></div></div>';
@@ -6526,7 +7395,8 @@ function showResultModal(r) {
         '<h3>✅ Vidéo prête</h3>' +
         '<video src="' + url + '" controls playsinline style="aspect-ratio:' + r.w + '/' + r.h + '"></video>' +
         '<div class="vw-result-info"><b>' + esc(r.name) + '</b><br>' + r.format.label + ' · ' + r.format.ratio + ' · ' + r.w + '×' + r.h +
-        ' · ' + fmtTime(r.duration) + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' Mo · ' + (isMp4 ? 'MP4' : 'WebM (conversion MP4 impossible ici)') + '</div>' +
+        ' · ' + fmtTime(r.duration) + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' Mo · ' + (isMp4 ? 'MP4' : 'WebM (conversion MP4 impossible ici)') +
+        (r.speed >= 1.3 ? '<br>⚡ Calculée ' + r.speed.toFixed(1).replace('.', ',') + '× plus vite que la lecture' : '') + '</div>' +
         '<div class="vw-modal-actions">' +
             '<button type="button" class="vw-ghost" data-act="close">Fermer</button>' +
             (canShare ? '<button type="button" class="vw-ghost" data-act="share">📤 Partager</button>' : '') +
@@ -6537,12 +7407,12 @@ function showResultModal(r) {
     m.querySelector('[data-act=dl]').onclick = () => { downloadBlob(r.blob, r.name); showToast('Téléchargement lancé : ' + r.name, 'success', 3500); };
     const sh = m.querySelector('[data-act=share]');
     if (sh) sh.onclick = async () => {
-        try { await navigator.share({ files: [new File([r.blob], r.name, { type: r.blob.type })], title: (state.scenario && state.scenario.title) || 'Mon histoire' }); }
+        try { await navigator.share({ files: [new File([r.blob], r.name, { type: r.blob.type })], title: r.title || (state.scenario && state.scenario.title) || 'Mon histoire' }); }
         catch (e) { if (e.name !== 'AbortError') showToast('Partage impossible : ' + e.message, 'error'); }
     };
     // gardée dans « Mes vidéos » + téléchargement automatique (s'il est bloqué, les boutons restent là)
     const info = m.querySelector('.vw-result-info');
-    saveVideoToLibrary(r, rec.thumb).then(ok => {
+    saveVideoToLibrary(r, r.thumb || rec.thumb).then(ok => {
         info.insertAdjacentHTML('beforeend', ok ? '<div class="vw-saved">💾 Gardée dans « Mes vidéos » (colonne de gauche)</div>'
                                                 : '<div class="vw-saved warn">⚠️ Pas assez de place sur l\'appareil : téléchargez-la</div>');
     });
@@ -6670,7 +7540,9 @@ function markPendingFailed(index, errorMessage) {
     const pending = document.getElementById('pending-video-' + index);
     if (!pending) return;
     pending.innerHTML = '<div style="color:var(--error);font-size:2rem;">✕</div><div class="pending-label" style="color:var(--error);">Échec</div>' +
-        '<div class="pending-progress-text">' + esc(errorMessage.slice(0, 60)) + '</div>';
+        '<div class="pending-progress-text" title="' + esc(errorMessage) + '">' + esc(errorMessage.slice(0, 90)) + '</div>' +
+        '<button type="button" class="btn-mini clip-retry">↻ Réessayer</button>';
+    pending.querySelector('.clip-retry').onclick = () => retryClip(index);
 }
 
 // Téléchargement d'un clip (fallback : ouverture dans un nouvel onglet si CORS bloque)
@@ -6678,6 +7550,7 @@ async function downloadClip(index) {
     const v = state.videos[index];
     if (!v || !v.url) return;
     const name = ((state.scenario && state.scenario.title) || 'dessin-anime').replace(/[^\w\-]+/g, '_') + '_clip' + (index + 1) + '.mp4';
+    if (v._blob) { downloadBlob(v._blob, name); showToast('Clip ' + (index + 1) + ' téléchargé', 'success'); return; }
     try {
         const res = await fetch(v.url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -6760,7 +7633,7 @@ function playVideoAt(index) {
     const video = document.getElementById('player-video');
     const v = state.videos[index];
     const total = state.videos.length;
-    video.src = v.url;
+    video.src = v.localUrl || v.url;
     video.currentTime = 0;
     video.play().catch(() => {});
     document.getElementById('player-info').textContent = 'Scène ' + (index + 1) + ' / ' + total;
@@ -6768,12 +7641,13 @@ function playVideoAt(index) {
 
     let speechDone = Promise.resolve();
     showSubtitle(null);
-    const lines = dialoguesOf((state.scenario && state.scenario.scenes[v.sceneIndex]) || { dialogue: v.dialogue });
+    const sc0 = (state.scenario && state.scenario.scenes[v.sceneIndex]) || { dialogue: v.dialogue };
+    const lines = (narrationOf(sc0) ? [{ character: '__narrator__', text: narrationOf(sc0) }] : []).concat(state.mode !== 'photo' ? dialoguesOf(sc0) : []);
     if (lines.length) {
         speechDone = sleep(500).then(async () => {
             for (const d of lines) {
                 if (!state.isPlayingSequence) return;
-                showSubtitle(d.character + ' : « ' + d.text + ' »');
+                showSubtitle(d.character === '__narrator__' ? d.text : d.character + ' : « ' + d.text + ' »');
                 await speakLine(d.text, d.character);
                 await sleep(200);
             }
@@ -6807,6 +7681,8 @@ function stopAllVideos() {
     document.getElementById('api-save-btn').addEventListener('click', saveApiKey);
     document.getElementById('api-key-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveApiKey(); } });
     document.getElementById('generate-btn').addEventListener('click', runFullPipeline);
+    document.getElementById('video-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({}); });
+    document.getElementById('film-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
     document.getElementById('restore-btn').addEventListener('click', restoreProject);
     document.getElementById('stop-btn').addEventListener('click', () => {
         state.stopRequested = true;

@@ -709,7 +709,7 @@
                 <img id="photo-thumb" alt="Photo de départ">
                 <img id="cover-thumb" class="hidden" alt="Pochette">
                 <div class="photo-info"><div class="voice-note" id="photo-state"></div>
-                <div class="bk-actions"><button type="button" class="btn-mini" id="cover-btn">🎨 Créer la pochette</button><button type="button" class="link-btn" id="photo-del">Retirer</button></div></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="photo-video-btn">🎬 Vidéo : photo + mon audio</button><button type="button" class="btn-mini" id="cover-btn">🎨 Créer la pochette</button><button type="button" class="link-btn" id="photo-del">Retirer</button></div></div>
             </div>
         </div>
         <div class="story-rec">
@@ -1151,9 +1151,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.20.1';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.20.1', 'Vidéo directe photo + audio : plus besoin de générer les images ni de clé API'],
     ['3.20.0', 'Garder mon histoire telle quelle : le texte dicté est découpé en scènes et illustré sans être réécrit ; les images suivent la voix enregistrée'],
     ['3.19.0', 'Photo de départ : elle inspire l\'histoire, les images et la pochette ; vidéo avec votre voix enregistrée et sous-titres synchronisés'],
     ['3.18.0', 'Raconter à voix haute : enregistrement, texte écrit automatiquement, votre voix en fond pendant la lecture ; sauvegarde complète dans un fichier (sans compte)'],
@@ -2317,6 +2318,10 @@ function setupPhoto() {
     });
     document.getElementById('photo-del').addEventListener('click', () => { _photo = null; savePhoto(); try { localStorage.removeItem(COVER_LS); } catch (e) {} _coverImg = null; document.getElementById('photo-state').textContent = ''; renderPhoto(); });
     document.getElementById('cover-btn').addEventListener('click', makeCover);
+    document.getElementById('photo-video-btn').addEventListener('click', () => {
+        if (!storyRec.blob) { showToast('Ajoutez maintenant votre audio : 🎙️ Raconter à voix haute ou 📂 Importer un audio', 'warn', 6000); document.getElementById('story-rec-btn').scrollIntoView({ block: 'center' }); return; }
+        state.images = []; voiceVideo();
+    });
     loadCoverImg(); renderPhoto();
 }
 
@@ -2380,9 +2385,26 @@ async function playMyVoice(token) {
     await done; clearInterval(loop);
     myVoice.on = false; myVoice.text = '';
 }
+// Vidéo directe : votre photo (et la pochette) + votre audio, sans génération d'images ni clé API
+function buildPhotoStory() {
+    const pics = [];
+    try { const cv = localStorage.getItem(COVER_LS); if (cv) pics.push(cv); } catch (e) {}
+    if (_photo) pics.push(_photo.data);
+    if (!pics.length) return false;
+    const text = (document.getElementById('idea-input').value || storyRec.text || '').trim();
+    const chunks = text ? splitStory(text, pics.length) : [];
+    while (chunks.length < pics.length) chunks.push('');
+    const first = text.split(/[.!?…\n]/)[0].trim();
+    state.scenario = { title: first.length > 3 && first.length < 60 ? first : 'Mon histoire', characters: [], scenes: pics.map((u, i) => ({ scene_number: i + 1, narration: chunks[i], description: chunks[i], dialogues: [], image_prompt: '' })) };
+    state.images = pics.map((u, i) => ({ url: u, localUrl: u, index: i, sceneIndex: i }));
+    state.mode = 'photo';
+    return true;
+}
 async function voiceVideo() {
-    if (!storyRec.blob) { showToast('Enregistrez d\'abord votre histoire', 'warn'); return; }
-    if (!state.images.length) { showToast('Créez d\'abord les images (bouton Créer), puis revenez ici', 'warn', 5000); return; }
+    if (!storyRec.blob) { showToast('Enregistrez ou importez d\'abord votre audio (🎙️ ou 📂)', 'warn', 5000); return; }
+    if (!state.images.length && !buildPhotoStory()) { showToast('Ajoutez une photo (📷) ou créez les images (bouton Créer)', 'warn', 5000); return; }
+    if (_photo && state.images.length && !state.images.some(im => im.url === _photo.data) && state.scenario && !state.scenario.scenes.some(sc => sc.image_prompt)) buildPhotoStory();
+    unlockAudio();
     document.getElementById('vw-myvoice').checked = true;
     await openViewer('story');
     openRecSetup();

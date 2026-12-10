@@ -338,6 +338,22 @@
     .vw-result-info { font-size: 0.76rem; color: #bbb; text-align: center; margin-bottom: 0.7rem; line-height: 1.5; word-break: break-all; }
     @media (max-width: 520px) { .vw-formats { grid-template-columns: repeat(2, 1fr); } }
     .vw-fx { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; pointer-events: none; }
+    #sync-modal { z-index: 2600; }
+    .sync-box { width: min(920px, 100%); overflow-y: auto; }
+    .sy-top { display: flex; gap: 0.9rem; align-items: flex-start; flex-wrap: wrap; }
+    #sy-prev { width: 260px; max-width: 100%; aspect-ratio: 1; border-radius: 10px; background: #000; flex: none; }
+    .sy-ctl { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem; }
+    .sy-row { display: flex; align-items: center; gap: 0.7rem; } #sy-time { font-variant-numeric: tabular-nums; font-weight: 700; }
+    #sy-seek { width: 100%; }
+    .sy-tap { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; } .sy-tap b { width: 100%; font-size: 0.75rem; }
+    .sy-lists h4 { font-size: 0.85rem; margin: 0.7rem 0 0.35rem; } .sy-lists h4 small { font-weight: 400; color: var(--ink-dim); }
+    .sy-item { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding: 0.35rem 0.45rem; border-radius: 8px; background: var(--panel-2); margin-bottom: 0.3rem; font-size: 0.76rem; border: 1px solid transparent; }
+    .sy-item.now { border-color: #ff6b9d; } .sy-item.off textarea { opacity: 0.45; text-decoration: line-through; }
+    .sy-item img { width: 38px; height: 38px; object-fit: cover; border-radius: 5px; }
+    .sy-item textarea { flex: 1 1 220px; min-width: 160px; min-height: 0; height: 3.3em; font: inherit; font-size: 0.78rem; padding: 0.3rem; border-radius: 6px; resize: vertical; }
+    .sy-t { display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
+    .sy-t input { width: 4.2rem; padding: 0.2rem 0.3rem; font-size: 0.76rem; }
+    .sy-t button, .sy-eye, .sy-del { border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 0.15rem 0.45rem; cursor: pointer; font: inherit; font-size: 0.74rem; }
     .vw-saved { margin-top: 0.4rem; color: #7ee2a0; font-weight: 700; } .vw-saved.warn { color: #ffd27a; }
     .vw-modal.xp-fixed { position: fixed; z-index: 1500; }
     .xp-box { color: #eee; }
@@ -765,7 +781,7 @@
             <div class="story-rec-live hidden" id="story-rec-live">● Enregistrement…</div>
             <div class="story-rec-saved hidden" id="story-rec-saved">
                 <audio id="story-rec-audio" controls preload="none"></audio>
-                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-sync">🎚️ Caler images et texte</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
             </div>
             <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Créer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
         </div>
@@ -1200,9 +1216,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.21.2';
+const APP_VERSION = '3.22.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.22.0', 'Synchro manuelle audio / images / texte : aperçu en direct, marquage au bon moment pendant l\'écoute, texte affiché ou caché phrase par phrase, phrases modifiables, sauvegardée et utilisée pour la lecture et les vidéos'],
     ['3.21.2', 'Audio importé lu dans la vidéo : choisi automatiquement comme narration, sous-titres, vidéo possible même sans image (image de titre)'],
     ['3.21.1', '1min.ai : assistant en 3 étapes (relais déployé en 1 clic sur Cloudflare), adresse vérifiée et corrigée, diagnostic précis du relais et de la clé'],
     ['3.21.0', 'Studio vidéo : bouton « 🎥 Vidéo MP4 », calcul rapide (plus besoin de rejouer la lecture), narration toujours présente (voix Piper gratuite si besoin), clips animés assemblés en un seul film, vidéo automatique en fin de création ; clips réessayables et gardés hors ligne ; corrections (iPhone, Ma voix, photo)'],
@@ -2272,7 +2289,7 @@ function missingKeyMsg() {
 const STORY_REC_ID = '__histoire_voix__';
 const storyRec = { rec: null, chunks: [], sr: null, t0: 0, timer: 0, buffer: null, blob: null, base: '' };
 async function loadStoryRec() {
-    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; storyRec.segs = r.segs || []; storyRec.text = r.text || ''; storyRec.source = r.source || ''; storyRec.at = r.createdAt || 0; } } catch (e) {}
+    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; storyRec.segs = r.segs || []; storyRec.text = r.text || ''; storyRec.source = r.source || ''; storyRec.at = r.createdAt || 0; storyRec.sync = r.sync || null; } } catch (e) {}
     renderStoryRec();
 }
 async function storyRecBuffer() {
@@ -2281,6 +2298,8 @@ async function storyRecBuffer() {
     return storyRec.buffer;
 }
 function renderStoryRec() {
+    const syb = document.getElementById('story-rec-sync');
+    if (syb) syb.textContent = storyRec.sync ? '🎚️ Synchro réglée ✓ (modifier)' : '🎚️ Caler images et texte';
     if (typeof updateReadBtn === 'function') setTimeout(updateReadBtn, 0);
     const box = document.getElementById('story-rec-saved'), on = !!storyRec.rec;
     const btn = document.getElementById('story-rec-btn');
@@ -2298,7 +2317,7 @@ async function saveStoryBlob(blob, source) {
     storyRec.blob = blob; storyRec.buffer = null;
     let duration = 0; try { duration = Math.round((await storyRecBuffer()).duration); } catch (e) {}
     if (source !== 'micro') storyRec.segs = [];
-    storyRec.source = source; storyRec.at = Date.now();
+    storyRec.source = source; storyRec.at = Date.now(); storyRec.sync = null;   // nouvel audio : nouvelle synchro
     storyRec.text = document.getElementById('idea-input').value.slice(0, 4000);
     await dbPutRec({ id: STORY_REC_ID, role: 'histoire', text: storyRec.text, segs: storyRec.segs || [], blob, type: blob.type, duration, source, project: 'Histoire racontée', createdAt: Date.now() });
     _recKeys.add(STORY_REC_ID);
@@ -2363,6 +2382,7 @@ function setupStoryRec() {
         const sel = document.getElementById('vw-music-style'); if (sel.value === 'myrec') sel.value = 'happy';
         renderStoryRec();
     });
+    document.getElementById('story-rec-sync').addEventListener('click', openSyncEditor);
     document.getElementById('story-rec-video').addEventListener('click', () => openRecSetup({ voice: 'mine', source: state.images.length ? 'story' : 'photo' }));
     setupPhoto();
     document.getElementById('story-rec-bg').addEventListener('click', () => {
@@ -2485,7 +2505,13 @@ function splitStory(text, n) {
 // ══════════════════════════════════════════════════════════════════
 const myVoice = { on: false, text: '', segs: [] };
 // Sous-titres : moments notés pendant la dictée ; sinon le texte est réparti sur la durée
+// Sous-titres de votre voix : la synchro réglée à la main si elle existe (texte caché = pas de sous-titre), sinon le calage automatique
 function voiceSubtitles(dur) {
+    const S = storyRec.sync;
+    if (S && Array.isArray(S.subs)) return S.showText === false ? [] : S.subs.filter(x => !x.hidden && x.text).map(x => ({ t: x.t, end: Math.min(dur, x.end), text: x.text }));
+    return voiceSubtitlesAuto(dur);
+}
+function voiceSubtitlesAuto(dur) {
     if (storyRec.segs && storyRec.segs.length) return storyRec.segs.map((s, i, a) => ({ t: s.t, end: a[i + 1] ? a[i + 1].t : dur, text: s.text }));
     const txt = (storyRec.text || document.getElementById('idea-input').value || '').trim();
     const parts = txt.split(/(?<=[.!?…])\s+|\n+/).flatMap(p => p.length > 110 ? p.match(/.{1,100}(\s|$)/g) : [p]).map(p => p.trim()).filter(Boolean);
@@ -2510,6 +2536,7 @@ async function playMyVoice(token) {
     const c = audioHub.get(), src = c.createBufferSource(); src.buffer = buf;
     const g = c.createGain(); g.gain.value = 1; src.connect(g); g.connect(audioHub.out);
     const subs = voiceSubtitles(buf.duration), n = sortedImages().length;
+    const auto = voiceSubtitlesAuto(buf.duration), manual = syncScenes(n, buf.duration);
     myVoice.on = true; myVoice.segs = subs;
     const done = new Promise(r => { src.onended = r; });
     const t0 = c.currentTime; src.start();
@@ -2518,13 +2545,178 @@ async function playMyVoice(token) {
     const loop = setInterval(() => {
         if (token !== viewer.token) { try { src.stop(); } catch (e) {} return; }
         const t = c.currentTime - t0;
-        const idx = voiceSceneAt(t, subs, buf.duration, n);
+        const idx = manual ? syncSceneAt(manual, t) : voiceSceneAt(t, auto, buf.duration, n);
         if (idx !== lastIdx && viewer.mode !== 'pages') { lastIdx = idx; viewer.index = idx; renderViewer(); lastSub = -1; anim.wordIdx = 9999; }
         const si = subs.findIndex(s => t >= s.t && t < s.end);
         if (si !== lastSub) { lastSub = si; myVoice.text = si >= 0 ? subs[si].text : ''; const el = cap(); if (el) el.textContent = myVoice.text; }
     }, 120);
     await done; clearInterval(loop);
     myVoice.on = false; myVoice.text = '';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 🎚️ SYNCHRO MANUELLE : quand chaque image apparaît, quand chaque phrase s'affiche ou se cache (sauvegardée avec l'audio)
+// ══════════════════════════════════════════════════════════════════
+function syncScenes(n, dur) {
+    const s = storyRec.sync;
+    if (!s || !Array.isArray(s.scenes) || s.n !== n || n < 2) return null;
+    return s.scenes.map(t => Math.max(0, Math.min(dur, t)));
+}
+const syncSceneAt = (sc, t) => { let k = 0; for (let i = 0; i < sc.length; i++) if (sc[i] <= t + 1e-6) k = i; return k; };
+async function saveSync(sync) {
+    storyRec.sync = sync;
+    try { const r = await dbGetRec(STORY_REC_ID); if (r) { if (sync) r.sync = sync; else delete r.sync; await dbPutRec(r); } } catch (e) {}
+    if (typeof scheduleDriveBackup === 'function') scheduleDriveBackup();
+    renderStoryRec();
+}
+const SY = { audio: null, raf: 0, sync: null, imgs: [], n: 1, dur: 0, title: '', src: null };
+const fmtSec = t => (Math.floor(t / 60)) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+async function openSyncEditor() {
+    const buf = await storyRecBuffer();
+    if (!buf) { showToast('Importez ou enregistrez d\'abord votre audio (📂 ou 🎙️)', 'warn', 4000); return; }
+    const dur = SY.dur = buf.duration;
+    const story = state.images.length > 0;
+    const src = SY.src = xpSource(story ? 'story' : 'photo');
+    const list = src.samePic ? [src.list[0]] : src.list;
+    SY.n = list.length; SY.title = src.title;
+    SY.imgs = await loadBoardImages(list.map((x, k) => ({ url: x.url, localUrl: x.url, sceneIndex: k })));
+    // point de départ : la synchro enregistrée, sinon le calage automatique
+    const auto = voiceSubtitlesAuto(dur);
+    const saved = storyRec.sync;
+    SY.sync = {
+        v: 1, n: SY.n,
+        scenes: syncScenes(SY.n, dur) || (SY.n > 1 ? xpVoiceBounds(auto, dur, list.map(it => narrationOf(it.sc).length)) : [0]),
+        subs: (saved && saved.subs ? saved.subs : auto).map(s => ({ t: +s.t.toFixed(2), end: +Math.min(dur, s.end).toFixed(2), text: s.text, hidden: !!s.hidden })),
+        showText: saved ? saved.showText !== false : true
+    };
+    let m = document.getElementById('sync-modal');
+    if (!m) { m = document.createElement('div'); m.id = 'sync-modal'; m.className = 'video-modal'; document.body.appendChild(m); }
+    m.classList.remove('hidden');
+    m.innerHTML = '<div class="vm-box sync-box"><div class="vm-head"><b>🎚️ Caler l\'audio, les images et le texte</b><button type="button" data-x title="Fermer">✕</button></div>' +
+        '<div class="sy-top"><canvas id="sy-prev" width="420" height="420"></canvas><div class="sy-ctl">' +
+            '<div class="sy-row"><button type="button" class="vw-play" id="sy-play">▶ Écouter</button><span id="sy-time">0:00.0 / ' + fmtSec(dur) + '</span></div>' +
+            '<input type="range" id="sy-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0">' +
+            '<label class="board-check"><input type="checkbox" id="sy-show"' + (SY.sync.showText ? ' checked' : '') + '> 💬 Afficher le texte dans la vidéo</label>' +
+            '<div class="sy-tap"><b>Au bon moment, pendant l\'écoute :</b>' +
+                (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici</button>' : '') +
+                '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici</button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici</button></div>' +
+            '<div class="voice-note">Lancez l\'écoute et appuyez au bon moment, ou réglez les temps (en secondes) ci-dessous. L\'aperçu montre la vidéo telle qu\'elle sera.</div>' +
+        '</div></div>' +
+        '<div class="sy-lists">' + (SY.n > 1 ? '<h4>🖼 Images</h4><div id="sy-imgs"></div>' : '') + '<h4>💬 Texte <small>(👁 = affiché, 🙈 = caché)</small></h4><div id="sy-subs"></div>' +
+            '<button type="button" class="btn-mini" id="sy-addsub">＋ Ajouter une phrase à l\'instant écouté</button></div>' +
+        '<div class="vw-modal-actions"><button type="button" class="vw-ghost" id="sy-auto" title="Repartir du calage automatique">↺ Automatique</button><button type="button" class="vw-ghost" data-x>Annuler</button><button type="button" class="vw-play" id="sy-save">💾 Enregistrer la synchro</button></div></div>';
+    if (SY.audio) { SY.audio.pause(); URL.revokeObjectURL(SY.audio.src); }
+    const a = SY.audio = new Audio(URL.createObjectURL(storyRec.blob));
+    const now = () => a.currentTime || 0;
+    const syncRows = () => {
+        const S = SY.sync;
+        if (SY.n > 1) document.getElementById('sy-imgs').innerHTML = S.scenes.map((t, k) =>
+            '<div class="sy-item" data-img="' + k + '"><img src="' + esc(list[k].url) + '" alt=""><b>Image ' + (k + 1) + '</b>' +
+            (k ? '<span class="sy-t"><button type="button" data-d="-0.2">−</button><input type="number" step="0.1" min="0" max="' + dur.toFixed(1) + '" value="' + t.toFixed(1) + '"><button type="button" data-d="0.2">+</button><button type="button" data-here title="Mettre à l\'instant écouté">⏱ ici</button></span>' : '<span class="sy-t">dès le début</span>') + '</div>').join('');
+        document.getElementById('sy-subs').innerHTML = S.subs.map((s, k) =>
+            '<div class="sy-item sy-sub' + (s.hidden ? ' off' : '') + '" data-sub="' + k + '"><button type="button" class="sy-eye" title="Afficher / cacher cette phrase">' + (s.hidden ? '🙈' : '👁') + '</button>' +
+            '<textarea rows="2">' + esc(s.text) + '</textarea>' +
+            '<span class="sy-t">de <button type="button" data-f="t" data-d="-0.2">−</button><input type="number" step="0.1" data-f="t" value="' + s.t.toFixed(1) + '"><button type="button" data-f="t" data-d="0.2">+</button><button type="button" data-f="t" data-here>⏱</button>' +
+            ' à <button type="button" data-f="end" data-d="-0.2">−</button><input type="number" step="0.1" data-f="end" value="' + s.end.toFixed(1) + '"><button type="button" data-f="end" data-d="0.2">+</button><button type="button" data-f="end" data-here>⏱</button></span>' +
+            '<button type="button" class="sy-del" title="Supprimer la phrase">✕</button></div>').join('');
+    };
+    const tidy = () => {               // images dans l'ordre, phrases dans l'ordre, temps dans l'audio
+        const S = SY.sync;
+        S.scenes[0] = 0;
+        for (let k = 1; k < S.scenes.length; k++) S.scenes[k] = Math.max(S.scenes[k - 1], Math.min(dur, S.scenes[k]));
+        S.subs.forEach(s => { s.t = Math.max(0, Math.min(dur, s.t)); s.end = Math.max(s.t + 0.2, Math.min(dur, s.end)); });
+        S.subs.sort((x, y) => x.t - y.t);
+    };
+    syncRows();
+    // aperçu identique à la vidéo
+    const cv = document.getElementById('sy-prev'), g = cv.getContext('2d');
+    const draw = () => {
+        const t = now(), S = SY.sync;
+        const k = SY.n > 1 ? syncSceneAt(S.scenes, t) : 0;
+        const sub = S.showText ? S.subs.find(s => !s.hidden && t >= s.t && t < s.end) : null;
+        let wi = -1;
+        if (sub) { const w = xpWordTimes(sub.text, sub.t, Math.max(0.3, sub.end - sub.t)); w.forEach((x, i) => { if (x <= t) wi = i; }); }
+        drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14 });
+        document.getElementById('sy-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur);
+        const sk = document.getElementById('sy-seek'); if (document.activeElement !== sk) sk.value = t;
+        m.querySelectorAll('[data-img]').forEach(el => el.classList.toggle('now', +el.dataset.img === k));
+        m.querySelectorAll('[data-sub]').forEach(el => { const s = S.subs[+el.dataset.sub]; el.classList.toggle('now', !!s && t >= s.t && t < s.end); });
+        SY.raf = requestAnimationFrame(draw);
+    };
+    cancelAnimationFrame(SY.raf); SY.raf = requestAnimationFrame(draw);
+    const playBtn = document.getElementById('sy-play');
+    a.onplay = () => { playBtn.textContent = '⏸ Pause'; };
+    a.onpause = a.onended = () => { playBtn.textContent = '▶ Écouter'; };
+    playBtn.onclick = () => { if (a.paused) a.play().catch(() => {}); else a.pause(); };
+    document.getElementById('sy-seek').oninput = e => { a.currentTime = parseFloat(e.target.value) || 0; };
+    document.getElementById('sy-show').onchange = e => { SY.sync.showText = e.target.checked; };
+    // marquage au bon moment pendant l'écoute
+    const tapImg = document.getElementById('sy-tap-img');
+    if (tapImg) tapImg.onclick = () => {
+        const S = SY.sync, t = now(), k = syncSceneAt(S.scenes, t) + 1;
+        if (k >= S.scenes.length) { showToast('C\'était déjà la dernière image', 'warn'); return; }
+        S.scenes[k] = t; for (let j = k + 1; j < S.scenes.length; j++) S.scenes[j] = Math.max(S.scenes[j], t);
+        tidy(); syncRows();
+    };
+    document.getElementById('sy-tap-sub').onclick = () => {
+        const S = SY.sync, t = now();
+        let cur = -1; S.subs.forEach((s, i) => { if (s.t <= t) cur = i; });
+        const nx = S.subs[cur + 1];
+        if (!nx) { showToast('Plus de phrase après celle-ci : « ＋ Ajouter une phrase »', 'warn', 3500); return; }
+        if (cur >= 0) S.subs[cur].end = t;
+        const len = nx.end - nx.t; nx.t = t; nx.end = Math.max(nx.end, t + Math.max(0.5, len));
+        tidy(); syncRows();
+    };
+    document.getElementById('sy-tap-hide').onclick = () => {
+        const S = SY.sync, t = now(), s = S.subs.find(x => t >= x.t && t < x.end);
+        if (!s) { showToast('Aucun texte affiché à cet instant', 'warn'); return; }
+        s.end = Math.max(s.t + 0.2, t); tidy(); syncRows();
+    };
+    document.getElementById('sy-addsub').onclick = () => {
+        const t = now(); SY.sync.subs.push({ t, end: Math.min(dur, t + 3), text: 'Nouvelle phrase', hidden: false }); tidy(); syncRows();
+        const el = [...m.querySelectorAll('[data-sub] textarea')].find(x => x.value === 'Nouvelle phrase'); if (el) { el.focus(); el.select(); }
+    };
+    // réglages fins dans les listes
+    m.querySelector('.sy-lists').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const S = SY.sync, row = b.closest('[data-img],[data-sub]'); if (!row) return;
+        if (row.dataset.img != null) {
+            const k = +row.dataset.img;
+            if (b.dataset.here != null) S.scenes[k] = now(); else if (b.dataset.d) S.scenes[k] += parseFloat(b.dataset.d);
+            a.currentTime = Math.max(0, S.scenes[k] - 0.3);
+        } else {
+            const k = +row.dataset.sub, s = S.subs[k];
+            if (b.classList.contains('sy-eye')) s.hidden = !s.hidden;
+            else if (b.classList.contains('sy-del')) { S.subs.splice(k, 1); }
+            else { const f = b.dataset.f; if (b.dataset.here != null) s[f] = now(); else if (b.dataset.d) s[f] += parseFloat(b.dataset.d); a.currentTime = Math.max(0, s[f] - (f === 't' ? 0.3 : 1)); }
+        }
+        tidy(); syncRows();
+    });
+    m.querySelector('.sy-lists').addEventListener('change', e => {
+        const inp = e.target, row = inp.closest('[data-img],[data-sub]'); if (!row) return;
+        const S = SY.sync;
+        if (inp.tagName === 'TEXTAREA') { S.subs[+row.dataset.sub].text = inp.value.trim(); return; }
+        const v = parseFloat(inp.value); if (!isFinite(v)) return;
+        if (row.dataset.img != null) S.scenes[+row.dataset.img] = v; else S.subs[+row.dataset.sub][inp.dataset.f] = v;
+        tidy(); syncRows();
+    });
+    m.querySelector('.sy-lists').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const row = e.target.closest('[data-sub]'); if (row) SY.sync.subs[+row.dataset.sub].text = e.target.value; } });
+    const close = () => { cancelAnimationFrame(SY.raf); a.pause(); m.classList.add('hidden'); m.innerHTML = ''; };
+    m.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    document.getElementById('sy-auto').onclick = async () => {
+        if (!confirm('Revenir au calage automatique (vos réglages seront perdus) ?')) return;
+        await saveSync(null); close(); showToast('Calage automatique rétabli', 'success');
+    };
+    document.getElementById('sy-save').onclick = async () => {
+        tidy();
+        const S = SY.sync;
+        S.subs = S.subs.filter(s => s.text.trim()).map(s => ({ t: +s.t.toFixed(2), end: +s.end.toFixed(2), text: s.text.trim(), hidden: !!s.hidden }));
+        S.scenes = S.scenes.map(t => +t.toFixed(2));
+        S.savedAt = Date.now();
+        await saveSync(JSON.parse(JSON.stringify(S)));
+        close();
+        showToast('Synchro enregistrée ✓ : elle sera utilisée pour la lecture et les vidéos', 'success', 4500);
+    };
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -2975,7 +3167,7 @@ async function xpMyVoicePlan(src, ui) {
     if (cov) P.scenes.push({ img: src.coverPic, i: 0, sc: { narration: '' }, keys: [], t0: 0, t1: lead, segs: [{ t: 0, phase: 'idle', text: src.title, wordIdx: 9999 }], kbDur: lead, title: true });
     // photo seule : une scène pour tout l'enregistrement ; histoire : les images suivent la voix
     const list = src.samePic ? [src.list[0]] : src.list;
-    const bounds = xpVoiceBounds(subs, dur, list.map(it => narrationOf(it.sc).length));
+    const bounds = syncScenes(list.length, dur) || xpVoiceBounds(voiceSubtitlesAuto(dur), dur, list.map(it => narrationOf(it.sc).length));
     const end = lead + dur + 0.6 + 2.2;
     list.forEach((it, k) => {
         const t0 = k ? lead + bounds[k] : (cov ? lead : 0);
@@ -3275,7 +3467,7 @@ function openRecSetup(opts = {}) {
         const notes = [];
         if (fast) notes.push('⚡ <b>Calcul rapide</b> : la vidéo est fabriquée directement, en général plusieurs fois plus vite que sa durée. Vous pouvez continuer à utiliser l\'application.');
         else notes.push('🎥 La lecture complète va être rejouée et filmée en temps réel : gardez cet onglet ouvert jusqu\'à la fin.' + (isClaude ? ' (Les dessins animés Claude se filment en direct.)' : !fastVideoOK() ? ' (Calcul rapide non pris en charge par ce navigateur.)' : ''));
-        if (o.voice === 'mine') notes.push('🎙️ Votre enregistrement raconte l\'histoire ; les phrases s\'affichent en sous-titres, mot à mot.');
+        if (o.voice === 'mine') notes.push('🎙️ Votre audio raconte l\'histoire ' + (storyRec.sync ? '— <b>synchro réglée à la main ✓</b>' : '(calage automatique des images et du texte)') + ' <button type="button" class="link-btn" id="xp-sync">🎚️ ' + (storyRec.sync ? 'Modifier' : 'Régler à la main') + '</button>');
         if (o.voice === 'piper1' && !_piperStored.size) notes.push('🧠 Première fois : la voix Piper (≈ 60 Mo) se télécharge, puis reste sur l\'appareil.');
         if (o.voice === 'engine' && voiceCfg.engine === 'browser') notes.push('⚠️ La voix de l\'appareil ne peut pas être enregistrée : choisissez « Voix Piper gratuite » (calcul rapide) pour avoir la narration dans la vidéo.');
         if (o.source === 'photo' && o.voice !== 'mine' && !txt) notes.push('✍️ Écrivez l\'histoire (ou enregistrez-la) : c\'est elle qui sera lue sur la photo.');
@@ -3307,6 +3499,7 @@ function openRecSetup(opts = {}) {
         m.querySelector('#vw-recq').onchange = e => { o.q = parseFloat(e.target.value); };
         const fb = m.querySelector('#xp-fast'); if (fb) fb.onchange = e => { o.fast = e.target.checked; draw(); };
         m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
+        const xs = m.querySelector('#xp-sync'); if (xs) xs.onclick = () => { m.classList.add('hidden'); openSyncEditor(); };
         m.querySelector('[data-act=go]').onclick = () => {
             if (o.source === 'photo' && o.voice !== 'mine' && !xpPhotoText()) { showToast('Écrivez ou enregistrez d\'abord l\'histoire de la photo', 'warn', 4000); return; }
             unlockAudio();

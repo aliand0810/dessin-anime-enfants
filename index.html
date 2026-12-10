@@ -716,6 +716,7 @@
             <button type="button" class="btn-mini" id="story-rec-btn">🎙️ Raconter à voix haute</button>
             <label class="btn-mini file-btn">📂 Importer un audio<input type="file" id="story-rec-file" accept="audio/*" hidden></label>
             <label class="board-check"><input type="checkbox" id="story-rec-dictate" checked> Écrire le texte pendant que je parle</label>
+            <label class="board-check" title="Le texte est seulement découpé en scènes et illustré, jamais réécrit"><input type="checkbox" id="keep-text"> 📌 Garder mon histoire telle quelle (pas de réécriture)</label>
             <div class="story-rec-live hidden" id="story-rec-live">● Enregistrement…</div>
             <div class="story-rec-saved hidden" id="story-rec-saved">
                 <audio id="story-rec-audio" controls preload="none"></audio>
@@ -1150,9 +1151,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.19.0';
+const APP_VERSION = '3.20.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.20.0', 'Garder mon histoire telle quelle : le texte dicté est découpé en scènes et illustré sans être réécrit ; les images suivent la voix enregistrée'],
     ['3.19.0', 'Photo de départ : elle inspire l\'histoire, les images et la pochette ; vidéo avec votre voix enregistrée et sous-titres synchronisés'],
     ['3.18.0', 'Raconter à voix haute : enregistrement, texte écrit automatiquement, votre voix en fond pendant la lecture ; sauvegarde complète dans un fichier (sans compte)'],
     ['3.17.0', '1min.ai intégré (via un relais) : images Flux / Gemini et vidéos Kling / Hailuo / Seedance ; choix du fournisseur pour l\'histoire, les images et les vidéos'],
@@ -2178,7 +2180,7 @@ async function toggleStoryRec() {
         storyRec.rec = null;
         const blob = new Blob(storyRec.chunks, { type: mr.mimeType || 'audio/webm' });
         document.getElementById('story-rec-live').classList.add('hidden');
-        if (blob.size > 2000) { await saveStoryBlob(blob, 'micro'); showToast('Enregistrement gardé ✓', 'success'); }
+        if (blob.size > 2000) { document.getElementById('keep-text').checked = true; document.getElementById('keep-text').dispatchEvent(new Event('change')); await saveStoryBlob(blob, 'micro'); showToast('Enregistrement gardé ✓', 'success'); }
         renderStoryRec();
     };
     mr.start(1000);
@@ -2318,6 +2320,20 @@ function setupPhoto() {
     loadCoverImg(); renderPhoto();
 }
 
+// Découpe le texte de l'utilisateur en scènes, sans changer un mot
+function splitStory(text, n) {
+    const sents = text.replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+/).filter(Boolean);
+    n = Math.max(1, Math.min(n, sents.length));
+    const total = sents.reduce((a, x) => a + x.length, 0), out = [];
+    let cur = [], acc = 0;
+    sents.forEach((x, i) => {
+        cur.push(x); acc += x.length;
+        const left = sents.length - i - 1, need = n - out.length - 1;
+        if (need > 0 && (acc >= total * (out.length + 1) / n || left === need)) { out.push(cur.join(' ')); cur = []; }
+    });
+    if (cur.length) out.push(cur.join(' '));
+    return out;
+}
 // ══════════════════════════════════════════════════════════════════
 // VIDÉO AVEC MA VOIX : l'enregistrement est la narration, sous-titres synchronisés
 // ══════════════════════════════════════════════════════════════════
@@ -2330,6 +2346,17 @@ function voiceSubtitles(dur) {
     const total = parts.reduce((n, p) => n + p.length, 0) || 1;
     let t = 0;
     return parts.map(p => { const d = dur * p.length / total; const o = { t, end: t + d, text: p }; t += d; return o; });
+}
+function voiceSceneAt(t, subs, dur, n) {
+    const narr = sortedImages().map(im => narrationOf(sceneOf(im)).length);
+    const totalN = narr.reduce((a, b) => a + b, 0), totalS = subs.reduce((a, s) => a + s.text.length, 0);
+    if (!totalN || !totalS) return Math.min(n - 1, Math.floor(t / dur * n));
+    let pos = 0;   // position (en caractères) atteinte dans le récit à l'instant t
+    for (const s of subs) { if (t >= s.end) pos += s.text.length; else { if (t > s.t) pos += s.text.length * (t - s.t) / Math.max(0.1, s.end - s.t); break; } }
+    const target = pos / totalS * totalN;
+    let acc = 0;
+    for (let i = 0; i < narr.length; i++) { acc += narr[i]; if (target < acc) return Math.min(n - 1, i); }
+    return n - 1;
 }
 async function playMyVoice(token) {
     const buf = await storyRecBuffer();
@@ -2345,7 +2372,7 @@ async function playMyVoice(token) {
     const loop = setInterval(() => {
         if (token !== viewer.token) { try { src.stop(); } catch (e) {} return; }
         const t = c.currentTime - t0;
-        const idx = Math.min(n - 1, Math.floor(t / buf.duration * n));
+        const idx = voiceSceneAt(t, subs, buf.duration, n);
         if (idx !== lastIdx && viewer.mode !== 'pages') { lastIdx = idx; viewer.index = idx; renderViewer(); lastSub = -1; anim.wordIdx = 9999; }
         const si = subs.findIndex(s => t >= s.t && t < s.end);
         if (si !== lastSub) { lastSub = si; myVoice.text = si >= 0 ? subs[si].text : ''; const el = cap(); if (el) el.textContent = myVoice.text; }
@@ -2459,7 +2486,10 @@ async function runFullPipeline() {
 
         const firstBatch = Math.min(state.sceneCount, BATCH_SCENES);
         const dlgRule = dialogRule();
-        const scenarioPrompt = `Tu es un scénariste de dessins animés pour enfants (3-8 ans). Crée une histoire courte à partir de cette idée :
+        const keepText = document.getElementById('keep-text').checked;
+        const keepChunks = keepText ? splitStory(idea, state.sceneCount) : null;
+        if (keepChunks) { state.sceneCount = keepChunks.length; logConsole('Histoire gardée telle quelle : ' + keepChunks.length + ' scènes à partir de votre texte', 'info'); }
+        let scenarioPrompt = `Tu es un scénariste de dessins animés pour enfants (3-8 ans). Crée une histoire courte à partir de cette idée :
 
 "${idea}"
 
@@ -2491,17 +2521,37 @@ Génère un JSON valide :
 
 Réponds UNIQUEMENT en JSON valide, sans markdown.` + pickedCharsPrompt() + photoPrompt();
 
+        if (keepChunks) scenarioPrompt = `Tu es illustrateur de livres pour enfants. Voici une histoire écrite par l'utilisateur, déjà découpée en ${keepChunks.length} scènes. NE MODIFIE PAS le texte : tu dois seulement préparer les illustrations.
+
+${keepChunks.map((c, i) => 'Scène ' + (i + 1) + ' : « ' + c + ' »').join('\n')}
+
+Génère un JSON valide :
+{
+  "title": "titre court en français, tiré de l'histoire",
+  "characters": [ { "name": "nom tel qu'il apparaît dans l'histoire", "gender": "fille | garçon | femme | homme | animal", "appearance": "apparence TRÈS précise et constante, en anglais (espèce, couleurs, vêtements, accessoire)" } ],
+  "scenes": [ { "scene_number": 1, "image_prompt": "prompt en anglais décrivant exactement ce que raconte cette scène (action + décor)", "ambiance": ["uniquement parmi : vent, explosion, eau, pluie, orage, feu, oiseaux, magie, neige, nuit, fete ; [] si rien"] } ]
+}
+Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JSON valide, sans markdown.` + pickedCharsPrompt() + photoPrompt();
         let scenario = null;
         for (let tryN = 1; tryN <= 3 && !scenario; tryN++) {
             const raw = await callTextAPI([
                 { role: 'system', content: 'Tu réponds uniquement en JSON valide.' },
                 { role: 'user', content: scenarioPrompt }
-            ], { temperature: tryN === 1 ? 0.85 : 0.5, maxTokens: 4096 });
-            try { scenario = validateScenario(parseJsonLoose(raw)); }
+            ], { temperature: tryN === 1 ? 0.85 : 0.5, maxTokens: keepChunks && keepChunks.length > 12 ? 8192 : 4096 });
+            try {
+                let j = parseJsonLoose(raw);
+                if (keepChunks) {   // le texte de l'utilisateur est remis mot pour mot dans chaque scène
+                    const ai = Array.isArray(j.scenes) ? j.scenes : [];
+                    j.scenes = keepChunks.map((c, i) => Object.assign({}, ai[i] || ai[ai.length - 1] || {}, { scene_number: i + 1, narration: c, description: c, dialogues: [],
+                        image_prompt: (ai[i] && ai[i].image_prompt) || ('Children book illustration of this moment: ' + c) }));
+                }
+                scenario = validateScenario(j);
+                if (keepChunks) scenario.scenes.forEach((sc, i) => { sc.narration = keepChunks[i]; sc.description = keepChunks[i]; sc.dialogues = []; });
+            }
             catch (e) { logConsole('Scénario illisible (essai ' + tryN + ') : ' + e.message, 'warn'); }
         }
         if (!scenario) throw new Error('Impossible d\'obtenir un scénario valide');
-        scenario.scenes = scenario.scenes.slice(0, firstBatch);
+        if (!keepChunks) scenario.scenes = scenario.scenes.slice(0, firstBatch);
         if (state.sceneCount > scenario.scenes.length) await extendScenario(scenario, idea);
 
         await applyPickedChars(scenario);
@@ -5230,7 +5280,7 @@ const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' Mo';
 
 // ── Réglages de l'interface (gardés sur l'appareil, et envoyés sur GitHub) ──
 const UI_KEY = 'da_ui';
-const UI_FIELDS = ['style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
+const UI_FIELDS = ['keep-text', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
     'opt-bubbles', 'opt-captions', 'opt-titlebar', 'opt-cover', 'opt-endpage', 'opt-pagenum', 'opt-sameface', 'vw-music-style', 'vw-music-vol', 'vw-sfx', 'vw-sfx-vol', 'vw-anim', 'vw-auto', 'vw-rate', 'vw-voice', 'vw-music'];
 function readUiState() {
     const o = {};

@@ -690,6 +690,11 @@
         border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.85rem; cursor: pointer;
     }
     .regen-btn:disabled { opacity: 0.4; }
+    .regen-btn.fix-btn { right: 36px; } .regen-btn.undo-btn { right: 68px; }
+    .fix-box { width: min(560px, 100%); overflow-y: auto; font-size: 0.82rem; }
+    .fix-top { display: flex; gap: 0.7rem; align-items: flex-start; } .fix-top img { width: 130px; height: 130px; object-fit: cover; border-radius: 8px; flex: none; }
+    .fix-lbl { font-weight: 700; margin-top: 0.3rem; } .fix-chars { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+    .fix-box textarea { width: 100%; font: inherit; font-size: 0.8rem; padding: 0.45rem; border-radius: 8px; }
     .gen-image-card.loading img { opacity: 0.3; }
     #noSleepCanvas, #noSleepVideo { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; z-index: -1; }
 </style>
@@ -1216,9 +1221,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.22.0';
+const APP_VERSION = '3.23.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.23.0', 'Corriger une image (✏️) : retirer un personnage absent, changer une tenue ou un lieu, en gardant le décor ; correction mémorisée avec la scène, ↶ pour revenir à l\'ancienne image'],
     ['3.22.0', 'Synchro manuelle audio / images / texte : aperçu en direct, marquage au bon moment pendant l\'écoute, texte affiché ou caché phrase par phrase, phrases modifiables, sauvegardée et utilisée pour la lecture et les vidéos'],
     ['3.21.2', 'Audio importé lu dans la vidéo : choisi automatiquement comme narration, sous-titres, vidéo possible même sans image (image de titre)'],
     ['3.21.1', '1min.ai : assistant en 3 étapes (relais déployé en 1 clic sur Cloudflare), adresse vérifiée et corrigée, diagnostic précis du relais et de la clé'],
@@ -3858,24 +3864,39 @@ function displayGeneratedImage(url, label, sceneIndex) {
     }
     card.classList.remove('loading');
     card.innerHTML = '<img src="' + esc(url) + '" alt="" loading="lazy"><div class="gen-label">' + esc(label) + '</div>' +
-        '<button type="button" class="regen-btn" title="Régénérer cette image">↻</button>';
+        '<button type="button" class="regen-btn" title="Régénérer cette image">↻</button>' +
+        '<button type="button" class="regen-btn fix-btn" title="Corriger cette image (personnage absent, tenue, lieu…)">✏️</button>' +
+        ((state.images.find(im => im.sceneIndex === sceneIndex) || {}).prev ? '<button type="button" class="regen-btn undo-btn" title="Revenir à l\'image précédente">↶</button>' : '');
     card.querySelector('.regen-btn').addEventListener('click', () => regenerateImage(sceneIndex));
+    card.querySelector('.fix-btn').addEventListener('click', () => openFixDialog(sceneIndex));
+    const ub = card.querySelector('.undo-btn'); if (ub) ub.addEventListener('click', () => undoImage(sceneIndex));
 }
 
 // ══════════════════════════════════════════════════════════════════
 // IMAGE PAR IMAGE : prompt partagé + régénération individuelle
 // ══════════════════════════════════════════════════════════════════
+// Corrections demandées pour une scène (personnage absent, tenue, objet…) : scene.fix = { exclude: [noms], note, noteEn }
+function sceneFixText(scene) {
+    const f = scene && scene.fix; if (!f) return '';
+    const parts = [];
+    if (f.exclude && f.exclude.length) parts.push('Do NOT show ' + f.exclude.join(', ') + ' anywhere in this image (they are not in this scene).');
+    const note = (f.noteEn || f.note || '').trim();
+    if (note) parts.push('MANDATORY corrections for this scene, they override everything else (clothes, place, objects): ' + note + (f.noteEn ? '' : ' (instruction written in French)') + '.');
+    return parts.length ? parts.join(' ') + ' ' : '';
+}
 function buildImagePrompt(scene, refChars) {
     const sc = state.scenario;
     const stylePrompt = STYLES[state.selectedStyle] || STYLES['cartoon-cute'];
-    const characterDesc = sc && sc.characters.length
-        ? 'Recurring characters (keep EXACTLY the same face, hairstyle, outfit and colors in every image): ' + sc.characters.map(c => c.name + ' = ' + c.appearance).join('; ') + '. '
+    const excluded = (scene.fix && scene.fix.exclude) || [];
+    const chars = sc ? sc.characters.filter(c => !excluded.includes(c.name)) : [];
+    const characterDesc = chars.length
+        ? 'Recurring characters (keep EXACTLY the same face, hairstyle and colors in every image' + (scene.fix && scene.fix.note ? '; clothes may change only as the corrections say' : ', same outfit') + '): ' + chars.map(c => c.name + ' = ' + c.appearance).join('; ') + '. '
         : '';
     const refNote = refChars && refChars.length
         ? 'The reference image' + (refChars.length > 1 ? 's show ' : ' shows ') + refChars.map(c => c.name).join(', ') + ': reproduce ' + (refChars.length > 1 ? 'these characters' : 'this character') +
-          ' with the identical face, hairstyle, body proportions and the exact same clothes and colors; only the pose, expression and background change. '
+          ' with the identical face, hairstyle and body proportions' + (scene.fix && scene.fix.note ? ' (clothes and accessories: follow the corrections)' : ' and the exact same clothes and colors') + '; only the pose, expression and background change. '
         : '';
-    return refNote + photoImageNote() + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
+    return sceneFixText(scene) + refNote + photoImageNote() + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + sceneFixText(scene) + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
 }
 function sceneImageRequest(scene) {
     const refChars = sceneRefs(scene);
@@ -3884,7 +3905,7 @@ function sceneImageRequest(scene) {
     return { prompt: buildImagePrompt(scene, refChars) + (_photo && _photo.ref ? ' The last reference image is the user\'s photo: reuse its place, objects and colors.' : ''), refs };
 }
 
-async function regenerateImage(sceneIndex) {
+async function regenerateImage(sceneIndex, opts = {}) {
     if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
     if (isClaudeMode() ? !getClaudeKey() : imageProvider() === '1min' ? !omReady() : !getApiKey()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
     const scene = state.scenario && state.scenario.scenes[sceneIndex];
@@ -3896,20 +3917,86 @@ async function regenerateImage(sceneIndex) {
     try {
         let url;
         if (isClaudeMode()) url = await regenerateClaudeScene(sceneIndex);
-        else { const req = sceneImageRequest(scene); url = await callImageAPI(req.prompt, '1K', '1:1', req.refs); }
+        else {
+            const req = sceneImageRequest(scene);
+            const cur = state.images.find(im => im.sceneIndex === sceneIndex);
+            if (opts.keepLayout && cur) {          // garder le décor : l'image actuelle sert de modèle, seules les corrections changent
+                let ref = null;
+                try { ref = imageProvider() === '1min' ? (cur.localUrl || cur.url) : await agnesFrameUrl(cur); } catch (e) { logConsole('Image actuelle non envoyée comme modèle (' + e.message + ') : nouvelle image complète.', 'warn'); }
+                if (ref) { req.refs = [ref].concat(req.refs).slice(0, 3); req.prompt = 'EDIT the FIRST reference image (the current illustration): keep its background, composition, framing and drawing style, and change ONLY what the corrections ask. ' + req.prompt; }
+            }
+            url = await callImageAPI(req.prompt, '1K', '1:1', req.refs);
+        }
         if (!url) throw new Error('scène non régénérée');
         const existing = state.images.find(im => im.sceneIndex === sceneIndex);
-        if (existing) { existing.url = url; existing.localUrl = null; keepLocalCopy(existing); }
+        if (existing) { existing.prev = { url: existing.url, localUrl: existing.localUrl, _blob: existing._blob, hosted: existing.hosted }; existing.url = url; existing.localUrl = null; existing._blob = null; existing.hosted = null; keepLocalCopy(existing); }
         else { state.images.push({ sceneIndex, url, scene }); state.images.sort((a, b) => a.sceneIndex - b.sceneIndex); }
         displayGeneratedImage(url, 'Scène ' + (sceneIndex + 1), sceneIndex);
         saveProject();
-        logConsole('Image scène ' + (sceneIndex + 1) + ' remplacée ✓', 'success');
+        if (state.projectId) saveToLibrary(true);
+        logConsole('Image scène ' + (sceneIndex + 1) + ' remplacée ✓' + (existing && existing.prev ? ' (↶ pour revenir à l\'ancienne)' : ''), 'success');
         if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
     } catch (e) {
         logConsole('Erreur de régénération : ' + e.message, 'error');
         showToast('Échec de la régénération', 'error');
         if (card) { card.classList.remove('loading'); card.querySelector('.regen-btn').disabled = false; }
     }
+}
+
+function undoImage(sceneIndex) {
+    const im = state.images.find(x => x.sceneIndex === sceneIndex);
+    if (!im || !im.prev) return;
+    const cur = { url: im.url, localUrl: im.localUrl, _blob: im._blob, hosted: im.hosted };
+    Object.assign(im, im.prev); im.prev = cur;          // ↶ puis ↶ : on peut aller et revenir
+    displayGeneratedImage(im.localUrl || im.url, 'Scène ' + (sceneIndex + 1), sceneIndex);
+    saveProject(); if (state.projectId) saveToLibrary(true);
+    if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
+    showToast('Image précédente remise', 'success');
+}
+// ✏️ Corriger une image : personnages présents, tenue, lieu… puis nouvelle image (en gardant le décor si on veut)
+function openFixDialog(sceneIndex) {
+    if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
+    if (isClaudeMode()) { showToast('Scènes dessinées par Claude : utilisez ↻ pour les redessiner', 'warn', 4000); return; }
+    const scene = state.scenario && state.scenario.scenes[sceneIndex]; if (!scene) return;
+    const im = state.images.find(x => x.sceneIndex === sceneIndex);
+    const fix = scene.fix || { exclude: [], note: '' };
+    const txt = [scene.image_prompt, scene.description, narrationOf(scene)].concat(dialoguesOf(scene).map(d => d.character)).join(' ').toLowerCase();
+    const chars = (state.scenario.characters || []).filter(c => c.name);
+    const m = document.getElementById('video-modal');
+    m.innerHTML = '<div class="vm-box fix-box"><div class="vm-head"><b>✏️ Corriger l\'image de la scène ' + (sceneIndex + 1) + '</b><button type="button" data-x>✕</button></div>' +
+        '<div class="fix-top">' + (im ? '<img src="' + esc(im.localUrl || im.url) + '" alt="">' : '') + '<div class="voice-note">' + esc(narrationOf(scene)) + '</div></div>' +
+        (chars.length ? '<div class="fix-lbl">Qui est présent dans cette image ?</div><div class="fix-chars">' + chars.map(c => {
+            const on = !(fix.exclude || []).includes(c.name) && (txt.includes(c.name.toLowerCase()) || !(fix.exclude || []).length);
+            return '<label class="board-check"><input type="checkbox" value="' + esc(c.name) + '"' + (on ? ' checked' : '') + '> ' + esc(c.name) + '</label>';
+        }).join('') + '</div><div class="voice-note">Décochez un personnage qui ne doit pas apparaître (ex. : il n\'est pas à l\'école).</div>' : '') +
+        '<div class="fix-lbl">Ce qu\'il faut corriger</div>' +
+        '<textarea id="fix-note" rows="3" placeholder="Ex. : Léo porte son uniforme d\'école et un cartable, pas son pyjama. La scène se passe dans une salle de classe.">' + esc(fix.note || '') + '</textarea>' +
+        '<label class="board-check"><input type="checkbox" id="fix-keep" checked> Garder le décor et la mise en scène de l\'image actuelle (ne changer que la correction)</label>' +
+        '<label class="board-check"><input type="checkbox" id="fix-text"> Corriger aussi le texte de la scène</label>' +
+        '<textarea id="fix-narr" class="hidden" rows="3">' + esc(scene.narration || '') + '</textarea>' +
+        '<div class="voice-note">La correction est gardée avec la scène : elle sera respectée aussi si vous régénérez l\'image plus tard. ↶ permet de revenir à l\'ancienne image.</div>' +
+        '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-x>Annuler</button><button type="button" class="vw-play" id="fix-go">✏️ Corriger l\'image</button></div></div>';
+    m.classList.remove('hidden');
+    const close = () => { m.classList.add('hidden'); m.innerHTML = ''; };
+    m.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    m.querySelector('#fix-text').onchange = e => m.querySelector('#fix-narr').classList.toggle('hidden', !e.target.checked);
+    m.querySelector('#fix-go').onclick = async () => {
+        const exclude = [...m.querySelectorAll('.fix-chars input')].filter(i => !i.checked).map(i => i.value);
+        const note = m.querySelector('#fix-note').value.trim();
+        const keep = m.querySelector('#fix-keep').checked;
+        if (m.querySelector('#fix-text').checked) { const n = m.querySelector('#fix-narr').value.trim(); if (n) scene.narration = n; }
+        if (!exclude.length && !note) { showToast('Indiquez ce qu\'il faut corriger', 'warn'); return; }
+        close();
+        scene.fix = { exclude, note, noteEn: '' };
+        // la consigne est traduite en anglais (plus fiable pour l'IA d'images) si une clé Claude est disponible
+        if (note && getClaudeKey()) {
+            try { scene.fix.noteEn = (await callClaude('Translate the user\'s correction for a children\'s book illustration into one short, explicit English instruction. Output only the instruction.', note, { maxTokens: 200, temperature: 0.2, label: 'traduction de la correction' })).trim().slice(0, 400); } catch (e) {}
+        }
+        if (scene.image_prompt && exclude.length) logConsole('Scène ' + (sceneIndex + 1) + ' : sans ' + exclude.join(', '), 'info');
+        displayScenario(state.scenario);
+        saveProject();
+        await regenerateImage(sceneIndex, { keepLayout: keep });
+    };
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -6153,7 +6240,8 @@ async function ensureCharacterSheets(scenario) {
 function sceneRefs(scene) {
     const sc = state.scenario; if (!sc) return [];
     const txt = [scene.image_prompt, scene.description, narrationOf(scene)].concat(dialoguesOf(scene).map(d => d.character)).filter(Boolean).join(' ').toLowerCase();
-    return sc.characters.filter(c => c.refUrl && c.name && txt.includes(c.name.toLowerCase())).slice(0, 3);
+    const excluded = (scene.fix && scene.fix.exclude) || [];
+    return sc.characters.filter(c => c.refUrl && c.name && !excluded.includes(c.name) && txt.includes(c.name.toLowerCase())).slice(0, 3);
 }
 
 // ══════════════════════════════════════════════════════════════════

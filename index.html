@@ -517,6 +517,14 @@
     @media (max-width: 760px) { .ce-grid { grid-template-columns: 1fr; } .ce-img { max-width: 240px; } }
     .ch-edit label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.76rem; color: var(--ink-dim); margin-bottom: 0.7rem; }
     .ch-edit label small { color: var(--ink-faint); font-size: 0.66rem; } .ch-edit textarea { min-height: 80px; }
+    .story-rec { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+    .story-rec .voice-note { flex-basis: 100%; margin: 0; }
+    .story-rec .file-btn { cursor: pointer; }
+    #story-rec-btn.rec-on { background: #e5484d; color: #fff; border-color: #e5484d; animation: recPulse 1.2s infinite; }
+    @keyframes recPulse { 50% { opacity: 0.7; } }
+    .story-rec-live { color: #e5484d; font-weight: 600; font-size: 0.85rem; flex-basis: 100%; }
+    .story-rec-saved { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.4rem; }
+    .story-rec-saved audio { width: 100%; height: 36px; }
     .picked-chars { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-top: 0.6rem; }
     .pc-lbl { font-size: 0.72rem; color: var(--success); font-weight: 700; }
     .sc-char { white-space: nowrap; } .sc-star { border: none; background: none; color: var(--ink-faint); cursor: pointer; font-size: 0.95rem; padding: 0 0.15rem; } .sc-star.on { color: #ffd84d; }
@@ -690,6 +698,17 @@
     </div>
     <div class="section-body"><div class="section-content">
         <textarea id="idea-input" placeholder="Exemple : Un petit lapin nommé Pilou part à la recherche de sa carotte magique dans la forêt enchantée…"></textarea>
+        <div class="story-rec">
+            <button type="button" class="btn-mini" id="story-rec-btn">🎙️ Raconter à voix haute</button>
+            <label class="btn-mini file-btn">📂 Importer un audio<input type="file" id="story-rec-file" accept="audio/*" hidden></label>
+            <label class="board-check"><input type="checkbox" id="story-rec-dictate" checked> Écrire le texte pendant que je parle</label>
+            <div class="story-rec-live hidden" id="story-rec-live">● Enregistrement…</div>
+            <div class="story-rec-saved hidden" id="story-rec-saved">
+                <audio id="story-rec-audio" controls preload="none"></audio>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
+            </div>
+            <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Créer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
+        </div>
         <div class="picked-chars hidden" id="picked-chars"></div>
     </div></div>
 </div>
@@ -1116,9 +1135,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.17.0';
-const APP_DATE = '14/11/2026';
+const APP_VERSION = '3.18.0';
+const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.18.0', 'Raconter à voix haute : enregistrement, texte écrit automatiquement, votre voix en fond pendant la lecture ; sauvegarde complète dans un fichier (sans compte)'],
     ['3.17.0', '1min.ai intégré (via un relais) : images Flux / Gemini et vidéos Kling / Hailuo / Seedance ; choix du fournisseur pour l\'histoire, les images et les vidéos'],
     ['3.16.0', 'Claude : dessin animé dessiné et animé par Claude (personnages identiques dans chaque scène, décors animés), enregistrable en MP4 ; Claude peut aussi écrire l\'histoire'],
     ['3.15.1', 'Boutons pour masquer la colonne de gauche, de droite ou les deux (Alt+1, Alt+2, Alt+0), mémorisé'],
@@ -2089,6 +2109,163 @@ function missingKeyMsg() {
     if (mode === 'video' && (videoProvider() === '1min' ? !omReady() : !getApiKey())) return videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé Agnes (vidéos)';
     if (imageProvider() === '1min' && omImageModel() === '') return 'Indiquez le modèle d\'image 1min.ai';
     return '';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RACONTER À VOIX HAUTE : enregistrement + texte + fond sonore
+// ══════════════════════════════════════════════════════════════════
+const STORY_REC_ID = '__histoire_voix__';
+const storyRec = { rec: null, chunks: [], sr: null, t0: 0, timer: 0, buffer: null, blob: null, base: '' };
+async function loadStoryRec() {
+    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; } } catch (e) {}
+    renderStoryRec();
+}
+async function storyRecBuffer() {
+    if (storyRec.buffer || !storyRec.blob) return storyRec.buffer;
+    try { storyRec.buffer = await audioHub.get().decodeAudioData(await storyRec.blob.arrayBuffer()); } catch (e) { logConsole('Enregistrement illisible : ' + e.message, 'warn'); }
+    return storyRec.buffer;
+}
+function renderStoryRec() {
+    const box = document.getElementById('story-rec-saved'), on = !!storyRec.rec;
+    const btn = document.getElementById('story-rec-btn');
+    btn.textContent = on ? '⏹ Arrêter' : '🎙️ Raconter à voix haute';
+    btn.classList.toggle('rec-on', on);
+    box.classList.toggle('hidden', !storyRec.blob || on);
+    if (storyRec.blob && !on) {
+        const a = document.getElementById('story-rec-audio');
+        if (a.dataset.b !== String(storyRec.blob.size)) { a.src = URL.createObjectURL(storyRec.blob); a.dataset.b = storyRec.blob.size; }
+    }
+    const opt = document.querySelector('#vw-music-style option[value="myrec"]');
+    if (opt) opt.disabled = !storyRec.blob;
+}
+async function saveStoryBlob(blob, source) {
+    storyRec.blob = blob; storyRec.buffer = null;
+    let duration = 0; try { duration = Math.round((await storyRecBuffer()).duration); } catch (e) {}
+    await dbPutRec({ id: STORY_REC_ID, role: 'histoire', text: document.getElementById('idea-input').value.slice(0, 4000), blob, type: blob.type, duration, source, project: 'Histoire racontée', createdAt: Date.now() });
+    _recKeys.add(STORY_REC_ID);
+    if (typeof scheduleDriveBackup === 'function') scheduleDriveBackup();
+    renderStoryRec();
+}
+async function toggleStoryRec() {
+    if (storyRec.rec) { storyRec.rec.stop(); if (storyRec.sr) try { storyRec.sr.stop(); } catch (e) {} return; }
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { showToast('Micro refusé : autorisez le micro pour ce site', 'error', 5000); return; }
+    const mime = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    storyRec.rec = mr; storyRec.chunks = []; storyRec.t0 = Date.now();
+    mr.ondataavailable = e => { if (e.data.size) storyRec.chunks.push(e.data); };
+    mr.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); clearInterval(storyRec.timer);
+        storyRec.rec = null;
+        const blob = new Blob(storyRec.chunks, { type: mr.mimeType || 'audio/webm' });
+        document.getElementById('story-rec-live').classList.add('hidden');
+        if (blob.size > 2000) { await saveStoryBlob(blob, 'micro'); showToast('Enregistrement gardé ✓', 'success'); }
+        renderStoryRec();
+    };
+    mr.start(1000);
+    // Dictée : le texte s'écrit pendant que vous parlez (Chrome, Edge, Safari)
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const idea = document.getElementById('idea-input'), live = document.getElementById('story-rec-live');
+    live.classList.remove('hidden');
+    if (SR && document.getElementById('story-rec-dictate').checked) {
+        const sr = new SR(); storyRec.sr = sr;
+        sr.lang = 'fr-FR'; sr.continuous = true; sr.interimResults = true;
+        storyRec.base = idea.value.trim() ? idea.value.trim() + ' ' : '';
+        let finals = '';
+        sr.onresult = ev => {
+            let interim = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) {
+                const t = ev.results[i][0].transcript;
+                if (ev.results[i].isFinal) finals += t.trim() + ' '; else interim += t;
+            }
+            idea.value = storyRec.base + finals + interim;
+        };
+        sr.onend = () => { if (storyRec.rec && storyRec.sr === sr) { storyRec.base = storyRec.base + finals; finals = ''; try { sr.start(); } catch (e) {} } else { idea.value = (storyRec.base + finals).trim(); storyRec.sr = null; idea.dispatchEvent(new Event('input')); } };
+        sr.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { storyRec.sr = null; showToast('Dictée indisponible ici : l\'audio est enregistré quand même', 'warn', 5000); } };
+        try { sr.start(); } catch (e) {}
+    } else if (!SR && document.getElementById('story-rec-dictate').checked) showToast('Ce navigateur ne transcrit pas la voix (essayez Chrome, Edge ou Safari) : l\'audio est enregistré quand même', 'warn', 6000);
+    storyRec.timer = setInterval(() => { const s = Math.round((Date.now() - storyRec.t0) / 1000); live.textContent = '● Enregistrement ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + (storyRec.sr ? ' · le texte s\'écrit au-dessus' : ''); }, 500);
+    renderStoryRec();
+}
+function setupStoryRec() {
+    document.getElementById('story-rec-btn').addEventListener('click', () => { unlockAudio(); toggleStoryRec(); });
+    document.getElementById('story-rec-file').addEventListener('change', async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        await saveStoryBlob(f, 'fichier'); showToast('Audio importé ✓ (utilisable en fond de lecture)', 'success');
+    });
+    document.getElementById('story-rec-del').addEventListener('click', async () => {
+        if (!confirm('Supprimer l\'enregistrement de l\'histoire ?')) return;
+        try { await dbDelRec(STORY_REC_ID); } catch (e) {}
+        _recKeys.delete(STORY_REC_ID); storyRec.blob = null; storyRec.buffer = null;
+        const sel = document.getElementById('vw-music-style'); if (sel.value === 'myrec') sel.value = 'happy';
+        renderStoryRec();
+    });
+    document.getElementById('story-rec-bg').addEventListener('click', () => {
+        const sel = document.getElementById('vw-music-style'); sel.value = 'myrec'; sel.dispatchEvent(new Event('change'));
+        document.getElementById('vw-music').checked = true; document.getElementById('vw-music').dispatchEvent(new Event('change'));
+        try { localStorage.setItem('da_ui', localStorage.getItem('da_ui') || '{}'); } catch (e) {}
+        showToast('Votre voix jouera en fond pendant la lecture', 'success');
+    });
+    loadStoryRec();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SAUVEGARDE COMPLÈTE DANS UN FICHIER (sans compte, sans Internet)
+// ══════════════════════════════════════════════════════════════════
+const LOCAL_STORES = [DB_STORE, 'videos', 'characters', 'recordings'];
+const blobToData = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+async function packValue(v) {
+    if (v instanceof Blob) return { __blob: await blobToData(v) };
+    if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await packValue(x)); return o; }
+    if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = await packValue(v[k]); return o; }
+    if (typeof v === 'string' && v.startsWith('blob:')) { try { return { __blob: await blobToData(await (await fetch(v)).blob()) }; } catch (e) { return ''; } }
+    return v;
+}
+async function unpackValue(v) {
+    if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await unpackValue(x)); return o; }
+    if (v && typeof v === 'object') {
+        if (typeof v.__blob === 'string') return (await fetch(v.__blob)).blob();
+        const o = {}; for (const k in v) o[k] = await unpackValue(v[k]); return o;
+    }
+    return v;
+}
+const SECRET_LS = /key|token|secret|da_1min|password/i;
+async function localBackup() {
+    setStatus('Préparation de la sauvegarde…');
+    try {
+        const out = { app: 'Dessin Animé Studio', version: APP_VERSION, savedAt: new Date().toISOString(), stores: {}, settings: {} };
+        let n = 0;
+        for (const s of LOCAL_STORES) {
+            const rows = await dbOp('readonly', st => st.getAll(), s).catch(() => []);
+            out.stores[s] = [];
+            for (const r of rows) { out.stores[s].push(await packValue(r)); n++; }
+        }
+        for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('da') && !SECRET_LS.test(k)) out.settings[k] = localStorage.getItem(k); }
+        const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+        const name = 'dessin-anime-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        try { localStorage.setItem('da_local_last', String(Date.now())); } catch (e) {}
+        showToast('Sauvegarde téléchargée : ' + n + ' éléments (' + (blob.size / 1048576).toFixed(1) + ' Mo)', 'success', 5000);
+    } catch (e) { showToast('Sauvegarde impossible : ' + e.message, 'error', 5000); }
+    finally { setStatus(null); renderBackupPanel(); }
+}
+async function localRestore(file) {
+    setStatus('Restauration…');
+    try {
+        const data = JSON.parse(await file.text());
+        if (!data.stores) throw new Error('ce fichier n\'est pas une sauvegarde Dessin Animé Studio');
+        let n = 0;
+        for (const s of LOCAL_STORES) for (const r of (data.stores[s] || [])) {
+            const v = await unpackValue(r);
+            await dbOp('readwrite', st => st.put(v), s); n++;
+            if (s === 'recordings') _recKeys.add(v.id);
+        }
+        for (const k in (data.settings || {})) if (!SECRET_LS.test(k)) try { localStorage.setItem(k, data.settings[k]); } catch (e) {}
+        showToast(n + ' éléments restaurés — rechargement…', 'success', 3000);
+        setTimeout(() => location.reload(), 1500);
+    } catch (e) { showToast('Restauration impossible : ' + e.message, 'error', 6000); }
+    finally { setStatus(null); }
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -5279,7 +5456,13 @@ function setBkState(which, t) { const el = document.getElementById('bk-' + which
 function renderBackupPanel() {
     const box = document.getElementById('backup-panel'); if (!box) return;
     const d = bk.drive, g = bk.gh;
+    const ll = +(localStorage.getItem('da_local_last') || 0);
     box.innerHTML =
+        '<div class="bk-card"><div class="bk-title">💾 Sur cet appareil <span>tout, en un fichier</span></div>' +
+        '<div class="bk-desc">Projets, images, vidéos, voix et personnages dans un seul fichier à garder (Fichiers, clé USB, Drive…). Sans compte. Les clés API ne sont pas incluses.</div>' +
+        '<div class="bk-state">' + (ll ? '✓ Dernier fichier : ' + fmtDate(ll) : '⚠️ Aucune sauvegarde : si le navigateur efface ses données, tout serait perdu') + '</div>' +
+        '<div class="bk-actions"><button type="button" class="btn-mini" id="bk-local-save">⬇ Télécharger la sauvegarde</button><label class="btn-mini file-btn">⬆ Restaurer un fichier<input type="file" id="bk-local-file" accept=".json,application/json" hidden></label></div>' +
+        '</div>' +
         '<div class="bk-card"><div class="bk-title">🗂️ Google Drive <span>fichiers</span></div>' +
         '<div class="bk-desc">Projets, images, vidéos, voix enregistrées et portraits, dans le dossier « ' + DRIVE_FOLDER + ' » de votre Drive.</div>' +
         (d.clientId
@@ -5297,6 +5480,8 @@ function renderBackupPanel() {
               '<label class="board-check"><input type="checkbox" data-bk="gh-auto"' + (g.auto ? ' checked' : '') + '> Sauvegarde automatique à chaque changement</label>'
             : '<button type="button" class="btn-mini" data-bk="gh-set">Configurer GitHub</button>') +
         '</div>';
+    document.getElementById('bk-local-save').onclick = localBackup;
+    document.getElementById('bk-local-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && confirm('Restaurer cette sauvegarde ? Les éléments du fichier seront ajoutés (ou remplaceront ceux du même nom).')) localRestore(f); };
 }
 function openBackupSettings(which) {
     const m = document.getElementById('voice-catalog');
@@ -5369,6 +5554,7 @@ function initBackup() {
         if (w && old !== String(v)) markSettingsDirty();
     };
     renderBackupPanel();
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -5766,6 +5952,15 @@ const music = (() => {
                 master.gain.value = level();
                 master.connect(audioHub.out);
                 step = 0;
+                if (style === 'myrec') {
+                    const m = master;
+                    storyRecBuffer().then(buf => {
+                        if (!buf || master !== m) return;
+                        const src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(m); src.start();
+                        extras.push(src);
+                    });
+                    return;
+                }
                 if ((MUSIC_STYLES[style] || {}).waves) startWaves();
                 tick();
             } catch (e) { logConsole('Musique indisponible sur ce navigateur', 'warn'); }
@@ -6497,7 +6692,8 @@ function stopAllVideos() {
 
     // ── Aperçu plein écran ──
     document.getElementById('vw-music-style').innerHTML = Object.entries(MUSIC_STYLES)
-        .map(([k, v]) => '<option value="' + k + '"' + (k === 'happy' ? ' selected' : '') + '>' + v.name + '</option>').join('');
+        .map(([k, v]) => '<option value="' + k + '"' + (k === 'happy' ? ' selected' : '') + '>' + v.name + '</option>').join('') + '<option value="myrec">🎙️ Mon enregistrement</option>';
+    setupStoryRec();
     document.getElementById('vw-music-test').addEventListener('click', () => music.preview(document.getElementById('vw-music-style').value));
     document.getElementById('vw-rec').addEventListener('click', openRecSetup);
     document.getElementById('vw-recbar-stop').addEventListener('click', () => stopReading());

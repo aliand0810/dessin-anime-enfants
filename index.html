@@ -1151,9 +1151,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.20.1';
+const APP_VERSION = '3.20.2';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.20.2', 'Pochette créée directement depuis la photo, sans créer l\'histoire avant'],
     ['3.20.1', 'Vidéo directe photo + audio : plus besoin de générer les images ni de clé API'],
     ['3.20.0', 'Garder mon histoire telle quelle : le texte dicté est découpé en scènes et illustré sans être réécrit ; les images suivent la voix enregistrée'],
     ['3.19.0', 'Photo de départ : elle inspire l\'histoire, les images et la pochette ; vidéo avec votre voix enregistrée et sous-titres synchronisés'],
@@ -2284,14 +2285,16 @@ function renderPhoto() {
     ci.classList.toggle('hidden', !cv); if (cv) ci.src = cv;
 }
 async function makeCover() {
-    if (!state.scenario) { showToast('Créez d\'abord l\'histoire (bouton Créer)', 'warn'); return; }
+    if (!_photo && !state.scenario) { showToast('Ajoutez une photo (📷) ou créez l\'histoire', 'warn'); return; }
+    if (imageProvider() === '1min' ? !omReady() : !getApiKey()) { showToast('La pochette est dessinée par l\'IA : ajoutez votre clé Agnes ou configurez 1min.ai. La vidéo photo + audio, elle, marche sans clé.', 'warn', 7000); return; }
     const btn = document.getElementById('cover-btn'); btn.disabled = true; btn.textContent = '🎨 Pochette en cours…';
     try {
-        const sc = state.scenario, ref = await photoRefUrl();
+        const txt = (document.getElementById('idea-input').value || '').trim(), first = txt.split(/[.!?…\n]/)[0].trim();
+        const sc = state.scenario || { title: first.length > 3 && first.length < 60 ? first : 'Mon histoire', characters: [] }, ref = await photoRefUrl();
         const refs = [ref].concat(sc.characters.map(c => c.refUrl).filter(Boolean)).filter(Boolean).slice(0, 3);
         const prompt = (ref ? 'The first reference image is the user\'s photo: reuse its people, place, objects and colors. ' : '') + photoImageNote() +
-            'Book cover illustration for a children\'s story titled "' + sc.title + '". Main characters together in a joyful, iconic pose: ' + sc.characters.map(c => c.name + ' = ' + c.appearance).join('; ') +
-            '. Leave empty space at the top for the title. ' + (STYLES[state.selectedStyle] || STYLES['cartoon-cute']) + '. Square, children friendly, no text, no letters, no watermark.';
+            'Book cover illustration for a children\'s story titled "' + sc.title + '". ' + (sc.characters.length ? 'Main characters together in a joyful, iconic pose: ' + sc.characters.map(c => c.name + ' = ' + c.appearance).join('; ') : 'Story: ' + txt.slice(0, 400)) +
+            '. Leave empty space at the top for the title. ' + (STYLES[document.getElementById('style-select').value] || STYLES['cartoon-cute']) + '. Square, children friendly, no text, no letters, no watermark.';
         const url = await callImageAPI(prompt, '1K', '1:1', refs.length ? refs : undefined);
         const blob = await getImageBlob(url);
         const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });

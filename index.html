@@ -1200,9 +1200,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.21.1';
+const APP_VERSION = '3.21.2';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.21.2', 'Audio importé lu dans la vidéo : choisi automatiquement comme narration, sous-titres, vidéo possible même sans image (image de titre)'],
     ['3.21.1', '1min.ai : assistant en 3 étapes (relais déployé en 1 clic sur Cloudflare), adresse vérifiée et corrigée, diagnostic précis du relais et de la clé'],
     ['3.21.0', 'Studio vidéo : bouton « 🎥 Vidéo MP4 », calcul rapide (plus besoin de rejouer la lecture), narration toujours présente (voix Piper gratuite si besoin), clips animés assemblés en un seul film, vidéo automatique en fin de création ; clips réessayables et gardés hors ligne ; corrections (iPhone, Ma voix, photo)'],
     ['3.20.2', 'Pochette créée directement depuis la photo, sans créer l\'histoire avant'],
@@ -1637,7 +1638,7 @@ function updateReadBtn() {
     b.classList.toggle('ready', !!n && !state.isRunning);
     const v = document.getElementById('video-btn');
     if (v) {
-        const can = (!!n || !!_photo) && !state.isRunning && !xp.busy;
+        const can = (!!n || !!_photo || !!storyRec.blob) && !state.isRunning && !xp.busy;
         v.disabled = !can;
         v.classList.toggle('ready', can);
         v.textContent = xp.busy ? '⏳ Vidéo…' : '🎥 Vidéo MP4';
@@ -2271,7 +2272,7 @@ function missingKeyMsg() {
 const STORY_REC_ID = '__histoire_voix__';
 const storyRec = { rec: null, chunks: [], sr: null, t0: 0, timer: 0, buffer: null, blob: null, base: '' };
 async function loadStoryRec() {
-    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; storyRec.segs = r.segs || []; storyRec.text = r.text || ''; } } catch (e) {}
+    try { const r = await dbGetRec(STORY_REC_ID); if (r && r.blob) { storyRec.blob = r.blob; storyRec.buffer = null; storyRec.segs = r.segs || []; storyRec.text = r.text || ''; storyRec.source = r.source || ''; storyRec.at = r.createdAt || 0; } } catch (e) {}
     renderStoryRec();
 }
 async function storyRecBuffer() {
@@ -2280,6 +2281,7 @@ async function storyRecBuffer() {
     return storyRec.buffer;
 }
 function renderStoryRec() {
+    if (typeof updateReadBtn === 'function') setTimeout(updateReadBtn, 0);
     const box = document.getElementById('story-rec-saved'), on = !!storyRec.rec;
     const btn = document.getElementById('story-rec-btn');
     btn.textContent = on ? '⏹ Arrêter' : '🎙️ Raconter à voix haute';
@@ -2296,6 +2298,7 @@ async function saveStoryBlob(blob, source) {
     storyRec.blob = blob; storyRec.buffer = null;
     let duration = 0; try { duration = Math.round((await storyRecBuffer()).duration); } catch (e) {}
     if (source !== 'micro') storyRec.segs = [];
+    storyRec.source = source; storyRec.at = Date.now();
     storyRec.text = document.getElementById('idea-input').value.slice(0, 4000);
     await dbPutRec({ id: STORY_REC_ID, role: 'histoire', text: storyRec.text, segs: storyRec.segs || [], blob, type: blob.type, duration, source, project: 'Histoire racontée', createdAt: Date.now() });
     _recKeys.add(STORY_REC_ID);
@@ -2351,7 +2354,7 @@ function setupStoryRec() {
     document.getElementById('story-rec-btn').addEventListener('click', () => { unlockAudio(); toggleStoryRec(); });
     document.getElementById('story-rec-file').addEventListener('change', async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-        await saveStoryBlob(f, 'fichier'); showToast('Audio importé ✓ (utilisable en fond de lecture)', 'success');
+        await saveStoryBlob(f, 'fichier'); showToast('Audio importé ✓ — « 🎥 Vidéo MP4 » le fait lire dans la vidéo', 'success', 5000);
     });
     document.getElementById('story-rec-del').addEventListener('click', async () => {
         if (!confirm('Supprimer l\'enregistrement de l\'histoire ?')) return;
@@ -2630,12 +2633,23 @@ async function xpAudioConfig() {
 }
 
 // ── Sources de la vidéo ──
+// Audio seul (sans photo ni images) : une image de titre colorée sert de fond
+function xpTitleCard(title) {
+    const c = document.createElement('canvas'); c.width = c.height = 1024;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 1024, 1024);
+    gr.addColorStop(0, '#ff6b9d'); gr.addColorStop(1, '#4a6cf7');
+    g.fillStyle = gr; g.fillRect(0, 0, 1024, 1024);
+    g.font = '220px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📖', 512, 380);
+    g.fillStyle = '#fff'; g.font = 'bold 76px sans-serif';
+    wrapLines(g, title, 860).slice(0, 3).forEach((l, i) => g.fillText(l, 512, 640 + i * 92));
+    return c.toDataURL('image/png');
+}
 function xpPhotoText() { return (document.getElementById('idea-input').value || storyRec.text || '').trim(); }
 function xpSource(kind) {
     if (kind === 'photo') {
         const text = xpPhotoText(), first = text.split(/[.!?…\n]/)[0].trim();
         let cover = null; try { cover = localStorage.getItem(COVER_LS); } catch (e) {}
-        const pic = (_photo && _photo.data) || cover;
+        const pic = (_photo && _photo.data) || cover || xpTitleCard(first.length > 3 && first.length < 60 ? first : 'Mon histoire');
         // le texte est réparti en petites pages (1 à 2 phrases) sur la même photo
         const sentences = text ? text.replace(/\s+/g, ' ').split(/(?<=[.!?…])\s+/).filter(Boolean).length : 0;
         const chunks = text ? splitStory(text, Math.max(1, Math.ceil(sentences / 2))) : [''];
@@ -3212,7 +3226,7 @@ async function xpRealtime(o) {
 function xpVoiceChoices(fast) {
     const c = [];
     const eng = voiceCfg.engine, engLabel = ENGINES[eng] ? ENGINES[eng].label.replace(/^[^A-Za-zÀ-ÿ]+/, '') : eng;
-    if (storyRec.blob) c.push(['mine', '🎙️ Ma voix enregistrée + sous-titres mot à mot']);
+    if (storyRec.blob) c.push(['mine', storyRec.source === 'fichier' ? '🎙️ Mon audio importé (lu dans la vidéo) + sous-titres' : '🎙️ Ma voix enregistrée + sous-titres mot à mot']);
     if (eng !== 'browser') c.push(['engine', '🗣 Voix réglées : ' + engLabel]);
     if (fast) {
         if (eng !== 'piper') c.push(['piper1', '🧠 Voix Piper gratuite' + (_piperStored.size ? '' : ' (≈ 60 Mo téléchargés une seule fois)')]);
@@ -3225,6 +3239,7 @@ function xpDefaultVoice(choices, wanted, source) {
     const has = v => choices.some(c => c[0] === v);
     if (wanted && has(wanted)) return wanted;
     if (source === 'photo' && has('mine')) return 'mine';
+    if (has('mine') && (storyRec.at || 0) > (xpPrefs.at || 0)) return 'mine';     // audio ajouté depuis la dernière vidéo : c'est lui qu'on lit
     if (xpPrefs.voice && has(xpPrefs.voice)) return xpPrefs.voice;
     if (document.getElementById('vw-myvoice').checked && has('mine')) return 'mine';
     if (!document.getElementById('vw-voice').checked) return 'none';
@@ -3240,8 +3255,8 @@ function xpOptions(source, wantedVoice) {        // réglages par défaut (créa
 function openRecSetup(opts = {}) {
     if (rec.active) { stopReading(); return; }
     if (xp.busy) { xp.cancel = true; return; }
-    const hasStory = state.images.length > 0, hasPhoto = !!_photo;
-    if (!hasStory && !hasPhoto) { showToast('Créez d\'abord l\'histoire (Générer) ou ajoutez une photo 📷', 'warn', 5000); return; }
+    const hasStory = state.images.length > 0, hasPhoto = !!_photo || !!storyRec.blob;   // audio seul : image de titre
+    if (!hasStory && !hasPhoto) { showToast('Créez d\'abord l\'histoire (Générer), ajoutez une photo 📷 ou un audio 📂', 'warn', 5000); return; }
     let source = opts.source || (hasStory ? 'story' : 'photo');
     if (source === 'story' && !hasStory) source = 'photo';
     if (source === 'photo' && !hasPhoto) source = 'story';
@@ -3268,8 +3283,8 @@ function openRecSetup(opts = {}) {
             '<h3>🎬 Créer la vidéo MP4</h3>' +
             (hasStory && hasPhoto ? '<div class="xp-src">' +
                 '<label class="xp-srcopt' + (o.source === 'story' ? ' sel' : '') + '"><input type="radio" name="xsrc" value="story"' + (o.source === 'story' ? ' checked' : '') + '>📖 <b>Mon histoire illustrée</b><small>' + state.images.length + ' scène(s)' + (clipN ? ' · ' + clipN + ' clip(s) animé(s)' : '') + '</small></label>' +
-                '<label class="xp-srcopt' + (o.source === 'photo' ? ' sel' : '') + '"><input type="radio" name="xsrc" value="photo"' + (o.source === 'photo' ? ' checked' : '') + '>📷 <b>Ma photo</b><small>' + (storyRec.blob ? '+ mon audio' : '+ mon texte lu') + '</small></label></div>'
-                : '<div class="vw-modal-note">' + (o.source === 'story' ? '📖 ' + esc((state.scenario && state.scenario.title) || 'Mon histoire') + ' · ' + state.images.length + ' scène(s)' + (clipN ? ' · ' + clipN + ' clip(s) animé(s)' : '') : '📷 Ma photo ' + (storyRec.blob ? '+ mon audio' : '+ mon texte')) + '</div>') +
+                '<label class="xp-srcopt' + (o.source === 'photo' ? ' sel' : '') + '"><input type="radio" name="xsrc" value="photo"' + (o.source === 'photo' ? ' checked' : '') + '>' + (_photo ? '📷 <b>Ma photo</b>' : '🎙️ <b>Mon audio seul</b>') + '<small>' + (storyRec.blob ? (_photo ? '+ mon audio' : 'sur une image de titre') : '+ mon texte lu') + '</small></label></div>'
+                : '<div class="vw-modal-note">' + (o.source === 'story' ? '📖 ' + esc((state.scenario && state.scenario.title) || 'Mon histoire') + ' · ' + state.images.length + ' scène(s)' + (clipN ? ' · ' + clipN + ' clip(s) animé(s)' : '') : (_photo ? '📷 Ma photo ' + (storyRec.blob ? '+ mon audio' : '+ mon texte') : '🎙️ Mon audio sur une image de titre')) + '</div>') +
             '<div class="vw-formats">' + Object.entries(VIDEO_FORMATS).map(([k, f]) =>
                 '<label class="vw-format' + (k === o.format ? ' sel' : '') + '"><input type="radio" name="vfmt" value="' + k + '"' + (k === o.format ? ' checked' : '') + '>' +
                 '<span class="vw-fshape" style="aspect-ratio:' + f.w + '/' + f.h + '"></span><b>' + f.ratio + '</b><small>' + f.label + '</small></label>').join('') + '</div>' +
@@ -3295,7 +3310,7 @@ function openRecSetup(opts = {}) {
         m.querySelector('[data-act=go]').onclick = () => {
             if (o.source === 'photo' && o.voice !== 'mine' && !xpPhotoText()) { showToast('Écrivez ou enregistrez d\'abord l\'histoire de la photo', 'warn', 4000); return; }
             unlockAudio();
-            Object.assign(xpPrefs, { format: o.format, q: o.q, voice: o.voice, clips: o.clips, fast: o.fast }); saveXpPrefs();
+            Object.assign(xpPrefs, { format: o.format, q: o.q, voice: o.voice, clips: o.clips, fast: o.fast, at: Date.now() }); saveXpPrefs();
             document.getElementById('vw-music').checked = o.music;
             document.getElementById('vw-music-style').value = o.musicStyle;
             document.getElementById('vw-sfx').checked = o.sfx;

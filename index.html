@@ -375,6 +375,7 @@
     .xp-pro .vw-modal-row { margin-top: 0.5rem; } .xp-pro input[type=text] { width: 9rem; padding: 0.25rem 0.4rem; border-radius: 6px; border: 1px solid #444; background: #1a1a24; color: #eee; }
     .xp-extra { margin-top: 0.4rem; }
     .img-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.7rem; } .img-tools .voice-note { margin: 0; }
+    .fix-outfit { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; margin-top: 0.25rem; } .fix-outfit input { flex: 1; padding: 0.3rem 0.4rem; border-radius: 6px; font: inherit; font-size: 0.78rem; }
     .fix-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
     .var-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     .var-cell { aspect-ratio: 1; border-radius: 10px; background: var(--panel-2); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; border: 2px solid transparent; }
@@ -828,7 +829,8 @@
     </div>
     <div class="section-body"><div class="section-content">
         <div class="control-row">
-            <label class="board-check sameface"><input type="checkbox" id="opt-sameface" checked> 🧬 Même visage et même tenue dans toutes les images <small>(crée d'abord une fiche 3D par personnage, envoyée en référence à chaque illustration)</small></label>
+            <label class="board-check sameface"><input type="checkbox" id="opt-outfits" checked> 👕 Tenues adaptées à chaque scène <small>(uniforme à l'école, pyjama au lit, maillot à la plage… le visage reste le même)</small></label>
+            <label class="board-check sameface"><input type="checkbox" id="opt-sameface" checked> 🧬 Même visage dans toutes les images <small>(crée d'abord une fiche 3D par personnage, envoyée en référence à chaque illustration)</small></label>
         </div>
         <div class="control-row">
             <label class="board-check"><input type="checkbox" id="auto-video"> ⚡ Fabriquer aussi la vidéo MP4 automatiquement à la fin <small>(format et voix de votre dernière vidéo)</small></label>
@@ -1233,9 +1235,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.24.0';
+const APP_VERSION = '3.25.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.25.0', 'Tenues adaptées à chaque scène (uniforme à l\'école, pyjama au lit…) : le visage reste, les vêtements suivent le texte ; « Adapter au texte » change vraiment l\'image ; 3 propositions vraiment différentes ; tenues modifiables dans ✏️'],
     ['3.24.0', 'Images adaptées au texte (une ou toutes), 3 propositions au choix, votre propre image ; texte calé automatiquement sur les pauses de la voix ; transcription de l\'audio (1min.ai) ; options pro : transitions, styles de sous-titres, signature, carte de fin, voix équilibrée, musique importée, fichier .srt et miniature'],
     ['3.23.0', 'Corriger une image (✏️) : retirer un personnage absent, changer une tenue ou un lieu, en gardant le décor ; correction mémorisée avec la scène, ↶ pour revenir à l\'ancienne image'],
     ['3.22.0', 'Synchro manuelle audio / images / texte : aperçu en direct, marquage au bon moment pendant l\'écoute, texte affiché ou caché phrase par phrase, phrases modifiables, sauvegardée et utilisée pour la lecture et les vidéos'],
@@ -2933,20 +2936,65 @@ async function adaptImagesToText(list) {
     for (let n = 0; n < idx.length; n++) {
         const i = idx[n];
         setStatus('🎯 Image ' + (n + 1) + '/' + idx.length + ' adaptée au texte…');
-        try { await adaptPromptToText(i); logConsole('🎯 Scène ' + (i + 1) + ' : ' + state.scenario.scenes[i].image_prompt.slice(0, 90) + '…', 'info'); await regenerateImage(i); }
+        try {
+            if (!(await planOutfits([i], true))) await adaptPromptToText(i);
+            const sc2 = state.scenario.scenes[i];
+            logConsole('🎯 Scène ' + (i + 1) + ' : ' + Object.entries(sc2.outfits || {}).map(([n, o]) => n + ' → ' + o).join(' ; ') + (sc2.present ? ' | présents : ' + sc2.present.join(', ') : ''), 'info');
+            await regenerateImage(i);
+        }
         catch (e) { logConsole('Scène ' + (i + 1) + ' non adaptée : ' + e.message, 'error'); }
     }
     setStatus(null);
     displayScenario(state.scenario); saveProject();
     showToast(idx.length > 1 ? 'Images adaptées au texte ✓ (↶ sur chaque image pour revenir)' : 'Image adaptée au texte ✓', 'success', 4000);
 }
+// 👕 Tenues scène par scène : l'IA lit toute l'histoire et décide qui est présent, ce qu'il porte, où, quand
+function outfitDiffers(c, outfit) {
+    const a = (c.appearance || '').toLowerCase(), o = String(outfit || '').toLowerCase();
+    if (!o) return false;
+    const words = o.split(/[^a-zà-ÿ]+/).filter(w => w.length > 3);
+    return !words.length || words.filter(w => a.includes(w)).length / words.length < 0.6;
+}
+async function planOutfits(indices, rewritePrompt) {
+    const sc = state.scenario;
+    if (!sc || !sc.characters || !sc.characters.length) return 0;
+    const idx = indices || sc.scenes.map((_, i) => i);
+    let done = 0;
+    for (let b = 0; b < idx.length; b += 8) {
+        const part = idx.slice(b, b + 8);
+        const raw = await callTextAPI([
+            { role: 'system', content: 'You are the art director of a children\'s picture book. Answer ONLY with valid JSON.' },
+            { role: 'user', content: 'Characters (current description): ' + sc.characters.map(c => c.name + ' = ' + c.appearance).join(' | ') +
+                '\n\nStory pages (French):\n' + part.map(i => { const s2 = sc.scenes[i]; return '#' + i + ': ' + narrationOf(s2) + ' ' + dialoguesOf(s2).map(d => d.character + ': ' + d.text).join(' ') + (s2.fix && s2.fix.note ? ' [user correction: ' + s2.fix.note + ']' : ''); }).join('\n') +
+                '\n\nFor each page decide, from the text: which characters are really present in this moment, and what each one WEARS here (clothes must fit the place, time and action: school uniform or day clothes at school, pajamas only in bed at night, swimsuit at the beach, coat in winter…). Keep the same clothes across consecutive pages of the same moment.' +
+                (rewritePrompt ? ' Also write a new English image prompt (40-80 words) showing exactly what the text says (place, action, emotion), without describing clothes.' : '') +
+                '\nJSON: {"identity": {"<name>": "face, hair, skin, age, body, colors WITHOUT any clothes, in English"}, "pages": [{"i": <page number>, "present": ["<name>"], "outfits": {"<name>": "precise outfit with colors, in English"}' + (rewritePrompt ? ', "prompt": "<English image prompt>"' : '') + '}]}' }
+        ], { temperature: 0.3, maxTokens: 3000 });
+        const j = parseJsonLoose(raw);
+        Object.entries(j.identity || {}).forEach(([n, v]) => { const c = sc.characters.find(x => x.name.toLowerCase() === n.toLowerCase()); if (c && v) c.identity = String(v).slice(0, 300); });
+        (j.pages || []).forEach(pg => {
+            const scene = sc.scenes[+pg.i]; if (!scene || !part.includes(+pg.i)) return;
+            const names = sc.characters.map(c => c.name);
+            const norm = n => names.find(x => x.toLowerCase() === String(n).toLowerCase());
+            scene.present = (pg.present || []).map(norm).filter(Boolean);
+            scene.outfits = {};
+            Object.entries(pg.outfits || {}).forEach(([n, v]) => { const k = norm(n); if (k && v) scene.outfits[k] = String(v).slice(0, 200); });
+            if (rewritePrompt && pg.prompt && String(pg.prompt).length > 15) scene.image_prompt = String(pg.prompt).slice(0, 900);
+            done++;
+        });
+    }
+    saveProject();
+    return done;
+}
+
 // 🎲 Plusieurs propositions pour une scène : on choisit la meilleure
 async function sceneVariants(sceneIndex) {
     if (!imageKeyOK()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
     if (isClaudeMode()) { showToast('Variantes indisponibles pour les scènes Claude : utilisez ↻', 'warn'); return; }
     const scene = state.scenario.scenes[sceneIndex];
     const m = document.getElementById('video-modal');
-    const angles = ['wide shot showing the whole place', 'medium shot centered on the characters', 'close-up on the main character\'s face and emotion'];
+    const angles = ['wide establishing shot showing the whole place from a high angle, characters small in the scene', 'medium shot at the characters\' eye level, seen from the side, different poses', 'close-up on the main character\'s face and emotion, low angle, blurred background'];
+    if (!scene.outfits && !isClaudeMode()) { try { await planOutfits([sceneIndex]); } catch (e) {} }
     m.innerHTML = '<div class="vm-box fix-box"><div class="vm-head"><b>🎲 Choisissez l\'image de la scène ' + (sceneIndex + 1) + '</b><button type="button" data-x>✕</button></div>' +
         '<div class="voice-note">' + esc(narrationOf(scene)) + '</div><div class="var-grid">' + angles.map((_, k) => '<div class="var-cell loading" data-k="' + k + '"><div class="pending-spinner"></div></div>').join('') + '</div>' +
         '<div class="voice-note">Touchez une image pour la choisir (↶ sur la vignette permet de revenir à l\'ancienne).</div></div>';
@@ -2958,7 +3006,7 @@ async function sceneVariants(sceneIndex) {
         const cell = m.querySelector('[data-k="' + k + '"]');
         try {
             const req = sceneImageRequest(scene);
-            const url = await callImageAPI(req.prompt + ' Composition: ' + a + '.', '1K', '1:1', req.refs);
+            const url = await callImageAPI('COMPOSITION (most important): ' + a + '. ' + req.prompt + ' Variation ' + (k + 1) + ' of 3: a clearly different framing and pose from the other versions.', '1K', '1:1', k === 0 ? req.refs : req.refs.slice(0, 1));
             if (!cell || !cell.isConnected) return;
             cell.classList.remove('loading'); cell.innerHTML = '<img src="' + esc(url) + '" alt="">';
             cell.onclick = () => { setSceneImage(sceneIndex, url); close(); showToast('Image choisie ✓', 'success'); };
@@ -3961,6 +4009,11 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
 
         // ═══ ÉTAPE 2 : IMAGES ═══
         if (!isClaudeMode()) await ensureCharacterSheets(scenario);
+        if (!isClaudeMode() && document.getElementById('opt-outfits').checked && scenario.characters.length) {
+            setStatus('👕 Tenues adaptées à chaque scène…');
+            try { const n = await planOutfits(); if (n) logConsole('👕 Tenues décidées scène par scène (' + n + ' scènes)', 'success'); }
+            catch (e) { logConsole('Tenues par scène non calculées : ' + e.message, 'warn'); }
+        }
         if (_photo && !isClaudeMode()) { _photo.ref = await photoRefUrl().catch(() => ''); if (!_photo.ref) logConsole('Photo : utilisée par sa description (ajoutez une clé ImgBB pour l\'envoyer aussi comme modèle visuel).', 'info'); }
         logConsole('ÉTAPE 2/' + (state.mode === 'video' ? 3 : 2) + ' — Images (image par image)', 'success');
 
@@ -4198,15 +4251,20 @@ function buildImagePrompt(scene, refChars) {
     const sc = state.scenario;
     const stylePrompt = STYLES[state.selectedStyle] || STYLES['cartoon-cute'];
     const excluded = (scene.fix && scene.fix.exclude) || [];
-    const chars = sc ? sc.characters.filter(c => !excluded.includes(c.name)) : [];
+    const outfits = scene.outfits || {};
+    const dressed = Object.keys(outfits).length > 0;
+    const chars = sc ? sc.characters.filter(c => !excluded.includes(c.name) && (!scene.present || !scene.present.length || scene.present.includes(c.name) || !dressed)) : [];
+    // tenue de la scène : le visage reste le même, les vêtements suivent le texte (école, nuit, plage…)
     const characterDesc = chars.length
-        ? 'Recurring characters (keep EXACTLY the same face, hairstyle and colors in every image' + (scene.fix && scene.fix.note ? '; clothes may change only as the corrections say' : ', same outfit') + '): ' + chars.map(c => c.name + ' = ' + c.appearance).join('; ') + '. '
+        ? 'Recurring characters (keep EXACTLY the same face, hairstyle, skin and body in every image' + (dressed ? '; CLOTHES CHANGE with the scene: dress each one exactly as written below, ignore any other outfit' : scene.fix && scene.fix.note ? '; clothes may change only as the corrections say' : ', same outfit') + '): ' +
+          chars.map(c => c.name + ' = ' + (outfits[c.name] ? (c.identity || c.appearance) + ', WEARING IN THIS SCENE: ' + outfits[c.name] : c.appearance)).join('; ') + '. '
         : '';
+    const presentNote = dressed && scene.present && scene.present.length ? 'Only these characters appear in this image: ' + scene.present.join(', ') + '. ' : '';
     const refNote = refChars && refChars.length
         ? 'The reference image' + (refChars.length > 1 ? 's show ' : ' shows ') + refChars.map(c => c.name).join(', ') + ': reproduce ' + (refChars.length > 1 ? 'these characters' : 'this character') +
-          ' with the identical face, hairstyle and body proportions' + (scene.fix && scene.fix.note ? ' (clothes and accessories: follow the corrections)' : ' and the exact same clothes and colors') + '; only the pose, expression and background change. '
+          ' with the identical face, hairstyle and body proportions' + (dressed ? ' (use the reference ONLY for the face; the clothes are described below)' : scene.fix && scene.fix.note ? ' (clothes and accessories: follow the corrections)' : ' and the exact same clothes and colors') + '; only the pose, expression and background change. '
         : '';
-    return sceneFixText(scene) + refNote + photoImageNote() + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + sceneFixText(scene) + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
+    return sceneFixText(scene) + refNote + photoImageNote() + presentNote + characterDesc + 'Scene: ' + scene.image_prompt + '. ' + sceneFixText(scene) + stylePrompt + '. Square 1:1 format, children friendly, no text, no speech bubbles, no watermark.';
 }
 function sceneImageRequest(scene) {
     const refChars = sceneRefs(scene);
@@ -4283,6 +4341,7 @@ function openFixDialog(sceneIndex) {
             const on = !(fix.exclude || []).includes(c.name) && (txt.includes(c.name.toLowerCase()) || !(fix.exclude || []).length);
             return '<label class="board-check"><input type="checkbox" value="' + esc(c.name) + '"' + (on ? ' checked' : '') + '> ' + esc(c.name) + '</label>';
         }).join('') + '</div><div class="voice-note">Décochez un personnage qui ne doit pas apparaître (ex. : il n\'est pas à l\'école).</div>' : '') +
+        (scene.outfits && Object.keys(scene.outfits).length ? '<div class="fix-lbl">👕 Tenues dans cette scène</div>' + Object.entries(scene.outfits).map(([n, o]) => '<label class="fix-outfit">' + esc(n) + ' <input type="text" data-outfit="' + esc(n) + '" value="' + esc(o) + '"></label>').join('') : '') +
         '<div class="fix-lbl">Ce qu\'il faut corriger</div>' +
         '<textarea id="fix-note" rows="3" placeholder="Ex. : Léo porte son uniforme d\'école et un cartable, pas son pyjama. La scène se passe dans une salle de classe.">' + esc(fix.note || '') + '</textarea>' +
         '<label class="board-check"><input type="checkbox" id="fix-keep" checked> Garder le décor et la mise en scène de l\'image actuelle (ne changer que la correction)</label>' +
@@ -4306,6 +4365,9 @@ function openFixDialog(sceneIndex) {
         const note = m.querySelector('#fix-note').value.trim();
         const keep = m.querySelector('#fix-keep').checked;
         if (m.querySelector('#fix-text').checked) { const n = m.querySelector('#fix-narr').value.trim(); if (n) scene.narration = n; }
+        let outfitChanged = false;
+        m.querySelectorAll('[data-outfit]').forEach(i => { const v = i.value.trim(); if (v && v !== scene.outfits[i.dataset.outfit]) { scene.outfits[i.dataset.outfit] = v; outfitChanged = true; } });
+        if (!exclude.length && !note && outfitChanged) { close(); saveProject(); await regenerateImage(sceneIndex, { keepLayout: m.querySelector('#fix-keep').checked }); return; }
         if (!exclude.length && !note) { showToast('Indiquez ce qu\'il faut corriger', 'warn'); return; }
         close();
         scene.fix = { exclude, note, noteEn: '' };
@@ -6562,7 +6624,9 @@ function sceneRefs(scene) {
     const sc = state.scenario; if (!sc) return [];
     const txt = [scene.image_prompt, scene.description, narrationOf(scene)].concat(dialoguesOf(scene).map(d => d.character)).filter(Boolean).join(' ').toLowerCase();
     const excluded = (scene.fix && scene.fix.exclude) || [];
-    return sc.characters.filter(c => c.refUrl && c.name && !excluded.includes(c.name) && txt.includes(c.name.toLowerCase())).slice(0, 3);
+    const outfits = scene.outfits || {};
+    return sc.characters.filter(c => c.refUrl && c.name && !excluded.includes(c.name) && txt.includes(c.name.toLowerCase())
+        && !(outfits[c.name] && !scene.keepFaceRef && outfitDiffers(c, outfits[c.name]))).slice(0, 3);
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -6832,7 +6896,7 @@ const mb = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' Mo';
 
 // ── Réglages de l'interface (gardés sur l'appareil, et envoyés sur GitHub) ──
 const UI_KEY = 'da_ui';
-const UI_FIELDS = ['keep-text', 'auto-video', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
+const UI_FIELDS = ['keep-text', 'auto-video', 'opt-outfits', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
     'opt-bubbles', 'opt-captions', 'opt-titlebar', 'opt-cover', 'opt-endpage', 'opt-pagenum', 'opt-sameface', 'vw-music-style', 'vw-music-vol', 'vw-sfx', 'vw-sfx-vol', 'vw-anim', 'vw-auto', 'vw-rate', 'vw-voice', 'vw-music'];
 function readUiState() {
     const o = {};

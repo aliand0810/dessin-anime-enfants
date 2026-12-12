@@ -355,7 +355,14 @@
     .sy-tap { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
     .sy-tl { flex: none; } .sy-tl-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--ink-dim); margin-bottom: 0.25rem; gap: 0.5rem; }
     .sy-tl-bar input { vertical-align: middle; width: 140px; }
-    #sy-tl { width: 100%; height: 112px; display: block; border-radius: 8px; touch-action: none; }
+    .sy-sel { margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: #1b1b26; border: 1px solid #ffd84d55; font-size: 0.76rem; display: flex; flex-direction: column; gap: 0.35rem; }
+    .sy-sel-head { display: flex; align-items: center; gap: 0.4rem; } .sy-sel-head b { white-space: nowrap; color: #ffd84d; }
+    .sy-sel-head input[type=text] { flex: 1; min-width: 0; padding: 0.3rem 0.5rem; border-radius: 6px; font: inherit; font-size: 0.82rem; }
+    .sy-sel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; } .sy-sel-row span { font-weight: 700; margin-left: 0.3rem; }
+    .sy-sel input[type=number] { width: 5rem; padding: 0.2rem 0.3rem; font-size: 0.76rem; }
+    .sy-sel button { border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 0.2rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.74rem; }
+    .sy-sel button.pri { background: #ff6b9d; border-color: #ff6b9d; color: #fff; font-weight: 700; }
+    #sy-tl { width: 100%; height: 166px; display: block; border-radius: 8px; touch-action: none; }
     #sy-seek { width: 100%; margin-top: 0.2rem; }
     .sy-item b small { display: block; font-weight: 400; color: var(--ink-dim); font-size: 0.68rem; }
     @media (max-width: 860px) {
@@ -1256,9 +1263,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.26.0';
+const APP_VERSION = '3.27.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.27.0', 'Synchro pro : sous-titres courts calés sur les pauses, phrases cliquables sur la ligne de temps (panneau de réglage, écoute, couper, fusionner), blocs déplaçables avec aimant sur la voix, repères 🔒 respectés par le recalage automatique'],
     ['3.26.0', 'Synchro : grande fenêtre, grand aperçu au format choisi (1:1, 9:16, 16:9, 4:5), ligne de temps avec la forme de la voix (clic pour aller, bords à glisser, zoom), onglets Images / Texte, raccourcis clavier'],
     ['3.25.1', 'Images : chaque personnage une seule fois, pas de pyjama hors du lit, pas de blessures ni pansements si le texte ne le dit pas ; liste « Jamais dans les images » réglable'],
     ['3.25.0', 'Tenues adaptées à chaque scène (uniforme à l\'école, pyjama au lit…) : le visage reste, les vêtements suivent le texte ; « Adapter au texte » change vraiment l\'image ; 3 propositions vraiment différentes ; tenues modifiables dans ✏️'],
@@ -2636,7 +2644,7 @@ async function openSyncEditor() {
     SY.sync = {
         v: 1, n: SY.n,
         scenes: syncScenes(SY.n, dur) || (SY.n > 1 ? xpVoiceBounds(auto, dur, list.map(it => narrationOf(it.sc).length)) : [0]),
-        subs: (saved && saved.subs ? saved.subs : auto).map(s => ({ t: +s.t.toFixed(2), end: +Math.min(dur, s.end).toFixed(2), text: s.text, hidden: !!s.hidden })),
+        subs: (saved && saved.subs ? saved.subs : auto).map(s => ({ t: +s.t.toFixed(2), end: +Math.min(dur, s.end).toFixed(2), text: s.text, hidden: !!s.hidden, lock: !!s.lock })),
         showText: saved ? saved.showText !== false : true
     };
     let m = document.getElementById('sync-modal');
@@ -2660,8 +2668,8 @@ async function openSyncEditor() {
             '<div class="sy-lists">' + (SY.n > 1 ? '<div id="sy-imgs" class="sy-pane"></div>' : '') + '<div class="sy-pane' + (SY.n > 1 ? ' hidden' : '') + '" id="sy-subs-pane"><div id="sy-subs"></div>' +
                 '<button type="button" class="btn-mini" id="sy-addsub">＋ Ajouter une phrase à l\'instant écouté</button><div class="voice-note">👁 affichée · 🙈 cachée · le texte se corrige directement.</div></div></div>' +
         '</div></div>' +
-        '<div class="sy-tl"><div class="sy-tl-bar"><span>Ligne de temps : cliquez pour aller à un moment, glissez les bords des blocs pour régler</span><label>Zoom <input type="range" id="sy-zoom" min="0" max="100" value="' + (dur > 90 ? 70 : 0) + '"></label></div>' +
-            '<canvas id="sy-tl"></canvas><input type="range" id="sy-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0"></div>' +
+        '<div class="sy-tl"><div class="sy-tl-bar"><span>Cliquez une phrase pour la régler · glissez ses bords ou tout le bloc (aimant sur les pauses de la voix, <kbd>Alt</kbd> = sans aimant) · double-clic = écouter · <kbd>↑</kbd><kbd>↓</kbd> phrase · <kbd>[</kbd> <kbd>]</kbd> début / fin</span><label>Zoom <input type="range" id="sy-zoom" min="0" max="100" value="' + (dur > 90 ? 70 : 0) + '"></label></div>' +
+            '<canvas id="sy-tl"></canvas><div class="sy-sel hidden" id="sy-sel"></div><input type="range" id="sy-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0"></div>' +
         '<div class="vw-modal-actions"><button type="button" class="vw-ghost" id="sy-auto" title="Repartir du calage automatique">↺ Automatique</button><button type="button" class="vw-ghost" data-x>Annuler</button><button type="button" class="vw-play" id="sy-save">💾 Enregistrer la synchro</button></div></div>';
     if (SY.audio) { SY.audio.pause(); URL.revokeObjectURL(SY.audio.src); }
     const a = SY.audio = new Audio(URL.createObjectURL(storyRec.blob));
@@ -2697,67 +2705,189 @@ async function openSyncEditor() {
         const im = document.getElementById('sy-imgs'); if (im) im.classList.toggle('hidden', b.dataset.tab !== 'imgs');
         document.getElementById('sy-subs-pane').classList.toggle('hidden', b.dataset.tab !== 'subs');
     });
-    // ── ligne de temps : forme de la voix, blocs d'images, blocs de texte ──
-    const tl = document.getElementById('sy-tl'), tg = tl.getContext('2d');
-    const peaks = (() => { const d = buf.getChannelData(0), n = 2000, step = Math.max(1, Math.floor(d.length / n)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let mx = 0; for (let k = i * step; k < Math.min(d.length, (i + 1) * step); k += 4) { const v = Math.abs(d[k]); if (v > mx) mx = v; } out[i] = mx; } const top = Math.max(...out) || 1; return out.map(v => v / top); })();
+    // ── ligne de temps : forme de la voix (pauses en sombre), images, phrases ──
+    const tl = document.getElementById('sy-tl'), tg = tl.getContext('2d'), TLH = 166;
+    const peaks = (() => { const d = buf.getChannelData(0), n = 4000, step = Math.max(1, Math.floor(d.length / n)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let mx = 0; for (let k = i * step; k < Math.min(d.length, (i + 1) * step); k += 2) { const v = Math.abs(d[k]); if (v > mx) mx = v; } out[i] = mx; } const top = Math.max(...out) || 1; return out.map(v => Math.sqrt(v / top)); })();
+    const pauses = speechGapsCached(buf).gaps;
     const view = { a: 0, span: dur };
     const zoomEl = document.getElementById('sy-zoom');
-    const applyZoom = () => { const z = +zoomEl.value / 100; view.span = Math.max(Math.min(8, dur), dur * Math.pow(1 - z, 2.2)); view.a = Math.max(0, Math.min(dur - view.span, now() - view.span / 3)); };
-    zoomEl.oninput = applyZoom; applyZoom();
-    const ROW = { wave: [0, 46], img: [48, 30], sub: [80, 30] };
-    const X = t => (t - view.a) / view.span * tl.width, T = x => view.a + x / tl.width * view.span;
+    const applyZoom = (center) => { const z = +zoomEl.value / 100; view.span = Math.max(Math.min(6, dur), dur * Math.pow(1 - z, 2.2)); const c = center != null ? center : now(); view.a = Math.max(0, Math.min(dur - view.span, c - view.span / 3)); };
+    zoomEl.oninput = () => applyZoom(); applyZoom();
     const COLORS = ['#4a6cf7', '#2d8a4e', '#d4a017', '#b44dff', '#e5484d', '#1abc9c'];
+    const Y = { wave: 0, waveH: 66, tick: 68, img: 80, imgH: 26, sub: 110, subH: 54 };
+    const xOf = t => (t - view.a) / view.span * tl.clientWidth;
+    SY.sel = -1;
+    const wrapText = (str, maxW) => { const words = str.split(/\s+/), lines = []; let cur = ''; words.forEach(wd => { const tst = cur ? cur + ' ' + wd : wd; if (tg.measureText(tst).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = tst; }); if (cur) lines.push(cur); return lines; };
     const drawTL = () => {
-        const W = tl.width = Math.round(tl.clientWidth * devicePixelRatio), H = tl.height = Math.round(112 * devicePixelRatio);
-        tg.setTransform(1, 0, 0, 1, 0, 0); tg.scale(W / tl.clientWidth, H / 112);
-        const w = tl.clientWidth, Xc = t => (t - view.a) / view.span * w, S = SY.sync, t = now();
-        tg.fillStyle = '#12121a'; tg.fillRect(0, 0, w, 112);
-        // onde de la voix
-        tg.fillStyle = 'rgba(255,107,157,0.55)';
-        for (let x = 0; x < w; x++) { const i = Math.floor((view.a + x / w * view.span) / dur * peaks.length); const v = peaks[Math.min(peaks.length - 1, i)] || 0; tg.fillRect(x, 23 - v * 21, 1, Math.max(1, v * 42)); }
+        const w = tl.clientWidth;
+        tl.width = Math.round(w * devicePixelRatio); tl.height = Math.round(TLH * devicePixelRatio);
+        tg.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        const S = SY.sync, t = now();
+        tg.fillStyle = '#101018'; tg.fillRect(0, 0, w, TLH);
+        // pauses de la voix (endroits où caler un début ou une fin)
+        tg.fillStyle = 'rgba(255,255,255,0.05)';
+        pauses.forEach(g => { const x1 = xOf(g.a), x2 = xOf(g.b); if (x2 > 0 && x1 < w) tg.fillRect(x1, 0, Math.max(1, x2 - x1), Y.waveH); });
+        // onde
+        const mid = Y.waveH / 2;
+        for (let x = 0; x < w; x++) {
+            const tt = view.a + x / w * view.span, i0 = Math.floor(tt / dur * peaks.length), i1 = Math.max(i0 + 1, Math.floor((view.a + (x + 1) / w * view.span) / dur * peaks.length));
+            let v = 0; for (let k = i0; k < i1 && k < peaks.length; k++) if (peaks[k] > v) v = peaks[k];
+            const inSel = SY.sel >= 0 && S.subs[SY.sel] && tt >= S.subs[SY.sel].t && tt < S.subs[SY.sel].end;
+            tg.fillStyle = tt < t ? (inSel ? '#ffd84d' : '#ff6b9d') : (inSel ? 'rgba(255,216,77,0.75)' : 'rgba(255,107,157,0.5)');
+            tg.fillRect(x, mid - v * (mid - 3), 1, Math.max(1, v * (mid - 3) * 2));
+        }
         // graduations
-        tg.fillStyle = 'rgba(255,255,255,0.35)'; tg.font = '10px sans-serif';
-        const stepT = [1, 2, 5, 10, 15, 30, 60].find(x => view.span / x < 14) || 120;
-        for (let s2 = Math.ceil(view.a / stepT) * stepT; s2 < view.a + view.span; s2 += stepT) { const x = Xc(s2); tg.fillRect(x, 44, 1, 4); tg.fillText(fmtSec(s2).replace(/\.\d$/, ''), x + 2, 44); }
+        tg.fillStyle = 'rgba(255,255,255,0.4)'; tg.font = '10px sans-serif';
+        const stepT = [0.5, 1, 2, 5, 10, 15, 30, 60].find(x => view.span / x < 16) || 120;
+        for (let s2 = Math.ceil(view.a / stepT) * stepT; s2 < view.a + view.span; s2 += stepT) { const x = xOf(s2); tg.fillRect(x, Y.tick, 1, 5); tg.fillText(fmtSec(s2).replace(/\.0$/, ''), x + 3, Y.tick + 9); }
         // images
         S.scenes.forEach((st, k) => {
-            const en = k < S.scenes.length - 1 ? S.scenes[k + 1] : dur, x1 = Xc(st), x2 = Xc(en);
+            const en = k < S.scenes.length - 1 ? S.scenes[k + 1] : dur, x1 = xOf(st), x2 = xOf(en);
             if (x2 < 0 || x1 > w) return;
-            tg.fillStyle = COLORS[k % COLORS.length]; tg.globalAlpha = 0.75; tg.fillRect(x1, 48, Math.max(1, x2 - x1 - 1), 30); tg.globalAlpha = 1;
-            const im = SY.imgs[k]; if (im && x2 - x1 > 34) { try { tg.drawImage(im, x1 + 2, 50, 26, 26); } catch (e) {} }
-            tg.fillStyle = '#fff'; tg.font = 'bold 11px sans-serif'; if (x2 - x1 > 18) tg.fillText(String(k + 1), x1 + (x2 - x1 > 34 ? 32 : 4), 67);
-            if (k) { tg.fillStyle = '#fff'; tg.fillRect(x1 - 1, 48, 3, 30); }
+            tg.fillStyle = COLORS[k % COLORS.length]; tg.globalAlpha = 0.8; tg.fillRect(x1, Y.img, Math.max(1, x2 - x1 - 1), Y.imgH); tg.globalAlpha = 1;
+            const im = SY.imgs[k]; if (im && x2 - x1 > 34) { try { tg.drawImage(im, Math.max(x1, 0) + 2, Y.img + 2, Y.imgH - 4, Y.imgH - 4); } catch (e) {} }
+            tg.fillStyle = '#fff'; tg.font = 'bold 11px sans-serif'; if (x2 - x1 > 18) tg.fillText('Image ' + (k + 1), Math.max(x1, 0) + (x2 - x1 > 34 ? 28 : 4), Y.img + 17);
+            if (k) { tg.fillStyle = '#fff'; tg.fillRect(x1 - 1, Y.img - 2, 3, Y.imgH + 4); }
         });
-        // phrases
-        S.subs.forEach(sb => {
-            const x1 = Xc(sb.t), x2 = Xc(sb.end); if (x2 < 0 || x1 > w) return;
-            tg.fillStyle = sb.hidden ? 'rgba(150,150,150,0.35)' : 'rgba(255,216,77,0.8)'; tg.fillRect(x1, 82, Math.max(2, x2 - x1), 26);
-            tg.fillStyle = '#111'; tg.font = '10px sans-serif';
-            if (x2 - x1 > 24) { tg.save(); tg.beginPath(); tg.rect(x1, 82, x2 - x1, 26); tg.clip(); tg.fillText(sb.text, x1 + 3, 99); tg.restore(); }
-            tg.fillStyle = 'rgba(0,0,0,0.6)'; tg.fillRect(x1, 82, 2, 26); tg.fillRect(x2 - 2, 82, 2, 26);
+        // phrases : blocs avec leur texte (2 lignes), sélection en surbrillance
+        tg.font = '11px sans-serif';
+        S.subs.forEach((sb, k) => {
+            const x1 = xOf(sb.t), x2 = xOf(sb.end); if (x2 < 0 || x1 > w) return;
+            const sel = k === SY.sel, cur = t >= sb.t && t < sb.end;
+            tg.fillStyle = sb.hidden ? 'rgba(140,140,150,0.35)' : sel ? '#ffd84d' : cur ? 'rgba(255,216,77,0.95)' : 'rgba(255,216,77,0.7)';
+            roundRect(tg, x1 + 1, Y.sub, Math.max(3, x2 - x1 - 2), Y.subH, 5); tg.fill();
+            if (sel) { tg.strokeStyle = '#fff'; tg.lineWidth = 2; roundRect(tg, x1 + 1, Y.sub, Math.max(3, x2 - x1 - 2), Y.subH, 5); tg.stroke(); }
+            if (x2 - x1 > 22) {
+                tg.save(); tg.beginPath(); tg.rect(x1 + 4, Y.sub, x2 - x1 - 8, Y.subH); tg.clip();
+                tg.fillStyle = '#1a1407'; tg.font = 'bold 10px sans-serif'; tg.fillText((sb.lock ? '🔒 ' : '') + (k + 1), x1 + 6, Y.sub + 12);
+                tg.font = '11px sans-serif'; wrapText(sb.text, x2 - x1 - 12).slice(0, 3).forEach((ln, li) => tg.fillText(ln, x1 + 6, Y.sub + 25 + li * 12));
+                tg.restore();
+            }
+            tg.fillStyle = 'rgba(0,0,0,0.55)'; tg.fillRect(x1 + 1, Y.sub, 3, Y.subH); tg.fillRect(x2 - 4, Y.sub, 3, Y.subH);
         });
-        // tête de lecture
-        const px = Xc(t); tg.fillStyle = '#fff'; tg.fillRect(px - 1, 0, 2, 112);
+        if (SY.snapX != null) { tg.fillStyle = '#7ee2a0'; tg.fillRect(SY.snapX - 1, 0, 2, TLH); }
+        const px = xOf(t); tg.fillStyle = '#fff'; tg.fillRect(px - 1, 0, 2, TLH);
+        tg.beginPath(); tg.moveTo(px - 6, 0); tg.lineTo(px + 6, 0); tg.lineTo(px, 8); tg.fill();
     };
-    // glisser les bords : début d'une image, début / fin d'une phrase
+    // aimant : un bord lâché près d'une pause de la voix s'y colle (Alt = sans aimant)
+    const snap = (v, kind, noSnap) => {
+        SY.snapX = null; if (noSnap) return v;
+        const tol = view.span / tl.clientWidth * 9;
+        let best = null, bd = tol;
+        pauses.forEach(g => { const c = kind === 'end' ? g.a : kind === 't' ? g.b : null; [c].concat(kind == null ? [g.a, g.b] : []).forEach(x => { if (x != null && Math.abs(x - v) < bd) { bd = Math.abs(x - v); best = x; } }); });
+        if (best != null) { SY.snapX = xOf(best); return best; }
+        return v;
+    };
     let drag = null;
+    const pos = e => { const r = tl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: view.a + (e.clientX - r.left) / r.width * view.span }; };
     const hit = (x, y) => {
-        const S = SY.sync, near = t => Math.abs(X(t) * tl.clientWidth / tl.width - x) < 7;
-        if (y >= 48 && y < 80) { for (let k = 1; k < S.scenes.length; k++) if (Math.abs((S.scenes[k] - view.a) / view.span * tl.clientWidth - x) < 7) return { kind: 'img', k }; }
-        if (y >= 80) { for (let k = 0; k < S.subs.length; k++) { const sb = S.subs[k], xs = (sb.t - view.a) / view.span * tl.clientWidth, xe = (sb.end - view.a) / view.span * tl.clientWidth; if (Math.abs(xs - x) < 7) return { kind: 'sub', k, f: 't' }; if (Math.abs(xe - x) < 7) return { kind: 'sub', k, f: 'end' }; } }
+        const S = SY.sync;
+        if (y >= Y.img - 2 && y < Y.img + Y.imgH + 2) { for (let k = 1; k < S.scenes.length; k++) if (Math.abs(xOf(S.scenes[k]) - x) < 7) return { kind: 'img', k }; }
+        if (y >= Y.sub) for (let k = 0; k < S.subs.length; k++) {
+            const sb = S.subs[k], xs = xOf(sb.t), xe = xOf(sb.end);
+            if (Math.abs(xs - x) < 6) return { kind: 'sub', k, f: 't' };
+            if (Math.abs(xe - x) < 6) return { kind: 'sub', k, f: 'end' };
+            if (x > xs && x < xe) return { kind: 'move', k };
+        }
         return null;
     };
-    const pos = e => { const r = tl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: view.a + (e.clientX - r.left) / r.width * view.span }; };
-    tl.onpointermove = e => { const p2 = pos(e); if (drag) { const S = SY.sync, v = Math.max(0, Math.min(dur, p2.t)); if (drag.kind === 'img') S.scenes[drag.k] = v; else S.subs[drag.k][drag.f] = v; return; } tl.style.cursor = hit(p2.x, p2.y) ? 'ew-resize' : 'pointer'; };
-    tl.onpointerdown = e => { const p2 = pos(e); drag = hit(p2.x, p2.y); if (drag) { tl.setPointerCapture(e.pointerId); return; } a.currentTime = Math.max(0, Math.min(dur, p2.t)); };
-    tl.onpointerup = () => { if (drag) { drag = null; tidy(); syncRows(); } };
-    tl.onwheel = e => { e.preventDefault(); if (e.ctrlKey) { zoomEl.value = Math.max(0, Math.min(100, +zoomEl.value - Math.sign(e.deltaY) * 6)); applyZoom(); } else view.a = Math.max(0, Math.min(dur - view.span, view.a + Math.sign(e.deltaY || e.deltaX) * view.span * 0.15)); };
+    tl.onpointermove = e => {
+        const p2 = pos(e);
+        if (drag) {
+            const S = SY.sync, v = Math.max(0, Math.min(dur, p2.t));
+            drag.moved = drag.moved || Math.abs(p2.x - drag.x0) > 3;
+            if (!drag.moved) return;
+            if (drag.kind === 'img') { S.scenes[drag.k] = snap(v, null, e.altKey); SY.imgTouched = true; }
+            else if (drag.kind === 'sub') { const sb = S.subs[drag.k]; sb[drag.f] = snap(v, drag.f, e.altKey); sb.lock = true; }
+            else if (drag.kind === 'move') { const sb = S.subs[drag.k], len = drag.len; let st = snap(Math.max(0, Math.min(dur - len, drag.t0 + (p2.t - drag.p0))), 't', e.altKey); sb.t = st; sb.end = st + len; sb.lock = true; }
+            return;
+        }
+        const h = hit(p2.x, p2.y);
+        tl.style.cursor = !h ? 'pointer' : h.kind === 'move' ? 'grab' : 'ew-resize';
+    };
+    tl.onpointerdown = e => {
+        const p2 = pos(e), h = hit(p2.x, p2.y);
+        if (h) {
+            drag = Object.assign({ x0: p2.x, p0: p2.t }, h);
+            if (h.kind === 'move') { const sb = SY.sync.subs[h.k]; drag.t0 = sb.t; drag.len = sb.end - sb.t; }
+            if (h.kind !== 'img') selectSub(h.k, false);
+            tl.setPointerCapture(e.pointerId); return;
+        }
+        a.currentTime = Math.max(0, Math.min(dur, p2.t));
+    };
+    tl.onpointerup = () => {
+        if (!drag) return;
+        const d = drag; drag = null; SY.snapX = null;
+        if (!d.moved && d.kind !== 'img') { a.currentTime = SY.sync.subs[d.k].t; }      // simple clic sur une phrase : on y va
+        tidy(); syncRows(); renderSel();
+    };
+    tl.ondblclick = e => { const p2 = pos(e), h = hit(p2.x, p2.y); if (h && h.kind !== 'img') playSub(h.k); };
+    tl.onwheel = e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) { zoomEl.value = Math.max(0, Math.min(100, +zoomEl.value - Math.sign(e.deltaY) * 6)); applyZoom(pos(e).t); } else view.a = Math.max(0, Math.min(dur - view.span, view.a + Math.sign(e.deltaY || e.deltaX) * view.span * 0.15)); };
+    // ── panneau de la phrase choisie : texte, début, fin, écoute, aimant, couper, fusionner ──
+    const selBox = document.getElementById('sy-sel');
+    const playSub = k => { const sb = SY.sync.subs[k]; if (!sb) return; SY.stopAt = sb.end; a.currentTime = sb.t; a.play().catch(() => {}); };
+    function selectSub(k, scroll) {
+        SY.sel = k; renderSel();
+        if (scroll !== false) { const sb = SY.sync.subs[k]; if (sb && (sb.t < view.a || sb.end > view.a + view.span)) view.a = Math.max(0, Math.min(dur - view.span, sb.t - view.span * 0.2)); }
+    }
+    function renderSel() {
+        const S = SY.sync, sb = S.subs[SY.sel];
+        if (!sb) { selBox.classList.add('hidden'); return; }
+        selBox.classList.remove('hidden');
+        selBox.innerHTML = '<div class="sy-sel-head"><b>Phrase ' + (SY.sel + 1) + ' / ' + S.subs.length + '</b>' +
+            '<button type="button" data-s="prev" title="Phrase précédente">◀</button><button type="button" data-s="next" title="Phrase suivante">▶</button>' +
+            '<input type="text" data-s="text" value="' + esc(sb.text) + '"></div>' +
+            '<div class="sy-sel-row"><span>Début</span><button type="button" data-s="t-">−0,1</button><input type="number" step="0.05" data-s="t" value="' + sb.t.toFixed(2) + '"><button type="button" data-s="t+">+0,1</button><button type="button" data-s="t-here" title="Début à la tête de lecture ( [ )">⏱ [</button>' +
+            '<span>Fin</span><button type="button" data-s="e-">−0,1</button><input type="number" step="0.05" data-s="end" value="' + sb.end.toFixed(2) + '"><button type="button" data-s="e+">+0,1</button><button type="button" data-s="e-here" title="Fin à la tête de lecture ( ] )">⏱ ]</button></div>' +
+            '<div class="sy-sel-row"><button type="button" data-s="play" class="pri">▶ Écouter la phrase <kbd>Entrée</kbd></button>' +
+            '<button type="button" data-s="magnet" title="Colle le début et la fin sur les pauses de la voix les plus proches">🧲 Coller aux pauses</button>' +
+            '<button type="button" data-s="lock">' + (sb.lock ? '🔒 Verrouillée' : '🔓 Libre') + '</button>' +
+            '<button type="button" data-s="split" title="Coupe la phrase en deux à la tête de lecture">✂ Couper ici</button>' +
+            '<button type="button" data-s="merge" title="Réunit avec la phrase suivante">⨝ Fusionner</button>' +
+            '<button type="button" data-s="eye">' + (sb.hidden ? '🙈 Cachée' : '👁 Affichée') + '</button>' +
+            '<button type="button" data-s="del">✕</button></div>';
+    }
+    selBox.addEventListener('click', e => {
+        const b = e.target.closest('button[data-s]'); if (!b) return;
+        const S = SY.sync, sb = S.subs[SY.sel]; if (!sb) return;
+        const act = b.dataset.s, t = now();
+        if (act === 'prev') return selectSub(Math.max(0, SY.sel - 1)), a.currentTime = S.subs[SY.sel].t;
+        if (act === 'next') return selectSub(Math.min(S.subs.length - 1, SY.sel + 1)), a.currentTime = S.subs[SY.sel].t;
+        if (act === 'play') return playSub(SY.sel);
+        if (act === 't-' || act === 't+') sb.t += act === 't-' ? -0.1 : 0.1;
+        if (act === 'e-' || act === 'e+') sb.end += act === 'e-' ? -0.1 : 0.1;
+        if (act === 't-here') sb.t = t;
+        if (act === 'e-here') sb.end = t;
+        if (act === 'magnet') { const g1 = pauses.reduce((b2, g) => Math.abs(g.b - sb.t) < Math.abs(b2 - sb.t) ? g.b : b2, sb.t + 99); const g2 = pauses.reduce((b2, g) => Math.abs(g.a - sb.end) < Math.abs(b2 - sb.end) ? g.a : b2, sb.end + 99); if (Math.abs(g1 - sb.t) < 1.5) sb.t = g1; if (Math.abs(g2 - sb.end) < 1.5) sb.end = g2; }
+        if (act === 'lock') { sb.lock = !sb.lock; tidy(); syncRows(); renderSel(); return; }
+        if (act === 'eye') sb.hidden = !sb.hidden;
+        if (act === 'del') { S.subs.splice(SY.sel, 1); SY.sel = Math.min(SY.sel, S.subs.length - 1); tidy(); syncRows(); renderSel(); return; }
+        if (act === 'split') {
+            if (t <= sb.t + 0.2 || t >= sb.end - 0.2) { showToast('Placez la tête de lecture à l\'intérieur de la phrase', 'warn'); return; }
+            const words = sb.text.split(/\s+/), cut = Math.max(1, Math.min(words.length - 1, Math.round(words.length * (t - sb.t) / (sb.end - sb.t))));
+            S.subs.splice(SY.sel + 1, 0, { t, end: sb.end, text: words.slice(cut).join(' '), hidden: sb.hidden, lock: true });
+            sb.text = words.slice(0, cut).join(' '); sb.end = t;
+        }
+        if (act === 'merge') { const nx = S.subs[SY.sel + 1]; if (!nx) return; sb.text = sb.text + ' ' + nx.text; sb.end = nx.end; S.subs.splice(SY.sel + 1, 1); }
+        if (!['eye'].includes(act)) sb.lock = true;
+        tidy(); syncRows(); renderSel();
+    });
+    selBox.addEventListener('change', e => {
+        const el = e.target, sb = SY.sync.subs[SY.sel]; if (!sb) return;
+        if (el.dataset.s === 'text') sb.text = el.value.trim();
+        else if (el.dataset.s === 't' || el.dataset.s === 'end') { const v = parseFloat(el.value); if (isFinite(v)) { sb[el.dataset.s] = v; sb.lock = true; } }
+        tidy(); syncRows(); renderSel();
+    });
     // raccourcis clavier
     SY.keys = e => {
         if (m.classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
-        const k = e.key.toLowerCase();
-        if (k === ' ') { e.preventDefault(); playBtn.click(); }
-        else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); a.currentTime = Math.max(0, Math.min(dur, now() + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 5 : 1))); }
+        const k = e.key.toLowerCase(), S = SY.sync, sb = S.subs[SY.sel];
+        if (k === ' ') { e.preventDefault(); SY.stopAt = null; playBtn.click(); }
+        else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); a.currentTime = Math.max(0, Math.min(dur, now() + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 5 : e.altKey ? 0.1 : 1))); }
+        else if (k === 'arrowup' || k === 'arrowdown') { e.preventDefault(); if (S.subs.length) { selectSub(Math.max(0, Math.min(S.subs.length - 1, (SY.sel < 0 ? 0 : SY.sel) + (k === 'arrowup' ? -1 : 1)))); a.currentTime = S.subs[SY.sel].t; } }
+        else if (k === 'enter' && sb) { e.preventDefault(); playSub(SY.sel); }
+        else if (k === '[' && sb) { sb.t = now(); sb.lock = true; tidy(); syncRows(); renderSel(); }
+        else if (k === ']' && sb) { sb.end = now(); sb.lock = true; tidy(); syncRows(); renderSel(); }
         else if (k === 'i' && tapImgBtn()) tapImgBtn().click();
         else if (k === 'p') document.getElementById('sy-tap-sub').click();
         else if (k === 'h') document.getElementById('sy-tap-hide').click();
@@ -2772,6 +2902,7 @@ async function openSyncEditor() {
         if (sub) { const w = xpWordTimes(sub.text, sub.t, Math.max(0.3, sub.end - sub.t)); w.forEach((x, i) => { if (x <= t) wi = i; }); }
         drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14 });
         document.getElementById('sy-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur);
+        if (SY.stopAt != null && t >= SY.stopAt) { a.pause(); SY.stopAt = null; }
         const sk = document.getElementById('sy-seek'); if (document.activeElement !== sk) sk.value = t;
         if (!drag && !a.paused && (t > view.a + view.span * 0.85 || t < view.a)) view.a = Math.max(0, Math.min(dur - view.span, t - view.span * 0.2));
         drawTL();
@@ -2810,20 +2941,32 @@ async function openSyncEditor() {
     };
     document.getElementById('sy-magic').onclick = () => {
         const S = SY.sync, texts = S.subs.map(x => x.text.trim()).filter(Boolean);
-        const parts = texts.length ? texts : textSentences(document.getElementById('idea-input').value);
-        const al = alignTextToVoice(buf, parts);
+        const locked = S.subs.filter(x => x.lock && x.text.trim());
+        let al;
+        if (texts.length && locked.length) {
+            // les phrases verrouillées servent de repères : seules les autres sont recalées, entre deux repères
+            al = []; let group = [], from = 0;
+            const flush = to => { if (group.length) al.push(...alignTextToVoice(buf, group.map(x => x.text.trim()), { a: from, b: to }).map((r, q) => ({ ...r, hidden: group[q].hidden }))); group = []; };
+            S.subs.filter(x => x.text.trim()).forEach(x => { if (x.lock) { flush(x.t); al.push({ ...x }); from = x.end; } else group.push(x); });
+            flush(dur);
+        } else {
+            const raw = texts.length ? texts : textSentences(document.getElementById('idea-input').value);
+            const parts2 = texts.length ? texts.flatMap(tx => textSentences(tx)) : raw;
+            const hidden = new Set(S.subs.filter(x => x.hidden).map(x => x.text.trim()));
+            al = alignTextToVoice(buf, parts2).map(x => ({ ...x, hidden: hidden.has(x.text) }));
+        }
         if (!al.length) { showToast('Aucun texte à caler', 'warn'); return; }
-        const hidden = new Set(S.subs.filter(x => x.hidden).map(x => x.text.trim()));
-        S.subs = al.map(x => ({ ...x, hidden: hidden.has(x.text) }));
-        if (SY.n > 1) S.scenes = xpVoiceBounds(al, dur, list.map(it => narrationOf(it.sc).length));
-        tidy(); syncRows();
-        showToast('Texte calé sur les pauses de la voix ✓ — vérifiez à l\'écoute, puis 💾', 'success', 4000);
+        S.subs = al;
+        if (SY.n > 1 && !SY.imgTouched) S.scenes = xpVoiceBounds(al, dur, list.map(it => narrationOf(it.sc).length));
+        tidy(); syncRows(); renderSel();
+        showToast(locked.length ? 'Phrases recalées entre vos ' + locked.length + ' repère(s) 🔒 ✓' : 'Texte calé sur les pauses de la voix ✓ — corrigez une phrase (elle devient un repère 🔒) puis relancez 🪄', 'success', 5000);
     };
     document.getElementById('sy-addsub').onclick = () => {
         const t = now(); SY.sync.subs.push({ t, end: Math.min(dur, t + 3), text: 'Nouvelle phrase', hidden: false }); tidy(); syncRows();
         const el = [...m.querySelectorAll('[data-sub] textarea')].find(x => x.value === 'Nouvelle phrase'); if (el) { el.focus(); el.select(); }
     };
     // réglages fins dans les listes
+    m.querySelector('.sy-lists').addEventListener('focusin', e => { const row = e.target.closest('[data-sub]'); if (row && +row.dataset.sub !== SY.sel) selectSub(+row.dataset.sub); });
     m.querySelector('.sy-lists').addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         const S = SY.sync, row = b.closest('[data-img],[data-sub]'); if (!row) return;
@@ -2835,7 +2978,7 @@ async function openSyncEditor() {
             const k = +row.dataset.sub, s = S.subs[k];
             if (b.classList.contains('sy-eye')) s.hidden = !s.hidden;
             else if (b.classList.contains('sy-del')) { S.subs.splice(k, 1); }
-            else { const f = b.dataset.f; if (b.dataset.here != null) s[f] = now(); else if (b.dataset.d) s[f] += parseFloat(b.dataset.d); a.currentTime = Math.max(0, s[f] - (f === 't' ? 0.3 : 1)); }
+            else { const f = b.dataset.f; if (b.dataset.here != null) s[f] = now(); else if (b.dataset.d) s[f] += parseFloat(b.dataset.d); s.lock = true; a.currentTime = Math.max(0, s[f] - (f === 't' ? 0.3 : 1)); }
         }
         tidy(); syncRows();
     });
@@ -2857,7 +3000,7 @@ async function openSyncEditor() {
     document.getElementById('sy-save').onclick = async () => {
         tidy();
         const S = SY.sync;
-        S.subs = S.subs.filter(s => s.text.trim()).map(s => ({ t: +s.t.toFixed(2), end: +s.end.toFixed(2), text: s.text.trim(), hidden: !!s.hidden }));
+        S.subs = S.subs.filter(s => s.text.trim()).map(s => ({ t: +s.t.toFixed(2), end: +s.end.toFixed(2), text: s.text.trim(), hidden: !!s.hidden, lock: !!s.lock }));
         S.scenes = S.scenes.map(t => +t.toFixed(2));
         S.savedAt = Date.now();
         await saveSync(JSON.parse(JSON.stringify(S)));
@@ -2870,9 +3013,20 @@ async function openSyncEditor() {
 // 🪄 CALAGE AUTOMATIQUE DU TEXTE SUR LA VOIX (détection des pauses dans l'audio, sans Internet)
 // ══════════════════════════════════════════════════════════════════
 function textSentences(txt) {
-    return String(txt || '').trim().split(/(?<=[.!?…])\s+|\n+/).flatMap(p => p.length > 110 ? p.match(/.{1,100}(\s|$)/g) : [p]).map(p => p.trim()).filter(Boolean);
+    const MAX = 75, out = [];
+    String(txt || '').trim().split(/(?<=[.!?…])\s+|\n+/).map(p => p.trim()).filter(Boolean).forEach(sen => {
+        if (sen.length <= MAX) { out.push(sen); return; }
+        // phrase longue : coupée aux virgules / deux-points, puis regroupée en morceaux lisibles
+        const bits = sen.split(/(?<=[,;:])\s+/).flatMap(b => b.length > MAX + 15 ? b.match(/.{1,70}(\s|$)/g).map(x => x.trim()) : [b]);
+        let cur = '';
+        bits.forEach(b => { if (cur && (cur + ' ' + b).length > MAX) { out.push(cur); cur = b; } else cur = cur ? cur + ' ' + b : b; });
+        if (cur) out.push(cur);
+    });
+    return out.filter(Boolean);
 }
 // Moments de silence (≥ 0,18 s) : la parole s'arrête entre deux phrases
+const _gapCache = new WeakMap();
+function speechGapsCached(buf) { if (!_gapCache.has(buf)) _gapCache.set(buf, speechGaps(buf)); return _gapCache.get(buf); }
 function speechGaps(buf) {
     const sr = buf.sampleRate, hop = Math.max(1, Math.round(sr * 0.02)), frame = hop / sr;
     const chans = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c));
@@ -2891,17 +3045,18 @@ function speechGaps(buf) {
     for (let i = 0; i < n;) {
         if (sp[i]) { i++; continue; }
         let j = i; while (j < n && !sp[j]) j++;
-        if ((j - i) * frame >= 0.18) gaps.push({ a: i * frame, b: j * frame });
+        if ((j - i) * frame >= 0.14) gaps.push({ a: i * frame, b: j * frame });
         i = j;
     }
     return { gaps, dur: buf.duration };
 }
 // Répartit les phrases sur la voix : chaque changement de phrase tombe sur une pause, au plus près de la place attendue
-function alignTextToVoice(buf, parts) {
+function alignTextToVoice(buf, parts, range) {
     if (!buf || !parts.length) return [];
-    const { gaps, dur } = speechGaps(buf);
-    const lead = gaps.find(g => g.a <= 0.05), tail = gaps.find(g => g.b >= dur - 0.05);
-    const start = lead ? lead.b : 0, stop = tail && tail.a > start ? tail.a : dur;
+    const { gaps, dur } = speechGapsCached(buf);
+    const R = range || { a: 0, b: dur };              // zone de l'audio où placer ces phrases (entre deux phrases verrouillées)
+    const lead = gaps.find(g => g.a <= R.a + 0.05 && g.b > R.a), tail = gaps.find(g => g.b >= R.b - 0.05 && g.a < R.b);
+    const start = lead ? Math.min(lead.b, R.b - 0.2) : R.a, stop = tail && tail.a > start ? tail.a : R.b;
     const inner = gaps.filter(g => g.a > start + 0.05 && g.b < stop - 0.05);
     const speechAt = t => { let s = t - start; for (const g of inner) { if (g.b <= t) s -= g.b - g.a; else if (g.a < t) s -= t - g.a; } return s; };
     const total = Math.max(0.1, speechAt(stop));

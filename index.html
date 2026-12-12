@@ -370,6 +370,16 @@
     .xp-prog-fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff6b9d, #b44dff); transition: width 0.3s; }
     .xp-prog-txt { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.7rem; }
     .clip-retry { margin-top: 0.5rem; }
+    .xp-pro { margin: 0.3rem 0 0.6rem; border: 1px solid #2e2e3e; border-radius: 10px; padding: 0.45rem 0.6rem; }
+    .xp-pro summary { cursor: pointer; font-weight: 700; font-size: 0.82rem; }
+    .xp-pro .vw-modal-row { margin-top: 0.5rem; } .xp-pro input[type=text] { width: 9rem; padding: 0.25rem 0.4rem; border-radius: 6px; border: 1px solid #444; background: #1a1a24; color: #eee; }
+    .xp-extra { margin-top: 0.4rem; }
+    .img-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.7rem; } .img-tools .voice-note { margin: 0; }
+    .fix-quick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .var-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+    .var-cell { aspect-ratio: 1; border-radius: 10px; background: var(--panel-2); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; border: 2px solid transparent; }
+    .var-cell:hover { border-color: #ff6b9d; } .var-cell img { width: 100%; height: 100%; object-fit: cover; } .var-err { font-size: 0.7rem; color: var(--error); padding: 0.4rem; text-align: center; }
+    .sy-magic { align-self: flex-start; font-weight: 700; }
     .vprev { margin-top: 0.6rem; padding: 0.7rem 0.8rem; border-radius: 12px; background: linear-gradient(135deg, rgba(255,107,157,0.12), rgba(74,108,247,0.12)); border: 1px solid rgba(255,107,157,0.3); }
     .vprev-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem; }
     .vprev-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; background: var(--panel); position: relative; }
@@ -786,7 +796,7 @@
             <div class="story-rec-live hidden" id="story-rec-live">● Enregistrement…</div>
             <div class="story-rec-saved hidden" id="story-rec-saved">
                 <audio id="story-rec-audio" controls preload="none"></audio>
-                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-sync">🎚️ Caler images et texte</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
+                <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-sync">🎚️ Caler images et texte</button><button type="button" class="btn-mini" id="story-rec-stt" title="Écrit le texte de votre audio et le temps de chaque phrase (1min.ai)">📝 Transcrire l'audio (1min.ai)</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
             </div>
             <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Créer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
         </div>
@@ -1046,6 +1056,8 @@
         <span class="chevron">▼</span>
     </div>
     <div class="section-body"><div class="section-content">
+        <div class="img-tools"><button type="button" class="btn-mini" id="adapt-all-btn" title="Pour chaque scène, l'IA relit le texte et redessine exactement ce qu'il raconte (personnages présents, tenues, lieu)">🎯 Adapter toutes les images au texte</button>
+            <span class="voice-note">✏️ sur une image : adapter, 3 propositions, votre image ou corriger un détail.</span></div>
         <div class="generated-images" id="generated-images"></div>
     </div></div>
 </div>
@@ -1221,9 +1233,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.23.0';
+const APP_VERSION = '3.24.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.24.0', 'Images adaptées au texte (une ou toutes), 3 propositions au choix, votre propre image ; texte calé automatiquement sur les pauses de la voix ; transcription de l\'audio (1min.ai) ; options pro : transitions, styles de sous-titres, signature, carte de fin, voix équilibrée, musique importée, fichier .srt et miniature'],
     ['3.23.0', 'Corriger une image (✏️) : retirer un personnage absent, changer une tenue ou un lieu, en gardant le décor ; correction mémorisée avec la scène, ↶ pour revenir à l\'ancienne image'],
     ['3.22.0', 'Synchro manuelle audio / images / texte : aperçu en direct, marquage au bon moment pendant l\'écoute, texte affiché ou caché phrase par phrase, phrases modifiables, sauvegardée et utilisée pour la lecture et les vidéos'],
     ['3.21.2', 'Audio importé lu dans la vidéo : choisi automatiquement comme narration, sous-titres, vidéo possible même sans image (image de titre)'],
@@ -2160,7 +2173,7 @@ async function omAssetFor(url) {
     return key;
 }
 // Lance une génération (mode asynchrone) et attend le résultat
-async function omRun(body, label, onTick) {
+async function omRun(body, label, onTick, wantRecord) {
     const j = await omFetch('/api/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ async: true }, body)) });
     let rec = j.aiRecord || j;
     const t0 = Date.now();
@@ -2177,6 +2190,7 @@ async function omRun(body, label, onTick) {
         if (!r.aiRecord) throw new Error(label + ' : résultat introuvable');
         rec = r.aiRecord;
     }
+    if (wantRecord) return rec;
     const url = rec.temporaryUrl || (rec.aiRecordDetail && Array.isArray(rec.aiRecordDetail.resultObject) && /^https?:/.test(rec.aiRecordDetail.resultObject[0] || '') ? rec.aiRecordDetail.resultObject[0] : '');
     if (!url) throw new Error(label + ' : pas de fichier dans la réponse 1min.ai');
     return { url, elapsed: Math.round((Date.now() - t0) / 1000) };
@@ -2389,6 +2403,8 @@ function setupStoryRec() {
         renderStoryRec();
     });
     document.getElementById('story-rec-sync').addEventListener('click', openSyncEditor);
+    document.getElementById('story-rec-stt').addEventListener('click', transcribeStoryAudio);
+    loadMyMusic().then(() => { const sel = document.getElementById('vw-music-style'); if (myMusic.blob && sel && !sel.querySelector('option[value=mymusic]')) sel.insertAdjacentHTML('beforeend', '<option value="mymusic">🎵 Ma musique</option>'); });
     document.getElementById('story-rec-video').addEventListener('click', () => openRecSetup({ voice: 'mine', source: state.images.length ? 'story' : 'photo' }));
     setupPhoto();
     document.getElementById('story-rec-bg').addEventListener('click', () => {
@@ -2519,7 +2535,9 @@ function voiceSubtitles(dur) {
 }
 function voiceSubtitlesAuto(dur) {
     if (storyRec.segs && storyRec.segs.length) return storyRec.segs.map((s, i, a) => ({ t: s.t, end: a[i + 1] ? a[i + 1].t : dur, text: s.text }));
-    const txt = (storyRec.text || document.getElementById('idea-input').value || '').trim();
+    const txt = ((storyRec.source === 'fichier' ? document.getElementById('idea-input').value : '') || storyRec.text || document.getElementById('idea-input').value || '').trim();
+    const al = alignedSubtitles(dur, txt);              // phrases calées sur les pauses de la voix
+    if (al) return al;
     const parts = txt.split(/(?<=[.!?…])\s+|\n+/).flatMap(p => p.length > 110 ? p.match(/.{1,100}(\s|$)/g) : [p]).map(p => p.trim()).filter(Boolean);
     const total = parts.reduce((n, p) => n + p.length, 0) || 1;
     let t = 0;
@@ -2606,6 +2624,7 @@ async function openSyncEditor() {
             '<div class="sy-tap"><b>Au bon moment, pendant l\'écoute :</b>' +
                 (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici</button>' : '') +
                 '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici</button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici</button></div>' +
+            '<button type="button" class="btn-mini sy-magic" id="sy-magic" title="Détecte les pauses de la voix et y place chaque phrase du texte">🪄 Caler automatiquement le texte sur la voix</button>' +
             '<div class="voice-note">Lancez l\'écoute et appuyez au bon moment, ou réglez les temps (en secondes) ci-dessous. L\'aperçu montre la vidéo telle qu\'elle sera.</div>' +
         '</div></div>' +
         '<div class="sy-lists">' + (SY.n > 1 ? '<h4>🖼 Images</h4><div id="sy-imgs"></div>' : '') + '<h4>💬 Texte <small>(👁 = affiché, 🙈 = caché)</small></h4><div id="sy-subs"></div>' +
@@ -2678,6 +2697,17 @@ async function openSyncEditor() {
         if (!s) { showToast('Aucun texte affiché à cet instant', 'warn'); return; }
         s.end = Math.max(s.t + 0.2, t); tidy(); syncRows();
     };
+    document.getElementById('sy-magic').onclick = () => {
+        const S = SY.sync, texts = S.subs.map(x => x.text.trim()).filter(Boolean);
+        const parts = texts.length ? texts : textSentences(document.getElementById('idea-input').value);
+        const al = alignTextToVoice(buf, parts);
+        if (!al.length) { showToast('Aucun texte à caler', 'warn'); return; }
+        const hidden = new Set(S.subs.filter(x => x.hidden).map(x => x.text.trim()));
+        S.subs = al.map(x => ({ ...x, hidden: hidden.has(x.text) }));
+        if (SY.n > 1) S.scenes = xpVoiceBounds(al, dur, list.map(it => narrationOf(it.sc).length));
+        tidy(); syncRows();
+        showToast('Texte calé sur les pauses de la voix ✓ — vérifiez à l\'écoute, puis 💾', 'success', 4000);
+    };
     document.getElementById('sy-addsub').onclick = () => {
         const t = now(); SY.sync.subs.push({ t, end: Math.min(dur, t + 3), text: 'Nouvelle phrase', hidden: false }); tidy(); syncRows();
         const el = [...m.querySelectorAll('[data-sub] textarea')].find(x => x.value === 'Nouvelle phrase'); if (el) { el.focus(); el.select(); }
@@ -2723,6 +2753,244 @@ async function openSyncEditor() {
         close();
         showToast('Synchro enregistrée ✓ : elle sera utilisée pour la lecture et les vidéos', 'success', 4500);
     };
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 🪄 CALAGE AUTOMATIQUE DU TEXTE SUR LA VOIX (détection des pauses dans l'audio, sans Internet)
+// ══════════════════════════════════════════════════════════════════
+function textSentences(txt) {
+    return String(txt || '').trim().split(/(?<=[.!?…])\s+|\n+/).flatMap(p => p.length > 110 ? p.match(/.{1,100}(\s|$)/g) : [p]).map(p => p.trim()).filter(Boolean);
+}
+// Moments de silence (≥ 0,18 s) : la parole s'arrête entre deux phrases
+function speechGaps(buf) {
+    const sr = buf.sampleRate, hop = Math.max(1, Math.round(sr * 0.02)), frame = hop / sr;
+    const chans = [...Array(buf.numberOfChannels).keys()].map(c => buf.getChannelData(c));
+    const n = Math.floor(buf.length / hop), rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        let s = 0; const o = i * hop;
+        for (const d of chans) for (let k = 0; k < hop; k++) { const v = d[o + k]; s += v * v; }
+        rms[i] = Math.sqrt(s / (hop * chans.length));
+    }
+    const sorted = Array.from(rms).sort((a, b) => a - b);
+    const floor = sorted[Math.floor(n * 0.1)] || 0, peak = sorted[Math.floor(n * 0.95)] || 0;
+    const thr = floor + (peak - floor) * 0.12;
+    // lissage : un mot isolé de 40 ms ne coupe pas un silence, un souffle bref n'en crée pas
+    const sp = Array.from(rms, v => v > thr);
+    const gaps = [];
+    for (let i = 0; i < n;) {
+        if (sp[i]) { i++; continue; }
+        let j = i; while (j < n && !sp[j]) j++;
+        if ((j - i) * frame >= 0.18) gaps.push({ a: i * frame, b: j * frame });
+        i = j;
+    }
+    return { gaps, dur: buf.duration };
+}
+// Répartit les phrases sur la voix : chaque changement de phrase tombe sur une pause, au plus près de la place attendue
+function alignTextToVoice(buf, parts) {
+    if (!buf || !parts.length) return [];
+    const { gaps, dur } = speechGaps(buf);
+    const lead = gaps.find(g => g.a <= 0.05), tail = gaps.find(g => g.b >= dur - 0.05);
+    const start = lead ? lead.b : 0, stop = tail && tail.a > start ? tail.a : dur;
+    const inner = gaps.filter(g => g.a > start + 0.05 && g.b < stop - 0.05);
+    const speechAt = t => { let s = t - start; for (const g of inner) { if (g.b <= t) s -= g.b - g.a; else if (g.a < t) s -= t - g.a; } return s; };
+    const total = Math.max(0.1, speechAt(stop));
+    const timeAt = s => { let t = start + s; for (const g of inner) { if (g.a < t) t += g.b - g.a; else break; } return Math.min(stop, t); };
+    const chars = parts.map(p => p.length), totalC = chars.reduce((a, b) => a + b, 0) || 1;
+    const N = parts.length - 1;                      // changements de phrase à placer
+    const E = []; let acc = 0;
+    for (let k = 0; k < N; k++) { acc += chars[k]; E.push(acc / totalC * total); }
+    const G = inner.map(g => ({ g, s: speechAt(g.a), len: g.b - g.a }));
+    const bounds = new Array(N).fill(null);
+    if (N > 0 && G.length >= N) {
+        // programmation dynamique : pauses dans l'ordre, coût = écart à la place attendue − bonus pour les longues pauses
+        const cost = (k, j) => Math.abs(G[j].s - E[k]) / total * 10 - Math.min(G[j].len, 1) * 0.6;
+        const INF = 1e9, dp = [], from = [];
+        for (let k = 0; k < N; k++) {
+            dp.push(new Float64Array(G.length).fill(INF)); from.push(new Int32Array(G.length).fill(-1));
+            let best = INF, bi = -1;
+            for (let j = k; j < G.length - (N - 1 - k); j++) {
+                if (k === 0) dp[0][j] = cost(0, j);
+                else {
+                    if (dp[k - 1][j - 1] < best) { best = dp[k - 1][j - 1]; bi = j - 1; }
+                    if (bi >= 0) { dp[k][j] = best + cost(k, j); from[k][j] = bi; }
+                }
+            }
+        }
+        let j = -1, bv = INF;
+        for (let x = 0; x < G.length; x++) if (dp[N - 1][x] < bv) { bv = dp[N - 1][x]; j = x; }
+        for (let k = N - 1; k >= 0 && j >= 0; k--) { bounds[k] = G[j].g; j = from[k][j]; }
+    } else {
+        // peu de pauses : chaque pause va au changement le plus proche, le reste est réparti selon le débit
+        const used = new Set();
+        E.forEach((e, k) => {
+            let bj = -1, bd = total * 0.12;
+            G.forEach((x, j) => { const d = Math.abs(x.s - e); if (!used.has(j) && d < bd) { bd = d; bj = j; } });
+            if (bj >= 0) { used.add(bj); bounds[k] = G[bj].g; }
+        });
+    }
+    const out = []; let t = start;
+    parts.forEach((p, k) => {
+        const b = k < N ? bounds[k] : null;
+        let end = k < N ? (b ? b.a : timeAt(E[k])) : stop;
+        end = Math.max(end, t + 0.3);
+        out.push({ t: +t.toFixed(2), end: +Math.min(dur, end).toFixed(2), text: p });
+        t = k < N ? (b ? b.b : end) : t;
+    });
+    for (let k = 1; k < out.length; k++) if (out[k].t < out[k - 1].end) out[k].t = out[k - 1].end;
+    return out;
+}
+const _alignCache = { key: '', subs: null };
+function alignedSubtitles(dur, text) {
+    const buf = storyRec.buffer, parts = textSentences(text);
+    if (!buf || !parts.length) return null;
+    const key = storyRec.at + '|' + buf.length + '|' + text;
+    if (_alignCache.key !== key) { _alignCache.key = key; try { _alignCache.subs = alignTextToVoice(buf, parts); } catch (e) { _alignCache.subs = null; } }
+    return _alignCache.subs && _alignCache.subs.length ? _alignCache.subs.map(s => ({ ...s, end: Math.min(dur, s.end) })) : null;
+}
+
+// 📝 Transcription de l'audio importé avec 1min.ai (Whisper) : texte + temps de chaque phrase
+async function transcribeStoryAudio() {
+    if (!storyRec.blob) { showToast('Importez d\'abord un audio', 'warn'); return; }
+    if (!omReady()) { showToast('Configurez d\'abord 1min.ai (panneau 🧩 1min.ai)', 'warn', 4000); const b = document.getElementById('om-box'); b.open = true; b.scrollIntoView({ block: 'center' }); return; }
+    const btn = document.getElementById('story-rec-stt'); btn.disabled = true; btn.textContent = '📝 Transcription…';
+    try {
+        const ext = /mpeg|mp3/.test(storyRec.blob.type) ? 'mp3' : /mp4|m4a|aac/.test(storyRec.blob.type) ? 'm4a' : /wav/.test(storyRec.blob.type) ? 'wav' : /ogg/.test(storyRec.blob.type) ? 'ogg' : 'webm';
+        const key = await omUpload(storyRec.blob, 'histoire_' + Date.now() + '.' + ext);
+        const rec = await omRun({ type: 'SPEECH_TO_TEXT', model: 'whisper-1', promptObject: { audioUrl: key, response_format: 'verbose_json', language: 'fr' } }, 'Transcription', null, true);
+        let ro = rec.aiRecordDetail && rec.aiRecordDetail.resultObject;
+        if (Array.isArray(ro)) ro = ro.length === 1 ? ro[0] : ro.join(' ');
+        if (typeof ro === 'string') { try { ro = JSON.parse(ro); } catch (e) {} }
+        const text = (typeof ro === 'string' ? ro : (ro && (ro.text || ro.transcript)) || '').trim();
+        const segs = ro && Array.isArray(ro.segments) ? ro.segments.filter(s => s && s.text && isFinite(s.start)).map(s => ({ t: +(+s.start).toFixed(2), text: String(s.text).trim() })) : [];
+        if (!text) throw new Error('aucun texte reconnu');
+        const idea = document.getElementById('idea-input');
+        if (!idea.value.trim() || confirm('Remplacer le texte de l\'histoire par la transcription de l\'audio ?')) { idea.value = text; idea.dispatchEvent(new Event('input')); }
+        storyRec.text = text; storyRec.segs = segs;
+        const r = await dbGetRec(STORY_REC_ID); if (r) { r.text = text; r.segs = segs; await dbPutRec(r); }
+        logConsole('📝 Audio transcrit : ' + text.length + ' caractères' + (segs.length ? ', ' + segs.length + ' phrases avec leurs temps' : ' (temps calés automatiquement sur les pauses)'), 'success');
+        showToast('Audio transcrit ✓ — sous-titres prêts', 'success', 4000);
+    } catch (e) { showToast('Transcription : ' + e.message, 'error', 5000); logConsole('Transcription impossible : ' + e.message, 'error'); }
+    finally { btn.disabled = false; btn.textContent = '📝 Transcrire l\'audio (1min.ai)'; renderStoryRec(); }
+}
+
+// 🎵 Ma musique : un fichier audio importé sert de musique de fond (boucle, baissée sous les voix)
+const MUSIC_REC_ID = '__ma_musique__';
+const myMusic = { blob: null, buffer: null, name: '' };
+async function loadMyMusic() { try { const r = await dbGetRec(MUSIC_REC_ID); if (r && r.blob) { myMusic.blob = r.blob; myMusic.name = r.name || 'ma musique'; myMusic.buffer = null; } } catch (e) {} }
+async function myMusicBuffer() {
+    if (myMusic.buffer || !myMusic.blob) return myMusic.buffer;
+    try { myMusic.buffer = await audioHub.get().decodeAudioData(await myMusic.blob.arrayBuffer()); } catch (e) { logConsole('Musique illisible : ' + e.message, 'warn'); }
+    return myMusic.buffer;
+}
+function pickMyMusic() {
+    return new Promise(res => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*';
+        inp.onchange = async () => {
+            const f = inp.files[0]; if (!f) return res(false);
+            myMusic.blob = f; myMusic.name = f.name; myMusic.buffer = null;
+            await dbPutRec({ id: MUSIC_REC_ID, role: 'musique', name: f.name, blob: f, type: f.type, project: 'Ma musique', createdAt: Date.now() });
+            _recKeys.add(MUSIC_REC_ID);
+            const sel = document.getElementById('vw-music-style');
+            if (sel && !sel.querySelector('option[value=mymusic]')) sel.insertAdjacentHTML('beforeend', '<option value="mymusic">🎵 Ma musique</option>');
+            showToast('Musique importée : ' + f.name, 'success'); res(true);
+        };
+        inp.click();
+    });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 🖼 IMAGES : adapter au texte, variantes au choix, image personnelle
+// ══════════════════════════════════════════════════════════════════
+function setSceneImage(sceneIndex, url) {
+    const scene = state.scenario.scenes[sceneIndex];
+    const existing = state.images.find(im => im.sceneIndex === sceneIndex);
+    if (existing) { existing.prev = { url: existing.url, localUrl: existing.localUrl, _blob: existing._blob, hosted: existing.hosted }; existing.url = url; existing.localUrl = /^(data|blob):/.test(url) ? url : null; existing._blob = null; existing.hosted = null; keepLocalCopy(existing); }
+    else { state.images.push({ sceneIndex, url, scene }); state.images.sort((a, b) => a.sceneIndex - b.sceneIndex); }
+    displayGeneratedImage(url, 'Scène ' + (sceneIndex + 1), sceneIndex);
+    saveProject(); if (state.projectId) saveToLibrary(true);
+    if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
+}
+const imageKeyOK = () => isClaudeMode() ? !!getClaudeKey() : imageProvider() === '1min' ? omReady() : !!getApiKey();
+// Réécrit la description de l'image à partir du texte réel de la scène (qui est là, tenue, lieu, action)
+async function adaptPromptToText(sceneIndex) {
+    const sc = state.scenario, scene = sc.scenes[sceneIndex];
+    const chars = (sc.characters || []).map(c => c.name + ' (' + c.appearance + ')').join('; ');
+    const raw = await callTextAPI([
+        { role: 'system', content: 'You write image prompts for a children\'s picture book. Output ONLY the prompt, in English, 40 to 80 words, no quotes.' },
+        { role: 'user', content: 'Story text of this page (French):\n' + narrationOf(scene) + '\n' + dialoguesOf(scene).map(d => d.character + ': ' + d.text).join('\n') +
+            '\n\nKnown characters: ' + chars + '\nCurrent prompt: ' + (scene.image_prompt || '') + (scene.fix && scene.fix.note ? '\nUser corrections to respect: ' + scene.fix.note : '') +
+            '\n\nWrite a new prompt that shows EXACTLY what this text says: only the characters actually present in this moment, their clothes suited to the place and time (school, night, beach…), the precise place, the action and the emotion. Do not add characters who are not in this moment.' }
+    ], { temperature: 0.4, maxTokens: 400 });
+    const p = String(raw || '').replace(/^["'\s]+|["'\s]+$/g, '').replace(/^prompt\s*:\s*/i, '').trim();
+    if (p.length < 15) throw new Error('description vide');
+    scene.image_prompt = p.slice(0, 900);
+    return scene.image_prompt;
+}
+async function adaptImagesToText(list) {
+    if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
+    if (!imageKeyOK() || !(getClaudeKey() || getApiKey())) { showToast('Il faut une clé pour le texte (Agnes ou Claude) et pour les images', 'error', 4000); return; }
+    const idx = list || state.scenario.scenes.map((_, i) => i);
+    for (let n = 0; n < idx.length; n++) {
+        const i = idx[n];
+        setStatus('🎯 Image ' + (n + 1) + '/' + idx.length + ' adaptée au texte…');
+        try { await adaptPromptToText(i); logConsole('🎯 Scène ' + (i + 1) + ' : ' + state.scenario.scenes[i].image_prompt.slice(0, 90) + '…', 'info'); await regenerateImage(i); }
+        catch (e) { logConsole('Scène ' + (i + 1) + ' non adaptée : ' + e.message, 'error'); }
+    }
+    setStatus(null);
+    displayScenario(state.scenario); saveProject();
+    showToast(idx.length > 1 ? 'Images adaptées au texte ✓ (↶ sur chaque image pour revenir)' : 'Image adaptée au texte ✓', 'success', 4000);
+}
+// 🎲 Plusieurs propositions pour une scène : on choisit la meilleure
+async function sceneVariants(sceneIndex) {
+    if (!imageKeyOK()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
+    if (isClaudeMode()) { showToast('Variantes indisponibles pour les scènes Claude : utilisez ↻', 'warn'); return; }
+    const scene = state.scenario.scenes[sceneIndex];
+    const m = document.getElementById('video-modal');
+    const angles = ['wide shot showing the whole place', 'medium shot centered on the characters', 'close-up on the main character\'s face and emotion'];
+    m.innerHTML = '<div class="vm-box fix-box"><div class="vm-head"><b>🎲 Choisissez l\'image de la scène ' + (sceneIndex + 1) + '</b><button type="button" data-x>✕</button></div>' +
+        '<div class="voice-note">' + esc(narrationOf(scene)) + '</div><div class="var-grid">' + angles.map((_, k) => '<div class="var-cell loading" data-k="' + k + '"><div class="pending-spinner"></div></div>').join('') + '</div>' +
+        '<div class="voice-note">Touchez une image pour la choisir (↶ sur la vignette permet de revenir à l\'ancienne).</div></div>';
+    m.classList.remove('hidden');
+    const close = () => { m.classList.add('hidden'); m.innerHTML = ''; };
+    m.querySelector('[data-x]').onclick = close;
+    state.stopRequested = false;
+    await Promise.all(angles.map(async (a, k) => {
+        const cell = m.querySelector('[data-k="' + k + '"]');
+        try {
+            const req = sceneImageRequest(scene);
+            const url = await callImageAPI(req.prompt + ' Composition: ' + a + '.', '1K', '1:1', req.refs);
+            if (!cell || !cell.isConnected) return;
+            cell.classList.remove('loading'); cell.innerHTML = '<img src="' + esc(url) + '" alt="">';
+            cell.onclick = () => { setSceneImage(sceneIndex, url); close(); showToast('Image choisie ✓', 'success'); };
+        } catch (e) { if (cell && cell.isConnected) { cell.classList.remove('loading'); cell.innerHTML = '<div class="var-err">✕ ' + esc(e.message.slice(0, 60)) + '</div>'; } }
+    }));
+}
+// 📁 Votre propre image (photo, dessin d'enfant…) pour une scène
+function useOwnImage(sceneIndex) {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        try { setSceneImage(sceneIndex, await shrinkPhoto(f, 1024)); showToast('Votre image remplace la scène ' + (sceneIndex + 1), 'success'); }
+        catch (e) { showToast('Image illisible', 'error'); }
+    };
+    inp.click();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// 🎬 OPTIONS PRO DE LA VIDÉO : sous-titres .srt, miniature, voix équilibrée
+// ══════════════════════════════════════════════════════════════════
+const XP_PRO_DEFAULT = { trans: 'cross', subStyle: 'classic', sign: '', endOn: false, endText: 'Fin', srt: true, voiceNorm: true };
+const xpPro = () => Object.assign({}, XP_PRO_DEFAULT, xpPrefs.pro || {});
+function srtFrom(cues) {
+    const f = t => { const ms = Math.max(0, Math.round(t * 1000)); const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms % 1000).padStart(3, '0'); };
+    return cues.filter(c => c.text).map((c, i) => (i + 1) + '\n' + f(c.t) + ' --> ' + f(Math.max(c.end, c.t + 0.3)) + '\n' + c.text + '\n').join('\n');
+}
+// voix au même niveau d'une réplique à l'autre (≈ −20 dB), sans saturer
+function voiceGain(buf) {
+    let s = 0, n = 0; const d = buf.getChannelData(0), step = Math.max(1, Math.floor(d.length / 200000));
+    for (let i = 0; i < d.length; i += step) { const v = d[i]; if (Math.abs(v) > 0.01) { s += v * v; n++; } }
+    if (!n) return 1;
+    return Math.max(0.5, Math.min(4, 0.1 / Math.sqrt(s / n)));
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -3084,7 +3352,7 @@ async function xpStoryPlan(src, o, ui) {
             eng = 'piper'; single = true;
         }
     }
-    const P = { scenes: [], voice: [], duck: [] };
+    const P = { scenes: [], voice: [], duck: [], cues: [] };
     const intro = src.kind === 'story' && voiceCfg.intro && src.list[0] && !/^\s*il était une fois/i.test(narrationOf(src.list[0].sc));
     // toutes les répliques, dans l'ordre de lecture
     const lines = [];
@@ -3126,6 +3394,7 @@ async function xpStoryPlan(src, o, ui) {
             const a = await next();
             const words = xpWordTimes(narr, t, a.dur);
             S.segs.push({ t, phase: 'narr', dialogIdx: -1, words });
+            P.cues.push({ t, end: t + a.dur, text: narr });
             if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
             // explosion, tonnerre, fête : déclenchés au mot qui les raconte
             const ws = narr.split(/\s+/).filter(Boolean);
@@ -3139,6 +3408,7 @@ async function xpStoryPlan(src, o, ui) {
             t += d ? 0.22 : 0.3;
             const a = await next();
             if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
+            P.cues.push({ t, end: t + a.dur, text: dl[d].character + ' : ' + dl[d].text });
             t += a.dur;
         }
         S.segs.push({ t, phase: 'idle', dialogIdx: dl.length ? dl.length - 1 : -1, wordIdx: narr ? 9999 : -1 });
@@ -3208,12 +3478,21 @@ async function xpRenderAudio(P, o) {
     comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
     comp.connect(oc.destination);
     const out = oc.createGain(); out.connect(comp);
-    P.voice.forEach(v => { const s = oc.createBufferSource(); s.buffer = v.buf; s.playbackRate.value = v.rate || 1; s.connect(out); s.start(v.t); });
-    if (o.music) music.renderOffline(oc, out, o.musicStyle, P.duck, P.musicEnd, o.musicStyle === 'myrec' ? await storyRecBuffer() : null);
+    const norm = !P.pro || P.pro.voiceNorm !== false;
+    P.voice.forEach(v => {
+        const s = oc.createBufferSource(); s.buffer = v.buf; s.playbackRate.value = v.rate || 1;
+        if (norm) { const g = oc.createGain(); g.gain.value = voiceGain(v.buf); s.connect(g); g.connect(out); } else s.connect(out);
+        s.start(v.t);
+    });
+    if (o.music) music.renderOffline(oc, out, o.musicStyle, P.duck, P.musicEnd, o.musicStyle === 'myrec' ? await storyRecBuffer() : o.musicStyle === 'mymusic' ? await myMusicBuffer() : null);
     const scenes = P.scenes.filter(S => S.keys && S.keys.length).map(S => ({ keys: S.keys, t0: S.readT != null ? S.readT : S.t0, t1: S.t1, trig: S.trig || [] }));
     P.flashes = o.sfx && !P.myVoice ? fx.renderOffline(oc, out, scenes) : [];
     P.flashes.sort((a, b) => a.t - b.t);
-    return oc.startRendering();
+    const mix = await oc.startRendering();
+    // niveau final : pic à −1 dB (ni trop faible, ni saturé)
+    let peak = 0; for (let c = 0; c < mix.numberOfChannels; c++) { const d = mix.getChannelData(c); for (let i = 0; i < d.length; i += 2) { const v = Math.abs(d[i]); if (v > peak) peak = v; } }
+    if (peak > 0.02) { const k = Math.min(3, 0.89 / peak); if (Math.abs(k - 1) > 0.02) for (let c = 0; c < mix.numberOfChannels; c++) { const d = mix.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= k; } }
+    return mix;
 }
 async function xpEncodeAudio(abuf, ac, muxer) {
     let err = null;
@@ -3253,7 +3532,7 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
     const N = Math.max(1, Math.ceil(P.dur * XP_FPS)), flashes = P.flashes || [];
     const thumbAt = Math.min(N - 1, Math.round(Math.min(3.5, P.dur / 2) * XP_FPS));
     const waitQueue = () => new Promise(r => { if ('ondequeue' in enc) enc.addEventListener('dequeue', () => r(), { once: true }); else yieldUI().then(r); });
-    let si = 0, fi = 0, last = -1, thumb = '';
+    let si = 0, fi = 0, last = -1, thumb = '', poster = null;
     const t0 = performance.now();
     // même photo d'une page à l'autre : le zoom lent continue au lieu de repartir
     const photoScenes = src.samePic ? P.scenes.filter(x => x.img === 0) : [];
@@ -3283,18 +3562,21 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
         drawRecFrameAt(g, W, H, t * 1000, Object.assign({
             i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
             fadeIn: !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
-            kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip
+            kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip,
+            trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && prev.img !== S.img ? (prevClip ? null : imgs[prev.img]) : null,
+            subStyle: S.end ? 'big' : P.pro.subStyle, sign: P.pro.sign
         }, xpStateAt(P, S, t)));
         const frame = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / XP_FPS), duration: Math.round(1e6 / XP_FPS) });
         enc.encode(frame, { keyFrame: f % (XP_FPS * 2) === 0 });
         frame.close();
+        if (f === thumbAt && P.pro.srt) c.toBlob(b => { poster = b; }, 'image/png');
         if (f === thumbAt) { try { const tc = document.createElement('canvas'); tc.width = 120; tc.height = Math.round(120 * H / W); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); thumb = tc.toDataURL('image/jpeg', 0.7); } catch (e) {} }
         while (enc.encodeQueueSize > 6) { if (err) throw err; await waitQueue(); }
         if (f % 12 === 0) { const el = (performance.now() - t0) / 1000, done = (f + 1) / N; ui.frames(done, done > 0.02 ? el / done * (1 - done) : null); await yieldUI(); }
     }
     await enc.flush(); enc.close();
     if (err) throw err;
-    return thumb;
+    return { thumb, poster };
 }
 
 // ── Fenêtre d'avancement ──
@@ -3353,6 +3635,14 @@ async function xpRun(o) {
         if (o.clips && src.kind === 'story' && src.list.some(it => it.video)) { ui.step('Clips animés…', 0.03); clips = await xpLoadClips(src.list); }
         src.list.forEach((it, k) => { if (!clips[k]) it.video = null; });
         const P = o.voice === 'mine' ? await xpMyVoicePlan(src, ui) : await xpStoryPlan(src, o, ui);
+        o.pro = Object.assign({}, XP_PRO_DEFAULT, o.pro || {});
+        P.pro = o.pro;
+        if (P.myVoice) P.cues = P.subs.map(x => ({ t: x.t, end: x.end, text: x.text }));
+        if (o.pro.endOn) {      // carte de fin (3 s)
+            const last = P.scenes[P.scenes.length - 1], t0 = P.dur;
+            P.scenes.push({ img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0, t1: t0 + 3, segs: [{ t: t0, phase: 'idle', text: o.pro.endText || 'Fin', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
+            P.dur = t0 + 3;
+        }
         xpCheck();
         ui.step('Mixage du son…', 0.36);
         const audio = await xpRenderAudio(P, o);
@@ -3364,7 +3654,7 @@ async function xpRun(o) {
         const muxer = new M.Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: XP_FPS },
             audio: acfg ? { codec: acfg.mux, numberOfChannels: 2, sampleRate: XP_SR } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
         if (acfg) await xpEncodeAudio(audio, acfg, muxer);
-        const thumb = await xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui);
+        const { thumb, poster } = await xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui);
         muxer.finalize();
         let blob = new Blob([target.buffer], { type: 'video/mp4' });
         if (!acfg || acfg.mux !== 'aac') {     // son en AAC : lu partout (iPhone, TikTok, Instagram)
@@ -3380,7 +3670,8 @@ async function xpRun(o) {
         if (src.kind === 'story' && state.scenario) await saveToLibrary(true);
         logConsole('⚡ Vidéo prête : ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' Mo, ' + fmtTime(P.dur) + ') calculée en ' + fmtTime(secs) + (P.dur / secs >= 1.3 ? ' — ' + (P.dur / secs).toFixed(1) + '× plus vite que la lecture' : ''), 'success');
         ui.close();
-        showResultModal({ blob, name, format: F, duration: P.dur, w: W, h: H, title: src.title, thumb, speed: P.dur / secs });
+        showResultModal({ blob, name, format: F, duration: P.dur, w: W, h: H, title: src.title, thumb, speed: P.dur / secs,
+            srt: P.pro.srt && P.cues && P.cues.length ? srtFrom(P.cues) : '', poster: P.pro.srt ? poster : null });
     } catch (e) {
         ui.close();
         if (/Arrêt demandé/.test(e.message)) showToast('Création de la vidéo annulée', 'warn');
@@ -3448,7 +3739,7 @@ function xpOptions(source, wantedVoice) {        // réglages par défaut (créa
     const choices = xpVoiceChoices(fast);
     return { source, format: VIDEO_FORMATS[xpPrefs.format] ? xpPrefs.format : 'tiktok', q: xpPrefs.q || 1, voice: xpDefaultVoice(choices, wantedVoice, source),
              clips: xpPrefs.clips !== false, music: document.getElementById('vw-music').checked, musicStyle: document.getElementById('vw-music-style').value,
-             sfx: document.getElementById('vw-sfx').checked, fast };
+             sfx: document.getElementById('vw-sfx').checked, fast, pro: xpPro() };
 }
 function openRecSetup(opts = {}) {
     if (rec.active) { stopReading(); return; }
@@ -3469,7 +3760,9 @@ function openRecSetup(opts = {}) {
         const clipN = o.source === 'story' ? sortedImages().filter(im => clipOfScene(im.sceneIndex)).length : 0;
         const txt = xpPhotoText();
         const styles = Object.entries(MUSIC_STYLES).map(([k, v]) => '<option value="' + k + '"' + (k === o.musicStyle ? ' selected' : '') + '>' + v.name + '</option>').join('') +
-            (storyRec.blob ? '<option value="myrec"' + (o.musicStyle === 'myrec' ? ' selected' : '') + '>🎙️ Mon enregistrement</option>' : '');
+            (storyRec.blob ? '<option value="myrec"' + (o.musicStyle === 'myrec' ? ' selected' : '') + '>🎙️ Mon enregistrement</option>' : '') +
+            (myMusic.blob ? '<option value="mymusic"' + (o.musicStyle === 'mymusic' ? ' selected' : '') + '>🎵 Ma musique (' + esc(myMusic.name.slice(0, 24)) + ')</option>' : '') +
+            '<option value="__import">📂 Importer ma musique…</option>';
         const notes = [];
         if (fast) notes.push('⚡ <b>Calcul rapide</b> : la vidéo est fabriquée directement, en général plusieurs fois plus vite que sa durée. Vous pouvez continuer à utiliser l\'application.');
         else notes.push('🎥 La lecture complète va être rejouée et filmée en temps réel : gardez cet onglet ouvert jusqu\'à la fin.' + (isClaude ? ' (Les dessins animés Claude se filment en direct.)' : !fastVideoOK() ? ' (Calcul rapide non pris en charge par ce navigateur.)' : ''));
@@ -3492,6 +3785,13 @@ function openRecSetup(opts = {}) {
                 (clipN ? '<label><input type="checkbox" id="xp-clips"' + (o.clips ? ' checked' : '') + '> 🎞 Clips animés (' + clipN + ')</label>' : '') + '</div>' +
             '<div class="vw-modal-row"><label>Qualité <select id="vw-recq"><option value="1"' + (o.q === 1 ? ' selected' : '') + '>Full HD 1080p</option><option value="0.6667"' + (o.q !== 1 ? ' selected' : '') + '>HD 720p (plus léger, plus rapide)</option></select></label>' +
                 (canFast ? '<label class="xp-fast"><input type="checkbox" id="xp-fast"' + (fast ? ' checked' : '') + '> ⚡ Calcul rapide</label>' : '') + '</div>' +
+            (fast ? '<details class="xp-pro"' + (xpPrefs.proOpen ? ' open' : '') + '><summary>⚙️ Options pro</summary>' +
+                '<div class="vw-modal-row xp-checks"><label>Transition <select id="xp-trans">' + [['cross', 'Fondu enchaîné'], ['fade', 'Fondu au noir'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['cut', 'Coupe nette']].map(([v, l]) => '<option value="' + v + '"' + (o.pro.trans === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
+                '<label>Sous-titres <select id="xp-subst">' + [['classic', 'Classique'], ['band', 'Bandeau sombre'], ['big', 'Gros caractères']].map(([v, l]) => '<option value="' + v + '"' + (o.pro.subStyle === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+                '<div class="vw-modal-row xp-checks"><label>Signature <input type="text" id="xp-sign" maxlength="40" placeholder="@MaChaîne" value="' + esc(o.pro.sign) + '"></label>' +
+                '<label><input type="checkbox" id="xp-end"' + (o.pro.endOn ? ' checked' : '') + '> Carte de fin</label><input type="text" id="xp-endtxt" maxlength="60" value="' + esc(o.pro.endText) + '"></div>' +
+                '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-norm"' + (o.pro.voiceNorm ? ' checked' : '') + '> 🔊 Voix équilibrée</label>' +
+                '<label><input type="checkbox" id="xp-srt"' + (o.pro.srt ? ' checked' : '') + '> 📄 Sous-titres .srt + 🖼 miniature</label></div></details>' : '') +
             notes.map(n => '<div class="vw-modal-note">' + n + '</div>').join('') +
             '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-act="cancel">Annuler</button><button type="button" class="vw-play" data-act="go">🎬 Créer la vidéo</button></div></div>';
         m.classList.remove('hidden');
@@ -3499,17 +3799,27 @@ function openRecSetup(opts = {}) {
         m.querySelectorAll('input[name=vfmt]').forEach(r => r.addEventListener('change', () => { o.format = r.value; m.querySelectorAll('.vw-format').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked)); }));
         m.querySelector('#xp-voice').onchange = e => { o.voice = e.target.value; draw(); };
         m.querySelector('#xp-music').onchange = e => { o.music = e.target.checked; };
-        m.querySelector('#xp-mstyle').onchange = e => { o.musicStyle = e.target.value; };
+        m.querySelector('#xp-mstyle').onchange = e => {
+            if (e.target.value === '__import') { pickMyMusic().then(ok => { o.musicStyle = ok ? 'mymusic' : o.musicStyle; if (ok) o.music = true; draw(); }); e.target.value = o.musicStyle; return; }
+            o.musicStyle = e.target.value;
+        };
         m.querySelector('#xp-sfx').onchange = e => { o.sfx = e.target.checked; };
         const cb = m.querySelector('#xp-clips'); if (cb) cb.onchange = e => { o.clips = e.target.checked; };
         m.querySelector('#vw-recq').onchange = e => { o.q = parseFloat(e.target.value); };
         const fb = m.querySelector('#xp-fast'); if (fb) fb.onchange = e => { o.fast = e.target.checked; draw(); };
+        const pd = m.querySelector('.xp-pro');
+        if (pd) {
+            pd.ontoggle = () => { xpPrefs.proOpen = pd.open; saveXpPrefs(); };
+            const bind = (id, k, prop) => { const el = m.querySelector(id); el.onchange = el.oninput = () => { o.pro[k] = prop === 'checked' ? el.checked : el.value; }; };
+            bind('#xp-trans', 'trans'); bind('#xp-subst', 'subStyle'); bind('#xp-sign', 'sign'); bind('#xp-end', 'endOn', 'checked');
+            bind('#xp-endtxt', 'endText'); bind('#xp-norm', 'voiceNorm', 'checked'); bind('#xp-srt', 'srt', 'checked');
+        }
         m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
         const xs = m.querySelector('#xp-sync'); if (xs) xs.onclick = () => { m.classList.add('hidden'); openSyncEditor(); };
         m.querySelector('[data-act=go]').onclick = () => {
             if (o.source === 'photo' && o.voice !== 'mine' && !xpPhotoText()) { showToast('Écrivez ou enregistrez d\'abord l\'histoire de la photo', 'warn', 4000); return; }
             unlockAudio();
-            Object.assign(xpPrefs, { format: o.format, q: o.q, voice: o.voice, clips: o.clips, fast: o.fast, at: Date.now() }); saveXpPrefs();
+            Object.assign(xpPrefs, { format: o.format, q: o.q, voice: o.voice, clips: o.clips, fast: o.fast, at: Date.now(), pro: o.pro }); saveXpPrefs();
             document.getElementById('vw-music').checked = o.music;
             document.getElementById('vw-music-style').value = o.musicStyle;
             document.getElementById('vw-sfx').checked = o.sfx;
@@ -3963,8 +4273,12 @@ function openFixDialog(sceneIndex) {
     const txt = [scene.image_prompt, scene.description, narrationOf(scene)].concat(dialoguesOf(scene).map(d => d.character)).join(' ').toLowerCase();
     const chars = (state.scenario.characters || []).filter(c => c.name);
     const m = document.getElementById('video-modal');
-    m.innerHTML = '<div class="vm-box fix-box"><div class="vm-head"><b>✏️ Corriger l\'image de la scène ' + (sceneIndex + 1) + '</b><button type="button" data-x>✕</button></div>' +
+    m.innerHTML = '<div class="vm-box fix-box"><div class="vm-head"><b>✏️ Retoucher l\'image de la scène ' + (sceneIndex + 1) + '</b><button type="button" data-x>✕</button></div>' +
         '<div class="fix-top">' + (im ? '<img src="' + esc(im.localUrl || im.url) + '" alt="">' : '') + '<div class="voice-note">' + esc(narrationOf(scene)) + '</div></div>' +
+        '<div class="fix-quick"><button type="button" class="btn-mini" data-q="adapt" title="L\'IA relit le texte de la scène et redessine exactement ce qu\'il raconte">🎯 Adapter au texte</button>' +
+            '<button type="button" class="btn-mini" data-q="var" title="3 propositions (plan large, moyen, gros plan) : vous choisissez">🎲 3 propositions</button>' +
+            '<button type="button" class="btn-mini" data-q="own" title="Votre photo ou un dessin à la place de l\'image">📁 Mon image</button></div>' +
+        '<div class="fix-lbl">Ou corriger un détail :</div>' +
         (chars.length ? '<div class="fix-lbl">Qui est présent dans cette image ?</div><div class="fix-chars">' + chars.map(c => {
             const on = !(fix.exclude || []).includes(c.name) && (txt.includes(c.name.toLowerCase()) || !(fix.exclude || []).length);
             return '<label class="board-check"><input type="checkbox" value="' + esc(c.name) + '"' + (on ? ' checked' : '') + '> ' + esc(c.name) + '</label>';
@@ -3980,6 +4294,13 @@ function openFixDialog(sceneIndex) {
     const close = () => { m.classList.add('hidden'); m.innerHTML = ''; };
     m.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
     m.querySelector('#fix-text').onchange = e => m.querySelector('#fix-narr').classList.toggle('hidden', !e.target.checked);
+    m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+        const n = m.querySelector('#fix-narr'); if (m.querySelector('#fix-text').checked && n.value.trim()) scene.narration = n.value.trim();
+        close();
+        if (b.dataset.q === 'adapt') adaptImagesToText([sceneIndex]);
+        else if (b.dataset.q === 'var') sceneVariants(sceneIndex);
+        else useOwnImage(sceneIndex);
+    });
     m.querySelector('#fix-go').onclick = async () => {
         const exclude = [...m.querySelectorAll('.fix-chars input')].filter(i => !i.checked).map(i => i.value);
         const note = m.querySelector('#fix-note').value.trim();
@@ -7408,9 +7729,9 @@ const music = (() => {
                 master.gain.value = level();
                 master.connect(audioHub.out);
                 step = 0;
-                if (style === 'myrec') {
+                if (style === 'myrec' || style === 'mymusic') {
                     const m = master;
-                    storyRecBuffer().then(buf => {
+                    (style === 'mymusic' ? myMusicBuffer() : storyRecBuffer()).then(buf => {
                         if (!buf || master !== m) return;
                         const src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(m); src.start();
                         extras.push(src);
@@ -7441,7 +7762,7 @@ const music = (() => {
         // Calcul rapide de la vidéo : toute la musique est écrite d'avance, baissée pendant les voix (duck = [[début, fin], …])
         renderOffline(oc, dest, st, duck, endAt, recBuf) {
             const S = MUSIC_STYLES[st];
-            if (!S && !(st === 'myrec' && recBuf)) return;
+            if (!S && !((st === 'myrec' || st === 'mymusic') && recBuf)) return;
             const saved = { master, noiseBuf };
             _oc = oc; noiseBuf = null;
             try {
@@ -7528,9 +7849,16 @@ function drawRecFrameAt(ctx, W, H, now, F) {
         const k = F.noKb ? 0 : ease;
         const dx = (dir === 0 ? -1 : dir === 1 ? 1 : dir === 2 ? -0.5 : 0.5) * 40 * u * k;
         const dy = (dir < 2 ? -1 : 1) * 25 * u * k;
-        const s = side * z, sh = fx.shake(now);
-        ctx.globalAlpha = F.fadeIn === false ? 1 : Math.min(1, age / 0.6);
-        drawCover(ctx, im, x0 + (side - s) / 2 + dx + sh.x * u, y0 + (side - s) / 2 + dy + sh.y * u, s, s);
+        const sh = fx.shake(now), tr = F.trans || 'fade';
+        const tp = F.fadeIn === false ? 1 : Math.min(1, age / (tr === 'cut' ? 0.0001 : 0.6)), ep = 1 - Math.pow(1 - tp, 3);
+        let s = side * z, ox = 0;
+        if (tp < 1 && F.prevPic && tr !== 'fade') {      // l'image précédente reste dessous pendant la transition
+            if (tr === 'slide') { drawCover(ctx, F.prevPic, x0 - ep * side, y0, side * 1.1, side * 1.1); ox = (1 - ep) * side; }
+            else drawCover(ctx, F.prevPic, x0 - side * 0.05, y0 - side * 0.05, side * 1.1, side * 1.1);
+            if (tr === 'zoom') s *= 1 + 0.3 * (1 - ep);
+        }
+        ctx.globalAlpha = tr === 'slide' && F.prevPic ? 1 : tp;
+        drawCover(ctx, im, x0 + (side - s) / 2 + dx + ox + sh.x * u, y0 + (side - s) / 2 + dy + sh.y * u, s, s);
         ctx.globalAlpha = 1;
     } else { ctx.fillStyle = '#333'; ctx.fillRect(x0, y0, side, side); }
     if (document.getElementById('vw-anim').checked) fx.draw(ctx, x0, y0, side, side, now);
@@ -7556,8 +7884,9 @@ function drawRecFrameAt(ctx, W, H, now, F) {
     // texte de narration (ou sous-titre de votre voix), mot courant surligné
     const txt = F.text != null ? F.text : narrationOf(sc);
     if (txt) {
-        const fs = Math.round((L.landscape ? 46 : H / W > 1.5 ? 54 : 42) * u), lh = fs * 1.35;
-        ctx.font = (H / W > 1.5 ? '600 ' : '') + fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        const sst = F.subStyle || 'classic';
+        const fs = Math.round((L.landscape ? 46 : H / W > 1.5 ? 54 : 42) * u * (sst === 'big' ? 1.3 : 1)), lh = fs * 1.35;
+        ctx.font = (H / W > 1.5 || sst !== 'classic' ? '700 ' : '') + fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         const words = txt.split(/\s+/).filter(Boolean), space = ctx.measureText(' ').width;
         const lines = []; let line = [], lw = 0;
         words.forEach((w, k) => {
@@ -7566,7 +7895,7 @@ function drawRecFrameAt(ctx, W, H, now, F) {
             line.push({ w, k, ww }); lw += ww + space;
         });
         if (line.length) lines.push({ line, lw });
-        const max = L.landscape ? 9 : 4;
+        const max = L.landscape ? (sst === 'big' ? 6 : 9) : (sst === 'big' ? 3 : 4);
         // texte long : on fait défiler les lignes pour garder le mot lu à l'écran
         let first = 0;
         if (lines.length > max && F.wordIdx >= 0 && F.wordIdx < 9999) {
@@ -7575,10 +7904,15 @@ function drawRecFrameAt(ctx, W, H, now, F) {
         }
         const shown = lines.slice(first, first + max);
         const top = L.landscape ? (H - shown.length * lh) / 2 : L.textY;
+        if (sst === 'band' && shown.length) {          // bandeau sombre derrière le texte
+            const bw = Math.min(L.textW, Math.max(...shown.map(ln => ln.lw - space))) + 48 * u;
+            const bx = L.landscape ? L.textX - 24 * u : L.textX + (L.textW - bw + 48 * u) / 2 - 24 * u;
+            ctx.fillStyle = 'rgba(0,0,0,0.62)'; roundRect(ctx, bx, top - 16 * u, bw, shown.length * lh + 26 * u, 18 * u); ctx.fill();
+        }
         shown.forEach((ln, li) => {
             let x = L.landscape ? L.textX : L.textX + (L.textW - (ln.lw - space)) / 2;
             ln.line.forEach(o => {
-                ctx.fillStyle = o.k === F.wordIdx ? '#ff6b9d' : o.k < F.wordIdx ? '#ffffff' : 'rgba(255,255,255,0.72)';
+                ctx.fillStyle = o.k === F.wordIdx ? (sst === 'big' ? '#ffd84d' : '#ff6b9d') : o.k < F.wordIdx || sst === 'band' ? '#ffffff' : 'rgba(255,255,255,' + (sst === 'big' ? 0.85 : 0.72) + ')';
                 ctx.fillText(o.w, x, top + li * lh);
                 x += o.ww + space;
             });
@@ -7589,6 +7923,11 @@ function drawRecFrameAt(ctx, W, H, now, F) {
     const prog = (i + 1) / Math.max(1, F.n);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60 * u, H - 34 * u, W - 120 * u, 6 * u);
     ctx.fillStyle = '#ff6b9d'; ctx.fillRect(60 * u, H - 34 * u, (W - 120 * u) * prog, 6 * u);
+    if (F.sign) {          // signature (chaîne, auteur) en bas à droite
+        ctx.font = '700 ' + Math.round(26 * u) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(F.sign, W - 58 * u, H - 54 * u);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(F.sign, W - 60 * u, H - 56 * u);
+    }
 }
 
 // Lecture filmée en direct : état courant de la visionneuse (le clip animé de la scène est joué s'il existe)
@@ -7779,10 +8118,13 @@ function showResultModal(r) {
             '<button type="button" class="vw-ghost" data-act="close">Fermer</button>' +
             (canShare ? '<button type="button" class="vw-ghost" data-act="share">📤 Partager</button>' : '') +
             '<button type="button" class="vw-play" data-act="dl">⬇ Télécharger ' + (isMp4 ? 'le MP4' : 'la vidéo') + '</button>' +
-        '</div></div>';
+        '</div>' + (r.srt || r.poster ? '<div class="vw-modal-actions xp-extra">' + (r.srt ? '<button type="button" class="vw-ghost" data-act="srt">📄 Sous-titres .srt</button>' : '') +
+            (r.poster ? '<button type="button" class="vw-ghost" data-act="poster">🖼 Miniature PNG</button>' : '') + '</div>' : '') + '</div>';
     m.classList.remove('hidden');
     m.querySelector('[data-act=close]').onclick = () => { m.classList.add('hidden'); URL.revokeObjectURL(url); };
     m.querySelector('[data-act=dl]').onclick = () => { downloadBlob(r.blob, r.name); showToast('Téléchargement lancé : ' + r.name, 'success', 3500); };
+    const sb = m.querySelector('[data-act=srt]'); if (sb) sb.onclick = () => downloadBlob(new Blob([r.srt], { type: 'application/x-subrip' }), r.name.replace(/\.\w+$/, '') + '.srt');
+    const pb = m.querySelector('[data-act=poster]'); if (pb) pb.onclick = () => downloadBlob(r.poster, r.name.replace(/\.\w+$/, '') + '_miniature.png');
     const sh = m.querySelector('[data-act=share]');
     if (sh) sh.onclick = async () => {
         try { await navigator.share({ files: [new File([r.blob], r.name, { type: r.blob.type })], title: r.title || (state.scenario && state.scenario.title) || 'Mon histoire' }); }
@@ -8060,6 +8402,7 @@ function stopAllVideos() {
     document.getElementById('api-key-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveApiKey(); } });
     document.getElementById('generate-btn').addEventListener('click', runFullPipeline);
     document.getElementById('video-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({}); });
+    document.getElementById('adapt-all-btn').addEventListener('click', () => { if (state.scenario && confirm('Redessiner toutes les images pour qu\'elles collent au texte ? (↶ sur chaque image pour revenir)')) adaptImagesToText(); });
     document.getElementById('film-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
     document.getElementById('restore-btn').addEventListener('click', restoreProject);
     document.getElementById('stop-btn').addEventListener('click', () => {

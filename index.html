@@ -339,17 +339,36 @@
     @media (max-width: 520px) { .vw-formats { grid-template-columns: repeat(2, 1fr); } }
     .vw-fx { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 14px; pointer-events: none; }
     #sync-modal { z-index: 2600; }
-    .sync-box { width: min(920px, 100%); overflow-y: auto; }
-    .sy-top { display: flex; gap: 0.9rem; align-items: flex-start; flex-wrap: wrap; }
-    #sy-prev { width: 260px; max-width: 100%; aspect-ratio: 1; border-radius: 10px; background: #000; flex: none; }
-    .sy-ctl { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8rem; }
-    .sy-row { display: flex; align-items: center; gap: 0.7rem; } #sy-time { font-variant-numeric: tabular-nums; font-weight: 700; }
-    #sy-seek { width: 100%; }
-    .sy-tap { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; } .sy-tap b { width: 100%; font-size: 0.75rem; }
+    #sync-modal .vm-box.sync-box { width: 96vw; max-width: 1500px; height: 94vh; max-height: none; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
+    .sync-box .vm-head { flex: none; gap: 0.8rem; } .sy-keys { flex: 1; font-size: 0.68rem; color: var(--ink-dim); text-align: right; }
+    kbd { display: inline-block; padding: 0 0.3rem; margin: 0 0.1rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; font-size: 0.66rem; background: var(--panel-2); color: var(--ink); }
+    .sy-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1.15fr) minmax(320px, 1fr); gap: 1rem; }
+    .sy-left { display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; font-size: 0.8rem; }
+    .sy-stage { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; background: #08080d; border-radius: 12px; overflow: hidden; }
+    #sy-prev { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+    .sy-fmts, .sy-tabs { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    .sy-fmts button, .sy-tabs button { border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); border-radius: 8px; padding: 0.25rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.76rem; font-weight: 600; }
+    .sy-fmts button.on, .sy-tabs button.on { background: #ff6b9d; border-color: #ff6b9d; color: #fff; }
+    .sy-right { display: flex; flex-direction: column; min-height: 0; gap: 0.5rem; }
+    .sy-right .sy-lists { flex: 1; overflow-y: auto; padding-right: 0.3rem; }
+    .sy-row { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; } #sy-time { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .sy-tap { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+    .sy-tl { flex: none; } .sy-tl-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--ink-dim); margin-bottom: 0.25rem; gap: 0.5rem; }
+    .sy-tl-bar input { vertical-align: middle; width: 140px; }
+    #sy-tl { width: 100%; height: 112px; display: block; border-radius: 8px; touch-action: none; }
+    #sy-seek { width: 100%; margin-top: 0.2rem; }
+    .sy-item b small { display: block; font-weight: 400; color: var(--ink-dim); font-size: 0.68rem; }
+    @media (max-width: 860px) {
+        #sync-modal { padding: 0; }
+        #sync-modal .vm-box.sync-box { display: block; width: 100vw; height: 100vh; border-radius: 0; overflow-y: auto; }
+        .sy-main { display: block; } .sy-left, .sy-right { margin-bottom: 0.9rem; } .sy-left > * + * { margin-top: 0.5rem; }
+        .sy-stage { height: 46vh; } .sy-keys { display: none; } .sy-right .sy-lists { overflow: visible; }
+        .sy-tl { margin-bottom: 0.6rem; }
+    }
     .sy-lists h4 { font-size: 0.85rem; margin: 0.7rem 0 0.35rem; } .sy-lists h4 small { font-weight: 400; color: var(--ink-dim); }
     .sy-item { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; padding: 0.35rem 0.45rem; border-radius: 8px; background: var(--panel-2); margin-bottom: 0.3rem; font-size: 0.76rem; border: 1px solid transparent; }
     .sy-item.now { border-color: #ff6b9d; } .sy-item.off textarea { opacity: 0.45; text-decoration: line-through; }
-    .sy-item img { width: 38px; height: 38px; object-fit: cover; border-radius: 5px; }
+    .sy-item img { width: 56px; height: 56px; object-fit: cover; border-radius: 5px; }
     .sy-item textarea { flex: 1 1 220px; min-width: 160px; min-height: 0; height: 3.3em; font: inherit; font-size: 0.78rem; padding: 0.3rem; border-radius: 6px; resize: vertical; }
     .sy-t { display: inline-flex; align-items: center; gap: 0.2rem; white-space: nowrap; }
     .sy-t input { width: 4.2rem; padding: 0.2rem 0.3rem; font-size: 0.76rem; }
@@ -1237,9 +1256,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.25.1';
+const APP_VERSION = '3.26.0';
 const APP_DATE = '10/12/2026';
 const CHANGELOG = [
+    ['3.26.0', 'Synchro : grande fenêtre, grand aperçu au format choisi (1:1, 9:16, 16:9, 4:5), ligne de temps avec la forme de la voix (clic pour aller, bords à glisser, zoom), onglets Images / Texte, raccourcis clavier'],
     ['3.25.1', 'Images : chaque personnage une seule fois, pas de pyjama hors du lit, pas de blessures ni pansements si le texte ne le dit pas ; liste « Jamais dans les images » réglable'],
     ['3.25.0', 'Tenues adaptées à chaque scène (uniforme à l\'école, pyjama au lit…) : le visage reste, les vêtements suivent le texte ; « Adapter au texte » change vraiment l\'image ; 3 propositions vraiment différentes ; tenues modifiables dans ✏️'],
     ['3.24.0', 'Images adaptées au texte (une ou toutes), 3 propositions au choix, votre propre image ; texte calé automatiquement sur les pauses de la voix ; transcription de l\'audio (1min.ai) ; options pro : transitions, styles de sous-titres, signature, carte de fin, voix équilibrée, musique importée, fichier .srt et miniature'],
@@ -2622,19 +2642,26 @@ async function openSyncEditor() {
     let m = document.getElementById('sync-modal');
     if (!m) { m = document.createElement('div'); m.id = 'sync-modal'; m.className = 'video-modal'; document.body.appendChild(m); }
     m.classList.remove('hidden');
-    m.innerHTML = '<div class="vm-box sync-box"><div class="vm-head"><b>🎚️ Caler l\'audio, les images et le texte</b><button type="button" data-x title="Fermer">✕</button></div>' +
-        '<div class="sy-top"><canvas id="sy-prev" width="420" height="420"></canvas><div class="sy-ctl">' +
-            '<div class="sy-row"><button type="button" class="vw-play" id="sy-play">▶ Écouter</button><span id="sy-time">0:00.0 / ' + fmtSec(dur) + '</span></div>' +
-            '<input type="range" id="sy-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0">' +
-            '<label class="board-check"><input type="checkbox" id="sy-show"' + (SY.sync.showText ? ' checked' : '') + '> 💬 Afficher le texte dans la vidéo</label>' +
-            '<div class="sy-tap"><b>Au bon moment, pendant l\'écoute :</b>' +
-                (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici</button>' : '') +
-                '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici</button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici</button></div>' +
-            '<button type="button" class="btn-mini sy-magic" id="sy-magic" title="Détecte les pauses de la voix et y place chaque phrase du texte">🪄 Caler automatiquement le texte sur la voix</button>' +
-            '<div class="voice-note">Lancez l\'écoute et appuyez au bon moment, ou réglez les temps (en secondes) ci-dessous. L\'aperçu montre la vidéo telle qu\'elle sera.</div>' +
+    const FMT = { square: [720, 720], tiktok: [540, 960], youtube: [960, 540], instagram: [640, 800] };
+    SY.fmt = FMT[xpPrefs.format] ? xpPrefs.format : 'square';
+    m.innerHTML = '<div class="vm-box sync-box"><div class="vm-head"><b>🎚️ Caler l\'audio, les images et le texte</b>' +
+            '<span class="sy-keys">Raccourcis : <kbd>Espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> ±1 s · <kbd>I</kbd> image suivante · <kbd>P</kbd> phrase suivante · <kbd>H</kbd> cacher le texte</span>' +
+            '<button type="button" data-x title="Fermer">✕</button></div>' +
+        '<div class="sy-main"><div class="sy-left">' +
+            '<div class="sy-fmts">' + [['square', '1:1'], ['tiktok', '9:16'], ['youtube', '16:9'], ['instagram', '4:5']].map(([k, l]) => '<button type="button" data-fmt="' + k + '"' + (k === SY.fmt ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
+            '<div class="sy-stage"><canvas id="sy-prev"></canvas></div>' +
+            '<div class="sy-row"><button type="button" class="vw-play" id="sy-play">▶ Écouter</button><span id="sy-time">0:00.0 / ' + fmtSec(dur) + '</span>' +
+                '<label class="board-check"><input type="checkbox" id="sy-show"' + (SY.sync.showText ? ' checked' : '') + '> 💬 Texte affiché</label></div>' +
+            '<div class="sy-tap">' + (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici <kbd>I</kbd></button>' : '') +
+                '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici <kbd>P</kbd></button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici <kbd>H</kbd></button>' +
+                '<button type="button" class="btn-mini sy-magic" id="sy-magic" title="Détecte les pauses de la voix et y place chaque phrase du texte">🪄 Caler le texte sur la voix</button></div>' +
+        '</div><div class="sy-right">' +
+            '<div class="sy-tabs">' + (SY.n > 1 ? '<button type="button" data-tab="imgs" class="on">🖼 Images (' + SY.n + ')</button>' : '') + '<button type="button" data-tab="subs"' + (SY.n > 1 ? '' : ' class="on"') + '>💬 Texte (<span id="sy-nsub">' + SY.sync.subs.length + '</span>)</button></div>' +
+            '<div class="sy-lists">' + (SY.n > 1 ? '<div id="sy-imgs" class="sy-pane"></div>' : '') + '<div class="sy-pane' + (SY.n > 1 ? ' hidden' : '') + '" id="sy-subs-pane"><div id="sy-subs"></div>' +
+                '<button type="button" class="btn-mini" id="sy-addsub">＋ Ajouter une phrase à l\'instant écouté</button><div class="voice-note">👁 affichée · 🙈 cachée · le texte se corrige directement.</div></div></div>' +
         '</div></div>' +
-        '<div class="sy-lists">' + (SY.n > 1 ? '<h4>🖼 Images</h4><div id="sy-imgs"></div>' : '') + '<h4>💬 Texte <small>(👁 = affiché, 🙈 = caché)</small></h4><div id="sy-subs"></div>' +
-            '<button type="button" class="btn-mini" id="sy-addsub">＋ Ajouter une phrase à l\'instant écouté</button></div>' +
+        '<div class="sy-tl"><div class="sy-tl-bar"><span>Ligne de temps : cliquez pour aller à un moment, glissez les bords des blocs pour régler</span><label>Zoom <input type="range" id="sy-zoom" min="0" max="100" value="' + (dur > 90 ? 70 : 0) + '"></label></div>' +
+            '<canvas id="sy-tl"></canvas><input type="range" id="sy-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0"></div>' +
         '<div class="vw-modal-actions"><button type="button" class="vw-ghost" id="sy-auto" title="Repartir du calage automatique">↺ Automatique</button><button type="button" class="vw-ghost" data-x>Annuler</button><button type="button" class="vw-play" id="sy-save">💾 Enregistrer la synchro</button></div></div>';
     if (SY.audio) { SY.audio.pause(); URL.revokeObjectURL(SY.audio.src); }
     const a = SY.audio = new Audio(URL.createObjectURL(storyRec.blob));
@@ -2642,7 +2669,7 @@ async function openSyncEditor() {
     const syncRows = () => {
         const S = SY.sync;
         if (SY.n > 1) document.getElementById('sy-imgs').innerHTML = S.scenes.map((t, k) =>
-            '<div class="sy-item" data-img="' + k + '"><img src="' + esc(list[k].url) + '" alt=""><b>Image ' + (k + 1) + '</b>' +
+            '<div class="sy-item" data-img="' + k + '"><img src="' + esc(list[k].url) + '" alt=""><b>Image ' + (k + 1) + '<small>' + fmtSec(t) + ' → ' + fmtSec(k < S.scenes.length - 1 ? S.scenes[k + 1] : dur) + '</small></b>' +
             (k ? '<span class="sy-t"><button type="button" data-d="-0.2">−</button><input type="number" step="0.1" min="0" max="' + dur.toFixed(1) + '" value="' + t.toFixed(1) + '"><button type="button" data-d="0.2">+</button><button type="button" data-here title="Mettre à l\'instant écouté">⏱ ici</button></span>' : '<span class="sy-t">dès le début</span>') + '</div>').join('');
         document.getElementById('sy-subs').innerHTML = S.subs.map((s, k) =>
             '<div class="sy-item sy-sub' + (s.hidden ? ' off' : '') + '" data-sub="' + k + '"><button type="button" class="sy-eye" title="Afficher / cacher cette phrase">' + (s.hidden ? '🙈' : '👁') + '</button>' +
@@ -2650,6 +2677,7 @@ async function openSyncEditor() {
             '<span class="sy-t">de <button type="button" data-f="t" data-d="-0.2">−</button><input type="number" step="0.1" data-f="t" value="' + s.t.toFixed(1) + '"><button type="button" data-f="t" data-d="0.2">+</button><button type="button" data-f="t" data-here>⏱</button>' +
             ' à <button type="button" data-f="end" data-d="-0.2">−</button><input type="number" step="0.1" data-f="end" value="' + s.end.toFixed(1) + '"><button type="button" data-f="end" data-d="0.2">+</button><button type="button" data-f="end" data-here>⏱</button></span>' +
             '<button type="button" class="sy-del" title="Supprimer la phrase">✕</button></div>').join('');
+        const ns = document.getElementById('sy-nsub'); if (ns) ns.textContent = S.subs.length;
     };
     const tidy = () => {               // images dans l'ordre, phrases dans l'ordre, temps dans l'audio
         const S = SY.sync;
@@ -2661,6 +2689,81 @@ async function openSyncEditor() {
     syncRows();
     // aperçu identique à la vidéo
     const cv = document.getElementById('sy-prev'), g = cv.getContext('2d');
+    const setFmt = k => { SY.fmt = k; cv.width = FMT[k][0]; cv.height = FMT[k][1]; m.querySelectorAll('[data-fmt]').forEach(b => b.classList.toggle('on', b.dataset.fmt === k)); };
+    setFmt(SY.fmt);
+    m.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => setFmt(b.dataset.fmt));
+    m.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+        m.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+        const im = document.getElementById('sy-imgs'); if (im) im.classList.toggle('hidden', b.dataset.tab !== 'imgs');
+        document.getElementById('sy-subs-pane').classList.toggle('hidden', b.dataset.tab !== 'subs');
+    });
+    // ── ligne de temps : forme de la voix, blocs d'images, blocs de texte ──
+    const tl = document.getElementById('sy-tl'), tg = tl.getContext('2d');
+    const peaks = (() => { const d = buf.getChannelData(0), n = 2000, step = Math.max(1, Math.floor(d.length / n)), out = new Float32Array(n); for (let i = 0; i < n; i++) { let mx = 0; for (let k = i * step; k < Math.min(d.length, (i + 1) * step); k += 4) { const v = Math.abs(d[k]); if (v > mx) mx = v; } out[i] = mx; } const top = Math.max(...out) || 1; return out.map(v => v / top); })();
+    const view = { a: 0, span: dur };
+    const zoomEl = document.getElementById('sy-zoom');
+    const applyZoom = () => { const z = +zoomEl.value / 100; view.span = Math.max(Math.min(8, dur), dur * Math.pow(1 - z, 2.2)); view.a = Math.max(0, Math.min(dur - view.span, now() - view.span / 3)); };
+    zoomEl.oninput = applyZoom; applyZoom();
+    const ROW = { wave: [0, 46], img: [48, 30], sub: [80, 30] };
+    const X = t => (t - view.a) / view.span * tl.width, T = x => view.a + x / tl.width * view.span;
+    const COLORS = ['#4a6cf7', '#2d8a4e', '#d4a017', '#b44dff', '#e5484d', '#1abc9c'];
+    const drawTL = () => {
+        const W = tl.width = Math.round(tl.clientWidth * devicePixelRatio), H = tl.height = Math.round(112 * devicePixelRatio);
+        tg.setTransform(1, 0, 0, 1, 0, 0); tg.scale(W / tl.clientWidth, H / 112);
+        const w = tl.clientWidth, Xc = t => (t - view.a) / view.span * w, S = SY.sync, t = now();
+        tg.fillStyle = '#12121a'; tg.fillRect(0, 0, w, 112);
+        // onde de la voix
+        tg.fillStyle = 'rgba(255,107,157,0.55)';
+        for (let x = 0; x < w; x++) { const i = Math.floor((view.a + x / w * view.span) / dur * peaks.length); const v = peaks[Math.min(peaks.length - 1, i)] || 0; tg.fillRect(x, 23 - v * 21, 1, Math.max(1, v * 42)); }
+        // graduations
+        tg.fillStyle = 'rgba(255,255,255,0.35)'; tg.font = '10px sans-serif';
+        const stepT = [1, 2, 5, 10, 15, 30, 60].find(x => view.span / x < 14) || 120;
+        for (let s2 = Math.ceil(view.a / stepT) * stepT; s2 < view.a + view.span; s2 += stepT) { const x = Xc(s2); tg.fillRect(x, 44, 1, 4); tg.fillText(fmtSec(s2).replace(/\.\d$/, ''), x + 2, 44); }
+        // images
+        S.scenes.forEach((st, k) => {
+            const en = k < S.scenes.length - 1 ? S.scenes[k + 1] : dur, x1 = Xc(st), x2 = Xc(en);
+            if (x2 < 0 || x1 > w) return;
+            tg.fillStyle = COLORS[k % COLORS.length]; tg.globalAlpha = 0.75; tg.fillRect(x1, 48, Math.max(1, x2 - x1 - 1), 30); tg.globalAlpha = 1;
+            const im = SY.imgs[k]; if (im && x2 - x1 > 34) { try { tg.drawImage(im, x1 + 2, 50, 26, 26); } catch (e) {} }
+            tg.fillStyle = '#fff'; tg.font = 'bold 11px sans-serif'; if (x2 - x1 > 18) tg.fillText(String(k + 1), x1 + (x2 - x1 > 34 ? 32 : 4), 67);
+            if (k) { tg.fillStyle = '#fff'; tg.fillRect(x1 - 1, 48, 3, 30); }
+        });
+        // phrases
+        S.subs.forEach(sb => {
+            const x1 = Xc(sb.t), x2 = Xc(sb.end); if (x2 < 0 || x1 > w) return;
+            tg.fillStyle = sb.hidden ? 'rgba(150,150,150,0.35)' : 'rgba(255,216,77,0.8)'; tg.fillRect(x1, 82, Math.max(2, x2 - x1), 26);
+            tg.fillStyle = '#111'; tg.font = '10px sans-serif';
+            if (x2 - x1 > 24) { tg.save(); tg.beginPath(); tg.rect(x1, 82, x2 - x1, 26); tg.clip(); tg.fillText(sb.text, x1 + 3, 99); tg.restore(); }
+            tg.fillStyle = 'rgba(0,0,0,0.6)'; tg.fillRect(x1, 82, 2, 26); tg.fillRect(x2 - 2, 82, 2, 26);
+        });
+        // tête de lecture
+        const px = Xc(t); tg.fillStyle = '#fff'; tg.fillRect(px - 1, 0, 2, 112);
+    };
+    // glisser les bords : début d'une image, début / fin d'une phrase
+    let drag = null;
+    const hit = (x, y) => {
+        const S = SY.sync, near = t => Math.abs(X(t) * tl.clientWidth / tl.width - x) < 7;
+        if (y >= 48 && y < 80) { for (let k = 1; k < S.scenes.length; k++) if (Math.abs((S.scenes[k] - view.a) / view.span * tl.clientWidth - x) < 7) return { kind: 'img', k }; }
+        if (y >= 80) { for (let k = 0; k < S.subs.length; k++) { const sb = S.subs[k], xs = (sb.t - view.a) / view.span * tl.clientWidth, xe = (sb.end - view.a) / view.span * tl.clientWidth; if (Math.abs(xs - x) < 7) return { kind: 'sub', k, f: 't' }; if (Math.abs(xe - x) < 7) return { kind: 'sub', k, f: 'end' }; } }
+        return null;
+    };
+    const pos = e => { const r = tl.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: view.a + (e.clientX - r.left) / r.width * view.span }; };
+    tl.onpointermove = e => { const p2 = pos(e); if (drag) { const S = SY.sync, v = Math.max(0, Math.min(dur, p2.t)); if (drag.kind === 'img') S.scenes[drag.k] = v; else S.subs[drag.k][drag.f] = v; return; } tl.style.cursor = hit(p2.x, p2.y) ? 'ew-resize' : 'pointer'; };
+    tl.onpointerdown = e => { const p2 = pos(e); drag = hit(p2.x, p2.y); if (drag) { tl.setPointerCapture(e.pointerId); return; } a.currentTime = Math.max(0, Math.min(dur, p2.t)); };
+    tl.onpointerup = () => { if (drag) { drag = null; tidy(); syncRows(); } };
+    tl.onwheel = e => { e.preventDefault(); if (e.ctrlKey) { zoomEl.value = Math.max(0, Math.min(100, +zoomEl.value - Math.sign(e.deltaY) * 6)); applyZoom(); } else view.a = Math.max(0, Math.min(dur - view.span, view.a + Math.sign(e.deltaY || e.deltaX) * view.span * 0.15)); };
+    // raccourcis clavier
+    SY.keys = e => {
+        if (m.classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
+        const k = e.key.toLowerCase();
+        if (k === ' ') { e.preventDefault(); playBtn.click(); }
+        else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); a.currentTime = Math.max(0, Math.min(dur, now() + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 5 : 1))); }
+        else if (k === 'i' && tapImgBtn()) tapImgBtn().click();
+        else if (k === 'p') document.getElementById('sy-tap-sub').click();
+        else if (k === 'h') document.getElementById('sy-tap-hide').click();
+    };
+    const tapImgBtn = () => document.getElementById('sy-tap-img');
+    document.addEventListener('keydown', SY.keys);
     const draw = () => {
         const t = now(), S = SY.sync;
         const k = SY.n > 1 ? syncSceneAt(S.scenes, t) : 0;
@@ -2670,6 +2773,8 @@ async function openSyncEditor() {
         drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14 });
         document.getElementById('sy-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur);
         const sk = document.getElementById('sy-seek'); if (document.activeElement !== sk) sk.value = t;
+        if (!drag && !a.paused && (t > view.a + view.span * 0.85 || t < view.a)) view.a = Math.max(0, Math.min(dur - view.span, t - view.span * 0.2));
+        drawTL();
         m.querySelectorAll('[data-img]').forEach(el => el.classList.toggle('now', +el.dataset.img === k));
         m.querySelectorAll('[data-sub]').forEach(el => { const s = S.subs[+el.dataset.sub]; el.classList.toggle('now', !!s && t >= s.t && t < s.end); });
         SY.raf = requestAnimationFrame(draw);
@@ -2743,7 +2848,7 @@ async function openSyncEditor() {
         tidy(); syncRows();
     });
     m.querySelector('.sy-lists').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const row = e.target.closest('[data-sub]'); if (row) SY.sync.subs[+row.dataset.sub].text = e.target.value; } });
-    const close = () => { cancelAnimationFrame(SY.raf); a.pause(); m.classList.add('hidden'); m.innerHTML = ''; };
+    const close = () => { cancelAnimationFrame(SY.raf); a.pause(); document.removeEventListener('keydown', SY.keys); m.classList.add('hidden'); m.innerHTML = ''; };
     m.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
     document.getElementById('sy-auto').onclick = async () => {
         if (!confirm('Revenir au calage automatique (vos réglages seront perdus) ?')) return;

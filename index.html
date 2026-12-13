@@ -492,6 +492,12 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .kt-card { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.5rem; border-radius: 10px; border: 2px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.76rem; cursor: pointer; text-align: left; }
     .kt-card span { font-size: 1.1rem; } .kt-card.on { border-color: var(--c1); box-shadow: 0 0 0 2px rgba(var(--c1-rgb),0.3); font-weight: 700; }
     #kt-demo { width: 100%; height: auto; border-radius: 10px; display: block; background: #6ec6ff; }
+    /* 📑 fiche de réalisation */
+    .mk-box { margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.8rem; text-align: left; max-height: 40vh; overflow-y: auto; }
+    .mk-box summary { cursor: pointer; font-weight: 700; }
+    .mk-steps { margin: 0.5rem 0 0.4rem 1.2rem; display: grid; gap: 0.25rem; color: var(--ink-dim); } .mk-steps b { color: var(--ink); }
+    .mk-strip { display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 0.2rem; }
+    .mk-strip figure { flex: none; margin: 0; width: 74px; text-align: center; font-size: 0.66rem; color: var(--ink-dim); } .mk-strip img { width: 74px; height: 74px; object-fit: cover; border-radius: 6px; display: block; }
     /* 🎨 thèmes de couleur */
     .th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.45rem; margin: 0.3rem 0 0.6rem; }
     .th-card { border: 2px solid var(--border); border-radius: 10px; padding: 0.35rem; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.72rem; cursor: pointer; text-align: center; }
@@ -1377,9 +1383,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.29.0';
+const APP_VERSION = '3.30.0';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.30.0', 'Fiche de réalisation : à la fin de chaque vidéo, un PDF illustré explique comment elle a été faite (étapes, voix, synchro, texte animé, son, montage, calcul, frise des images, scène par scène avec images, textes et descriptions, personnages, crédits) ; résumé « Comment cette vidéo a été réalisée » dans la fenêtre de fin et dans Mes vidéos, bouton 📑 pour retélécharger la fiche, option pour la télécharger automatiquement'],
     ['3.29.0', 'Texte animé pour enfants : gros caractères ronds et gras (police Baloo), 4 styles — 🎈 Ballon gonflé, 🫧 Bulles, 🌈 Arc-en-ciel sautillant, 💥 BD Boum ! — mots qui gonflent au rythme de la voix, étoiles, explosion sur « Crac ! », dans la lecture plein écran, la vidéo MP4 et la synchro ; choix et aperçu dans ⚙️ Paramètres'],
     ['3.28.2', 'Synchro : texte modifiable partout — grande zone de texte pour la phrase choisie (l\'aperçu suit pendant la frappe), touche E ou double-clic sur l\'aperçu pour corriger la phrase affichée, ✏️ Modifier le texte (tout le texte, une ligne par sous-titre, temps gardés ou recalés sur la voix, mise à jour de l\'histoire en option)'],
     ['3.28.1', 'Synchro : lecture en plein écran avec les réglages en cours, sans devoir enregistrer (bouton ⛶ ou touche F, Échap pour quitter, pause, revoir, avancer)'],
@@ -3618,7 +3625,7 @@ function useOwnImage(sceneIndex) {
 // ══════════════════════════════════════════════════════════════════
 // 🎬 OPTIONS PRO DE LA VIDÉO : sous-titres .srt, miniature, voix équilibrée
 // ══════════════════════════════════════════════════════════════════
-const XP_PRO_DEFAULT = { trans: 'cross', subStyle: 'classic', sign: '', endOn: false, endText: 'Fin', srt: true, voiceNorm: true };
+const XP_PRO_DEFAULT = { trans: 'cross', subStyle: 'classic', sign: '', endOn: false, endText: 'Fin', srt: true, voiceNorm: true, pdf: false };
 const xpPro = () => Object.assign({}, XP_PRO_DEFAULT, xpPrefs.pro || {});
 function srtFrom(cues) {
     const f = t => { const ms = Math.max(0, Math.round(t * 1000)); const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(ms % 1000).padStart(3, '0'); };
@@ -4304,6 +4311,8 @@ async function xpRun(o) {
             } catch (e) { logConsole('Son de la vidéo gardé ' + (acfg ? 'en Opus' : 'absent') + ' (' + e.message + ')', 'warn'); }
         }
         const secs = (performance.now() - t0) / 1000;
+        let making = null;
+        try { making = xpMakingOf({ o, P, src, imgs, W, H, F, acfg, blob, secs, clips }); } catch (e) { logConsole('Fiche de réalisation incomplète : ' + e.message, 'warn'); }
         const base = src.title.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').slice(0, 60) || 'histoire';
         const name = base + '_' + o.format + '.mp4';
         rec.lastBlob = blob; rec.lastName = name;
@@ -4311,7 +4320,7 @@ async function xpRun(o) {
         logConsole('⚡ Vidéo prête : ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' Mo, ' + fmtTime(P.dur) + ') calculée en ' + fmtTime(secs) + (P.dur / secs >= 1.3 ? ' — ' + (P.dur / secs).toFixed(1) + '× plus vite que la lecture' : ''), 'success');
         ui.close();
         showResultModal({ blob, name, format: F, duration: P.dur, w: W, h: H, title: src.title, thumb, speed: P.dur / secs,
-            srt: P.pro.srt && P.cues && P.cues.length ? srtFrom(P.cues) : '', poster: P.pro.srt ? poster : null });
+            srt: P.pro.srt && P.cues && P.cues.length ? srtFrom(P.cues) : '', poster: P.pro.srt ? poster : null, making, autoPdf: !!P.pro.pdf });
     } catch (e) {
         ui.close();
         if (/Arrêt demandé/.test(e.message)) showToast('Création de la vidéo annulée', 'warn');
@@ -4432,7 +4441,8 @@ function openRecSetup(opts = {}) {
                 '<div class="vw-modal-row xp-checks"><label>Signature <input type="text" id="xp-sign" maxlength="40" placeholder="@MaChaîne" value="' + esc(o.pro.sign) + '"></label>' +
                 '<label><input type="checkbox" id="xp-end"' + (o.pro.endOn ? ' checked' : '') + '> Carte de fin</label><input type="text" id="xp-endtxt" maxlength="60" value="' + esc(o.pro.endText) + '"></div>' +
                 '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-norm"' + (o.pro.voiceNorm ? ' checked' : '') + '> 🔊 Voix équilibrée</label>' +
-                '<label><input type="checkbox" id="xp-srt"' + (o.pro.srt ? ' checked' : '') + '> 📄 Sous-titres .srt + 🖼 miniature</label></div></details>' : '') +
+                '<label><input type="checkbox" id="xp-srt"' + (o.pro.srt ? ' checked' : '') + '> 📄 Sous-titres .srt + 🖼 miniature</label>' +
+                '<label><input type="checkbox" id="xp-pdf"' + (o.pro.pdf ? ' checked' : '') + '> 📑 Fiche de réalisation PDF téléchargée avec la vidéo</label></div></details>' : '') +
             notes.map(n => '<div class="vw-modal-note">' + n + '</div>').join('') +
             '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-act="cancel">Annuler</button><button type="button" class="vw-play" data-act="go">🎬 Créer la vidéo</button></div></div>';
         m.classList.remove('hidden');
@@ -4453,7 +4463,7 @@ function openRecSetup(opts = {}) {
             pd.ontoggle = () => { xpPrefs.proOpen = pd.open; saveXpPrefs(); };
             const bind = (id, k, prop) => { const el = m.querySelector(id); el.onchange = el.oninput = () => { o.pro[k] = prop === 'checked' ? el.checked : el.value; }; };
             bind('#xp-trans', 'trans'); m.querySelector('#xp-subst').onchange = e => setKT({ style: e.target.value }); bind('#xp-sign', 'sign'); bind('#xp-end', 'endOn', 'checked');
-            bind('#xp-endtxt', 'endText'); bind('#xp-norm', 'voiceNorm', 'checked'); bind('#xp-srt', 'srt', 'checked');
+            bind('#xp-endtxt', 'endText'); bind('#xp-norm', 'voiceNorm', 'checked'); bind('#xp-srt', 'srt', 'checked'); bind('#xp-pdf', 'pdf', 'checked');
         }
         m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
         const xs = m.querySelector('#xp-sync'); if (xs) xs.onclick = () => { m.classList.add('hidden'); openSyncEditor(); };
@@ -6702,6 +6712,148 @@ const dbPutVideo = v => dbOp('readwrite', st => st.put(v), 'videos');
 const dbAllVideos = () => dbOp('readonly', st => st.getAll(), 'videos');
 const dbDelVideo = id => dbOp('readwrite', st => st.delete(id), 'videos');
 
+// ══════════════════════════════════════════════════════════════════
+// 📄 FICHE DE RÉALISATION : comment la vidéo a été faite (gardée avec la vidéo, exportée en PDF)
+// ══════════════════════════════════════════════════════════════════
+const selText = id => { const el = document.getElementById(id); return el && el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text.replace(/^[^\p{L}\p{N}]+/u, '').trim() : ''; };
+function mkThumb(pic, w, q) {
+    try {
+        const sw = pic.naturalWidth || pic.videoWidth || pic.width, sh = pic.naturalHeight || pic.videoHeight || pic.height;
+        if (!sw || !sh) return '';
+        const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * sh / sw);
+        c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', q || 0.72);
+    } catch (e) { return ''; }
+}
+function xpMakingOf(x) {
+    const { o, P, src, imgs, W, H, F, acfg, blob, secs, clips } = x;
+    const scenes = P.scenes.filter(S => !S.end);
+    const kt = ktPrefs(), ktName = (KT_STYLES.find(s => s[0] === kt.style) || [, , kt.style])[2];
+    const voiceLabel = ((xpVoiceChoices(true).find(c => c[0] === o.voice) || [, o.voice])[1] || '').replace(/^[^\p{L}\p{N}]+/u, '');
+    const cues = P.cues || [];
+    const words = (cues.length ? cues.map(c => c.text) : scenes.map(S => narrationOf(S.sc))).join(' ').split(/\s+/).filter(Boolean).length;
+    const story = src.kind === 'story' && state.scenario;
+    const fixed = story ? state.images.filter(im => im.prev || (state.scenario.scenes[im.sceneIndex] || {}).fix).length : 0;
+    const usedClips = clips.filter(Boolean).length;
+    const sy = storyRec.sync, locks = sy && sy.subs ? sy.subs.filter(s => s.lock).length : 0;
+    const music = o.music ? (o.musicStyle === 'mymusic' ? 'Ma musique : ' + (myMusic.name || 'fichier importé') : (document.querySelector('#vw-music-style option[value="' + o.musicStyle + '"]') || {}).textContent || o.musicStyle) : '';
+    const trans = { cross: 'fondu enchaîné', fade: 'fondu au noir', slide: 'glissement', zoom: 'zoom', cut: 'coupe nette' }[P.pro.trans] || P.pro.trans;
+    const steps = [];
+    if (story) steps.push(['Histoire', document.getElementById('keep-text').checked ? 'Votre texte, gardé tel quel, découpé en ' + state.scenario.scenes.length + ' scènes.' : 'Écrite à partir de votre idée par ' + (selText('text-engine') || 'l\'IA') + ', en ' + state.scenario.scenes.length + ' scènes.']);
+    else steps.push(['Point de départ', _photo ? 'Votre photo' + (storyRec.blob ? ' et votre audio.' : '.') : 'Votre audio, sur une image de titre.']);
+    if (story) steps.push(['Illustrations', imgs.length + ' image(s) créées par ' + (selText('image-engine') || 'l\'IA') + ', style « ' + (selText('style-select') || '—') + ' »' +
+        (document.getElementById('opt-outfits').checked ? ', tenues adaptées à chaque scène' : '') + (document.getElementById('opt-sameface').checked ? ', même visage partout' : '') +
+        (fixed ? '. ' + fixed + ' image(s) corrigée(s) à la main.' : '.')]);
+    if (usedClips) steps.push(['Animation', usedClips + ' clip(s) animé(s) par ' + (selText('video-engine') || 'l\'IA') + '.']);
+    steps.push(['Voix', o.voice === 'none' ? 'Sans voix : texte à l\'écran.' : voiceLabel + (o.voice === 'mine' && storyRec.buffer ? ' (' + fmtTime(storyRec.buffer.duration) + ').' : '.')]);
+    if (o.voice === 'mine') steps.push(['Synchronisation', sy ? 'Réglée à la main : ' + (sy.subs || []).length + ' sous-titres' + (locks ? ', dont ' + locks + ' calés précisément' : '') + (sy.n > 1 ? ', moments d\'apparition des ' + sy.n + ' images.' : '.') : 'Automatique : le texte est calé sur les pauses de la voix.']);
+    steps.push(['Texte animé', ktName + (KT_KIDS.includes(kt.style) ? ' (taille ' + Math.round((kt.size || 1) * 100) + ' %' + (kt.spark ? ', étoiles' : '') + ')' : '') + ' — ' + (cues.length || scenes.length) + ' ' + (cues.length ? 'sous-titres' : 'textes de scène') + ', ' + words + ' mots.']);
+    steps.push(['Son', (music ? 'Musique : ' + music : 'Sans musique') + (o.sfx ? ', bruitages' : '') + (P.pro.voiceNorm ? ', voix équilibrée' : '') + '.']);
+    steps.push(['Montage', 'Transitions : ' + trans + (P.pro.endOn ? ', carte de fin « ' + (P.pro.endText || 'Fin') + ' »' : '') + (P.pro.sign ? ', signature « ' + P.pro.sign + ' »' : '') + '.']);
+    steps.push(['Calcul', 'Vidéo ' + W + '×' + H + ', ' + XP_FPS + ' images/s, H.264' + (acfg && acfg.mux === 'aac' ? ' + son AAC' : ' + son') + ', calculée en ' + fmtTime(secs) + ' sur cet appareil' + (P.dur / secs >= 1.3 ? ' (' + (P.dur / secs).toFixed(1).replace('.', ',') + '× plus vite que la lecture)' : '') + '.']);
+    const scList = scenes.map((S, k) => {
+        const t1 = S.t1 != null ? S.t1 : (scenes[k + 1] ? scenes[k + 1].t0 : P.dur);
+        const said = cues.length ? cues.filter(c => c.t < t1 - 0.05 && c.end > S.t0 + 0.05).map(c => c.text).join(' ') :
+            [narrationOf(S.sc)].concat(dialoguesOf(S.sc || {}).map(d => d.character + ' : ' + d.text)).filter(Boolean).join('\n');
+        return { n: k + 1, t0: S.t0, t1, text: said, prompt: (S.sc && S.sc.image_prompt) || '', clip: S.clip != null, thumb: imgs[S.img] ? mkThumb(imgs[S.img], 260, 0.7) : '' };
+    });
+    // plusieurs plans sur la même image (photo) : une seule ligne par image
+    const merged = [];
+    scList.forEach(s => { const last = merged[merged.length - 1]; if (src.samePic && last) { last.t1 = s.t1; if (s.text) last.text = (last.text + ' ' + s.text).trim(); } else merged.push(s); });
+    const chars = story ? (state.scenario.characters || []).map(c => ({ name: c.name, desc: c.appearance || '' })) : [];
+    return {
+        v: 1, app: 'Dessin Animé Studio ' + APP_VERSION, at: Date.now(), title: src.title, kind: src.kind,
+        format: F.label + ' ' + F.ratio, w: W, h: H, fps: XP_FPS, dur: P.dur, size: blob.size, secs,
+        voice: o.voice === 'none' ? 'Sans voix' : voiceLabel, text: ktName, music: music || 'Aucune', steps, scenes: merged, chars,
+        cover: imgs[scenes[0] ? scenes[0].img : 0] ? mkThumb(imgs[scenes[0] ? scenes[0].img : 0], 720, 0.8) : '',
+        idea: story ? (document.getElementById('idea-input').value || '').trim().slice(0, 1200) : ''
+    };
+}
+
+// ── PDF (jsPDF, police standard : accents français gardés, symboles spéciaux remplacés) ──
+const pdfTxt = s => String(s || '').replace(/[’‘]/g, '\'').replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[—–]/g, '-').replace(/œ/g, 'oe').replace(/Œ/g, 'OE')
+    .replace(/[  ]/g, ' ').replace(/[^\x20-\x7E -ÿ\n]/gu, '').replace(/ {2,}/g, ' ').trim();
+async function makingPdf(mk, fileBase) {
+    if (!window.jspdf) { showToast('Module PDF non chargé (connexion ?)', 'error', 4000); return null; }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    const PW = 210, PH = 297, M = 16, CW = PW - 2 * M;
+    const PINK = [255, 95, 162], BLUE = [58, 160, 255], INK = [30, 30, 45], DIM = [110, 110, 130];
+    let y = M, page = 1;
+    const foot = () => { pdf.setFontSize(8); pdf.setTextColor(...DIM); pdf.text(pdfTxt(mk.app + ' · fiche de réalisation · ' + mk.title), M, PH - 8); pdf.text(String(page), PW - M, PH - 8, { align: 'right' }); };
+    const need = h => { if (y + h > PH - 16) { foot(); pdf.addPage(); page++; y = M; } };
+    const h2 = t => { need(16); pdf.setFillColor(...PINK); pdf.roundedRect(M, y, 3, 8, 1, 1, 'F'); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(14); pdf.setTextColor(...INK); pdf.text(pdfTxt(t), M + 6, y + 6.2); y += 13; };
+    const para = (t, size, color, indent) => { pdf.setFont('helvetica', 'normal'); pdf.setFontSize(size || 10); pdf.setTextColor(...(color || INK)); const lines = pdf.splitTextToSize(pdfTxt(t), CW - (indent || 0)); lines.forEach(l => { need(5); pdf.text(l, M + (indent || 0), y + 4); y += (size || 10) * 0.45; }); y += 1.5; };
+    const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    const imgSize = (d, maxW, maxH) => { try { const p = pdf.getImageProperties(d), r = Math.min(maxW / p.width, maxH / p.height); return [p.width * r, p.height * r]; } catch (e) { return [maxW, maxH]; } };
+    // ── page 1 : couverture ──
+    pdf.setFillColor(255, 240, 247); pdf.rect(0, 0, PW, 60, 'F');
+    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10); pdf.setTextColor(...PINK); pdf.text('FICHE DE RÉALISATION', M, 20);
+    pdf.setFontSize(24); pdf.setTextColor(...INK);
+    const tl = pdf.splitTextToSize(pdfTxt(mk.title || 'Mon histoire'), CW); pdf.text(tl.slice(0, 2), M, 31);
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(...DIM);
+    pdf.text(pdfTxt('Vidéo créée le ' + new Date(mk.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + new Date(mk.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + ' avec ' + mk.app), M, 31 + tl.slice(0, 2).length * 9 + 2);
+    y = 68;
+    if (mk.cover) { const [w, h] = imgSize(mk.cover, 80, 80); pdf.addImage(mk.cover, 'JPEG', M, y, w, h); }
+    const facts = [['Format', mk.format + ' · ' + mk.w + '×' + mk.h], ['Durée', fmtT(mk.dur)], ['Poids', (mk.size / 1048576).toFixed(1).replace('.', ',') + ' Mo'], ['Voix', mk.voice], ['Texte animé', mk.text], ['Musique', mk.music], ['Images', String(mk.scenes.length)], ['Calcul', fmtT(mk.secs)]];
+    let fy = y + 2; const fx0 = M + 88;
+    facts.forEach(([k, v]) => { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(...DIM); pdf.text(pdfTxt(k.toUpperCase()), fx0, fy + 3); pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10.5); pdf.setTextColor(...INK); const l = pdf.splitTextToSize(pdfTxt(v), PW - M - fx0); pdf.text(l.slice(0, 2), fx0, fy + 8); fy += 6 + l.slice(0, 2).length * 4.6; });
+    y = Math.max(y + 84, fy + 4);
+    // frise : une couleur par image, proportionnelle au temps
+    h2('Déroulé de la vidéo');
+    need(20);
+    const cols = [[255, 95, 162], [255, 176, 32], [54, 199, 108], [58, 160, 255], [166, 107, 255], [255, 122, 61], [25, 195, 195]];
+    mk.scenes.forEach((s, k) => { const x = M + CW * s.t0 / mk.dur, w = Math.max(0.8, CW * (s.t1 - s.t0) / mk.dur - 0.6); pdf.setFillColor(...cols[k % cols.length]); pdf.roundedRect(x, y, w, 8, 1.2, 1.2, 'F'); if (w > 7) { pdf.setFont('helvetica', 'bold'); pdf.setFontSize(8); pdf.setTextColor(255, 255, 255); pdf.text(String(s.n), x + w / 2, y + 5.4, { align: 'center' }); } });
+    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8); pdf.setTextColor(...DIM); pdf.text('0:00', M, y + 13); pdf.text(fmtT(mk.dur), PW - M, y + 13, { align: 'right' });
+    y += 19;
+    // ── comment elle a été faite ──
+    h2('Comment la vidéo a été réalisée');
+    mk.steps.forEach(([t, d], k) => {
+        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
+        const lines = pdf.splitTextToSize(pdfTxt(d), CW - 46);
+        need(lines.length * 4.6 + 6);
+        pdf.setFillColor(...(k % 2 ? BLUE : PINK)); pdf.circle(M + 4, y + 3.2, 3.6, 'F');
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(255, 255, 255); pdf.text(String(k + 1), M + 4, y + 4.5, { align: 'center' });
+        pdf.setFontSize(10.5); pdf.setTextColor(...INK); pdf.text(pdfTxt(t), M + 11, y + 4.5);
+        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(60, 60, 75); pdf.text(lines, M + 46, y + 4.5);
+        y += Math.max(8, lines.length * 4.6 + 3.5);
+    });
+    if (mk.idea) { y += 2; h2('L\'idée de départ'); para(mk.idea, 10, [60, 60, 75]); }
+    if (mk.chars && mk.chars.length) { h2('Personnages'); mk.chars.forEach(c => para(c.name + (c.desc ? ' — ' + c.desc : ''), 10, [60, 60, 75])); }
+    // ── scène par scène ──
+    h2('Scène par scène');
+    for (const s of mk.scenes) {
+        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
+        const tl2 = pdf.splitTextToSize(pdfTxt(s.text || '(sans texte)'), CW - 67);
+        pdf.setFontSize(7.5); const pl = s.prompt ? pdf.splitTextToSize(pdfTxt('Description de l\'image : ' + s.prompt), CW - 67).slice(0, 5) : [];
+        const [iw, ih] = s.thumb ? imgSize(s.thumb, 56, 42) : [0, 0];
+        const bh = Math.max(ih, 10 + tl2.length * 4.5 + pl.length * 3.4) + 6;
+        need(bh);
+        pdf.setDrawColor(225, 225, 235); pdf.setFillColor(250, 250, 253); pdf.roundedRect(M, y, CW, bh - 2, 2.5, 2.5, 'FD');
+        if (s.thumb) pdf.addImage(s.thumb, 'JPEG', M + 2.5, y + 2.5, iw, ih);
+        const tx = M + 62;
+        pdf.setFont('helvetica', 'bold'); pdf.setFontSize(10.5); pdf.setTextColor(...PINK); pdf.text('Image ' + s.n, tx, y + 7);
+        pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(...DIM); pdf.text(fmtT(s.t0) + ' -> ' + fmtT(s.t1) + (s.clip ? ' · clip animé' : ''), tx + 22, y + 7);
+        pdf.setFontSize(10); pdf.setTextColor(...INK); pdf.text(tl2, tx, y + 12.5);
+        if (pl.length) { pdf.setFontSize(7.5); pdf.setTextColor(...DIM); pdf.text(pl, tx, y + 13.5 + tl2.length * 4.5); }
+        y += bh;
+    }
+    // ── crédits ──
+    h2('Crédits et outils');
+    para('Réalisé avec ' + mk.app + ' (application web, calcul fait sur cet appareil).', 9.5, [60, 60, 75]);
+    para('Texte animé : police Baloo 2 (licence libre SIL Open Font License). Vidéo H.264, ' + mk.fps + ' images/s.', 9.5, [60, 60, 75]);
+    foot();
+    const out = pdf.output('blob');
+    if (fileBase) downloadBlob(out, fileBase + '_fiche.pdf');
+    return out;
+}
+// résumé lisible (fenêtre de fin, « Mes vidéos »)
+function makingHtml(mk) {
+    return '<details class="mk-box"><summary>🎬 Comment cette vidéo a été réalisée</summary><ol class="mk-steps">' +
+        mk.steps.map(([t, d]) => '<li><b>' + esc(t) + '</b> ' + esc(d) + '</li>').join('') + '</ol>' +
+        '<div class="mk-strip">' + mk.scenes.map(s => '<figure>' + (s.thumb ? '<img src="' + s.thumb + '" alt="">' : '') + '<figcaption>' + s.n + ' · ' + fmtTime(s.t0) + '</figcaption></figure>').join('') + '</div></details>';
+}
+
 async function saveVideoToLibrary(r, thumb) {
     try {
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -6709,7 +6861,7 @@ async function saveVideoToLibrary(r, thumb) {
             id: 'v' + Date.now().toString(36), projectId: state.projectId || null,
             title: r.title || (state.scenario && state.scenario.title) || 'Mon histoire', name: r.name,
             formatLabel: r.format.label, ratio: r.format.ratio, w: r.w, h: r.h,
-            duration: r.duration, size: r.blob.size, type: r.blob.type, blob: r.blob, thumb: thumb || '', createdAt: Date.now()
+            duration: r.duration, size: r.blob.size, type: r.blob.type, blob: r.blob, thumb: thumb || '', createdAt: Date.now(), making: r.making || null
         };
         await dbPutVideo(v);
         renderVideoLibrary();
@@ -6741,10 +6893,12 @@ async function renderVideoLibrary() {
             '<div class="lib-meta">' + esc(v.formatLabel) + ' · ' + fmtTime(v.duration) + ' · ' + (v.size / 1048576).toFixed(1) + ' Mo · ' +
             new Date(v.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
             '<div class="lib-actions"><button type="button" data-a="play" title="Regarder">▶</button><button type="button" data-a="dl" title="Télécharger">⬇</button>' +
+            (v.making ? '<button type="button" data-a="pdf" title="Fiche de réalisation (PDF)">📑</button>' : '') +
             (navigator.canShare ? '<button type="button" data-a="share" title="Partager">📤</button>' : '') +
             '<button type="button" data-a="del" title="Supprimer">🗑</button></div>';
         row.querySelector('[data-a=play]').onclick = () => playStoredVideo(v);
         row.querySelector('[data-a=dl]').onclick = () => { downloadBlob(v.blob, v.name); showToast('Téléchargement lancé : ' + v.name, 'success', 3000); };
+        const pf = row.querySelector('[data-a=pdf]'); if (pf) pf.onclick = () => makingPdf(v.making, (v.name || 'video').replace(/\.\w+$/, ''));
         const sh = row.querySelector('[data-a=share]');
         if (sh) sh.onclick = async () => {
             const file = new File([v.blob], v.name, { type: v.type });
@@ -6765,8 +6919,11 @@ function playStoredVideo(v) {
     const url = URL.createObjectURL(v.blob);
     m.innerHTML = '<div class="vm-box"><div class="vm-head"><b>' + esc(v.title) + '</b><button type="button" data-x>✕</button></div>' +
         '<video src="' + url + '" controls autoplay playsinline style="aspect-ratio:' + v.w + '/' + v.h + '"></video>' +
-        '<div class="vm-info">' + esc(v.name) + ' · ' + esc(v.formatLabel) + ' ' + v.ratio + ' · ' + v.w + '×' + v.h + '</div></div>';
+        '<div class="vm-info">' + esc(v.name) + ' · ' + esc(v.formatLabel) + ' ' + v.ratio + ' · ' + v.w + '×' + v.h +
+        (v.making ? ' · 🗣 ' + esc(v.making.voice) + ' · 🔤 ' + esc(v.making.text) + ' · 🎵 ' + esc(v.making.music) + ' <button type="button" class="btn-mini" data-pdf>📑 Fiche PDF</button>' : '') + '</div>' +
+        (v.making ? makingHtml(v.making) : '') + '</div>';
     m.classList.remove('hidden');
+    const pdb = m.querySelector('[data-pdf]'); if (pdb) pdb.onclick = () => makingPdf(v.making, (v.name || 'video').replace(/\.\w+$/, ''));
     const close = () => { m.classList.add('hidden'); m.innerHTML = ''; URL.revokeObjectURL(url); };
     m.querySelector('[data-x]').onclick = close;
     m.onclick = e => { if (e.target === m) close(); };
@@ -9034,13 +9191,15 @@ function showResultModal(r) {
             '<button type="button" class="vw-ghost" data-act="close">Fermer</button>' +
             (canShare ? '<button type="button" class="vw-ghost" data-act="share">📤 Partager</button>' : '') +
             '<button type="button" class="vw-play" data-act="dl">⬇ Télécharger ' + (isMp4 ? 'le MP4' : 'la vidéo') + '</button>' +
-        '</div>' + (r.srt || r.poster ? '<div class="vw-modal-actions xp-extra">' + (r.srt ? '<button type="button" class="vw-ghost" data-act="srt">📄 Sous-titres .srt</button>' : '') +
+        '</div>' + (r.making ? makingHtml(r.making) : '') + (r.srt || r.poster || r.making ? '<div class="vw-modal-actions xp-extra">' + (r.making ? '<button type="button" class="vw-ghost" data-act="pdf">📑 Fiche de réalisation (PDF)</button>' : '') + (r.srt ? '<button type="button" class="vw-ghost" data-act="srt">📄 Sous-titres .srt</button>' : '') +
             (r.poster ? '<button type="button" class="vw-ghost" data-act="poster">🖼 Miniature PNG</button>' : '') + '</div>' : '') + '</div>';
     m.classList.remove('hidden');
     m.querySelector('[data-act=close]').onclick = () => { m.classList.add('hidden'); URL.revokeObjectURL(url); };
     m.querySelector('[data-act=dl]').onclick = () => { downloadBlob(r.blob, r.name); showToast('Téléchargement lancé : ' + r.name, 'success', 3500); };
     const sb = m.querySelector('[data-act=srt]'); if (sb) sb.onclick = () => downloadBlob(new Blob([r.srt], { type: 'application/x-subrip' }), r.name.replace(/\.\w+$/, '') + '.srt');
     const pb = m.querySelector('[data-act=poster]'); if (pb) pb.onclick = () => downloadBlob(r.poster, r.name.replace(/\.\w+$/, '') + '_miniature.png');
+    const fb = m.querySelector('[data-act=pdf]'); if (fb) fb.onclick = async () => { fb.disabled = true; try { await makingPdf(r.making, r.name.replace(/\.\w+$/, '')); showToast('Fiche de réalisation téléchargée', 'success'); } finally { fb.disabled = false; } };
+    if (r.making && r.autoPdf) setTimeout(() => makingPdf(r.making, r.name.replace(/\.\w+$/, '')), 900);
     const sh = m.querySelector('[data-act=share]');
     if (sh) sh.onclick = async () => {
         try { await navigator.share({ files: [new File([r.blob], r.name, { type: r.blob.type })], title: r.title || (state.scenario && state.scenario.title) || 'Mon histoire' }); }

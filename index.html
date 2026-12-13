@@ -493,6 +493,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .kt-card span { font-size: 1.1rem; } .kt-card.on { border-color: var(--c1); box-shadow: 0 0 0 2px rgba(var(--c1-rgb),0.3); font-weight: 700; }
     #kt-demo { width: 100%; height: auto; border-radius: 10px; display: block; background: #6ec6ff; }
     /* 📑 fiche de réalisation */
+    .xp-epdf-note { font-size: 0.72rem; color: var(--ink-dim); } .xp-epdf-opts input[type=text] { width: 7.5rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); }
     .mk-box { margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.8rem; text-align: left; max-height: 40vh; overflow-y: auto; }
     .mk-box summary { cursor: pointer; font-weight: 700; }
     .mk-steps { margin: 0.5rem 0 0.4rem 1.2rem; display: grid; gap: 0.25rem; color: var(--ink-dim); } .mk-steps b { color: var(--ink); }
@@ -1383,9 +1384,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.30.0';
+const APP_VERSION = '3.31.0';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.31.0', 'Mon PDF à la fin de la vidéo : importez votre document (comment la vidéo a été réalisée), ses pages s\'affichent à la fin, faciles à lire — texte agrandi remis en gros caractères avec la ligne en cours surlignée et défilement automatique, ou page zoomée qui défile, marges blanches retirées, temps de lecture calculé selon le nombre de mots (lent, normal, rapide), choix des pages, aperçu avant de créer la vidéo, musique qui continue'],
     ['3.30.0', 'Fiche de réalisation : à la fin de chaque vidéo, un PDF illustré explique comment elle a été faite (étapes, voix, synchro, texte animé, son, montage, calcul, frise des images, scène par scène avec images, textes et descriptions, personnages, crédits) ; résumé « Comment cette vidéo a été réalisée » dans la fenêtre de fin et dans Mes vidéos, bouton 📑 pour retélécharger la fiche, option pour la télécharger automatiquement'],
     ['3.29.0', 'Texte animé pour enfants : gros caractères ronds et gras (police Baloo), 4 styles — 🎈 Ballon gonflé, 🫧 Bulles, 🌈 Arc-en-ciel sautillant, 💥 BD Boum ! — mots qui gonflent au rythme de la voix, étoiles, explosion sur « Crac ! », dans la lecture plein écran, la vidéo MP4 et la synchro ; choix et aperçu dans ⚙️ Paramètres'],
     ['3.28.2', 'Synchro : texte modifiable partout — grande zone de texte pour la phrase choisie (l\'aperçu suit pendant la frappe), touche E ou double-clic sur l\'aperçu pour corriger la phrase affichée, ✏️ Modifier le texte (tout le texte, une ligne par sous-titre, temps gardés ou recalés sur la voix, mise à jour de l\'histoire en option)'],
@@ -2563,6 +2565,7 @@ function setupStoryRec() {
     });
     document.getElementById('story-rec-sync').addEventListener('click', openSyncEditor);
     document.getElementById('story-rec-stt').addEventListener('click', transcribeStoryAudio);
+    loadEndPdf();
     loadMyMusic().then(() => { const sel = document.getElementById('vw-music-style'); if (myMusic.blob && sel && !sel.querySelector('option[value=mymusic]')) sel.insertAdjacentHTML('beforeend', '<option value="mymusic">🎵 Ma musique</option>'); });
     document.getElementById('story-rec-video').addEventListener('click', () => openRecSetup({ voice: 'mine', source: state.images.length ? 'story' : 'photo' }));
     setupPhoto();
@@ -3474,6 +3477,292 @@ async function transcribeStoryAudio() {
     finally { btn.disabled = false; btn.textContent = '📝 Transcrire l\'audio (1min.ai)'; renderStoryRec(); }
 }
 
+// ══════════════════════════════════════════════════════════════════
+// 📑 MON PDF À LA FIN DE LA VIDÉO : vos pages, affichées pour être lues facilement
+// ══════════════════════════════════════════════════════════════════
+const EPDF_ID = '__pdf_fin__', EPDF_KEY = 'da_endpdf';
+const endPdf = { blob: null, name: '', pages: null, loading: null };
+function epdfPrefs() { let o = {}; try { o = JSON.parse(localStorage.getItem(EPDF_KEY) || '{}'); } catch (e) {} return Object.assign({ on: true, speed: 'normal', view: 'auto', pages: '', trim: true, guide: true }, o); }
+function setEpdfPrefs(p) { try { localStorage.setItem(EPDF_KEY, JSON.stringify(Object.assign(epdfPrefs(), p))); } catch (e) {} }
+async function loadEndPdf() { try { const r = await dbGetRec(EPDF_ID); if (r && r.blob) { endPdf.blob = r.blob; endPdf.name = r.name || 'document.pdf'; endPdf.pages = null; } } catch (e) {} }
+let _pdfjs = null;
+function loadPdfJs() {
+    if (_pdfjs) return _pdfjs;
+    _pdfjs = new Promise((res, rej) => {
+        if (window.pdfjsLib) return res(window.pdfjsLib);
+        const s = document.createElement('script'); s.src = 'vendor/pdfjs/pdf.min.js';
+        s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js'; res(window.pdfjsLib); };
+        s.onerror = () => { _pdfjs = null; rej(new Error('lecteur PDF non chargé (connexion ?)')); };
+        document.head.appendChild(s);
+    });
+    return _pdfjs;
+}
+function pickEndPdf() {
+    return new Promise(res => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,.pdf';
+        inp.onchange = async () => {
+            const f = inp.files[0]; if (!f) return res(false);
+            endPdf.blob = f; endPdf.name = f.name; endPdf.pages = null;
+            try {
+                await dbPutRec({ id: EPDF_ID, role: 'pdf', name: f.name, blob: f, type: f.type || 'application/pdf', project: 'PDF de fin', createdAt: Date.now() });
+                _recKeys.add(EPDF_ID);
+                await epdfPages();
+                setEpdfPrefs({ on: true, pages: '' });
+                showToast('PDF importé : ' + f.name + ' (' + endPdf.pages.length + ' page' + (endPdf.pages.length > 1 ? 's' : '') + ')', 'success', 4000);
+                res(true);
+            } catch (e) { endPdf.blob = null; endPdf.pages = null; showToast('PDF illisible : ' + e.message, 'error', 5000); res(false); }
+        };
+        inp.click();
+    });
+}
+async function removeEndPdf() {
+    endPdf.blob = null; endPdf.name = ''; endPdf.pages = null;
+    try { await dbOp('readwrite', st => st.delete(EPDF_ID), 'recordings'); } catch (e) {}
+    _recKeys.delete(EPDF_ID);
+}
+// Texte de la page remis en paragraphes (titres repérés à leur taille)
+function epdfBlocks(items) {
+    const its = items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], h: Math.abs(it.transform[3]) || it.height || 10, w: it.width || 0 }));
+    if (!its.length) return [];
+    its.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    its.forEach(it => {
+        const L = lines[lines.length - 1];
+        if (L && Math.abs(L.y - it.y) < Math.max(L.h, it.h) * 0.5) { L.t += (it.x - L.xe > it.h * 0.15 && !/\s$/.test(L.t) ? ' ' : '') + it.s; L.xe = it.x + it.w; L.h = Math.max(L.h, it.h); }
+        else lines.push({ y: it.y, h: it.h, t: it.s, xe: it.x + it.w });
+    });
+    const hs = lines.map(l => l.h).sort((a, b) => a - b), med = hs[Math.floor(hs.length / 2)] || 10;
+    const blocks = []; let prev = null;
+    lines.forEach(l => {
+        const txt = l.t.replace(/\s+/g, ' ').trim(); if (!txt) return;
+        const head = l.h > med * 1.22 && txt.length < 110;
+        const gap = prev ? prev.y - l.y : 0;
+        const B = blocks[blocks.length - 1];
+        const same = B && prev && B.h === head && Math.abs(prev.h - l.h) < med * 0.2 && gap < l.h * 1.75 && !/^([-•–·*]|\d+[.)])\s/.test(txt);
+        if (same) B.text = B.text.replace(/-$/, '') + (/-$/.test(B.text) ? '' : ' ') + txt;
+        else blocks.push({ h: head, text: txt });
+        prev = l;
+    });
+    return blocks;
+}
+// Marges blanches retirées : le texte prend toute la place à l'écran
+function epdfTrim(c) {
+    const g = c.getContext('2d'), W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data;
+    const ink = (x, y) => { const i = (y * W + x) * 4; return d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235; };
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (ink(x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return c;
+    const pad = Math.round(Math.min(W, H) * 0.035);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W, x1 + pad); y1 = Math.min(H, y1 + pad);
+    if ((x1 - x0) * (y1 - y0) > W * H * 0.94) return c;
+    const o = document.createElement('canvas'); o.width = x1 - x0; o.height = y1 - y0;
+    o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    return o;
+}
+// Pages rendues en haute définition + nombre de mots (pour le temps de lecture)
+async function epdfPages() {
+    if (endPdf.pages) return endPdf.pages;
+    if (!endPdf.blob) return [];
+    if (endPdf.loading) return endPdf.loading;
+    endPdf.loading = (async () => {
+        const lib = await loadPdfJs();
+        const doc = await lib.getDocument({ data: new Uint8Array(await endPdf.blob.arrayBuffer()) }).promise;
+        const out = [];
+        for (let k = 1; k <= Math.min(doc.numPages, 30); k++) {
+            const page = await doc.getPage(k);
+            const v1 = page.getViewport({ scale: 1 }), scale = 1600 / Math.max(v1.width, v1.height) * (v1.width < v1.height ? 1.15 : 1);
+            const vp = page.getViewport({ scale });
+            const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+            await page.render({ canvasContext: g, viewport: vp }).promise;
+            let words = 0, blocks = [];
+            try { const tc = await page.getTextContent(); words = tc.items.map(it => it.str).join(' ').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length; blocks = epdfBlocks(tc.items); } catch (e) {}
+            out.push({ n: k, full: c, trimmed: null, words, blocks });
+            page.cleanup();
+        }
+        doc.destroy();
+        endPdf.pages = out;
+        return out;
+    })();
+    try { return await endPdf.loading; } finally { endPdf.loading = null; }
+}
+function epdfSelected(pages, spec) {
+    spec = String(spec || '').trim();
+    if (!spec) return pages;
+    const keep = new Set();
+    spec.split(/[,;\s]+/).forEach(p => { const m = p.match(/^(\d+)(?:-(\d+))?$/); if (m) for (let k = +m[1]; k <= +(m[2] || m[1]); k++) keep.add(k); });
+    const r = pages.filter(p => keep.has(p.n));
+    return r.length ? r : pages;
+}
+// temps de lecture : selon le nombre de mots de la page
+function epdfDur(pg, speed) {
+    const wps = { lent: 1.9, normal: 2.6, rapide: 3.6 }[speed] || 2.6;
+    if (!pg.words) return { lent: 9, normal: 7, rapide: 5 }[speed] || 7;
+    return Math.max(5, Math.min(150, 2.5 + pg.words / wps));
+}
+async function epdfPlan(P) {
+    const pr = epdfPrefs();
+    if (!pr.on || !endPdf.blob) return 0;
+    const all = await epdfPages(), pages = epdfSelected(all, pr.pages);
+    const last = P.scenes[P.scenes.length - 1];
+    let t = P.dur + 0.2;
+    pages.forEach((pg, k) => {
+        if (pr.trim && !pg.trimmed) pg.trimmed = epdfTrim(pg.full);
+        const d = epdfDur(pg, pr.speed);
+        P.scenes.push({ pdf: { pg, k, n: pages.length, img: pr.trim ? pg.trimmed : pg.full, view: pr.view, guide: pr.guide, name: endPdf.name },
+            img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0: t, t1: t + d, segs: [{ t, phase: 'idle', text: '', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
+        t += d;
+    });
+    P.musicEnd = Math.max(P.musicEnd || 0, t - 0.8);
+    P.dur = t + 0.5;
+    P.pdfInfo = { name: endPdf.name, pages: pages.length, dur: t - P.scenes.find(s => s.pdf).t0, speed: pr.speed };
+    return pages.length;
+}
+// Une page à l'écran : papier blanc, grande lecture, défilement doux, guide de lecture
+function drawPdfFrame(g, W, H, S, t) {
+    const D = S.pdf, img = D.img, lt = t - S.t0, dur = S.t1 - S.t0, u = Math.min(W, H) / 1080;
+    const asText = D.pg.blocks && D.pg.blocks.length && D.pg.words >= 12 && (D.view === 'text' || (D.view === 'auto' && H >= W * 0.95));
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1b1530'); bg.addColorStop(1, '#0b0b12');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // en-tête
+    const head = Math.round(78 * u);
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = '700 ' + Math.round(30 * u) + 'px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const title = D.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+    g.fillText('📑 ' + title, 40 * u, head / 2 + 8 * u, W - 280 * u);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '600 ' + Math.round(26 * u) + 'px sans-serif';
+    g.fillText('Page ' + (D.k + 1) + ' / ' + D.n, W - 40 * u, head / 2 + 8 * u);
+    // zone de la page
+    const ax = 40 * u, ay = head + 12 * u, aw = W - 80 * u, ah = H - ay - 70 * u;
+    if (asText) { epdfTextPage(g, D, ax, ay, aw, ah, lt, dur, u); epdfProgress(g, W, H, D, lt, dur, u); return; }
+    const pw = img.width, ph = img.height;
+    const fitPage = Math.min(aw / pw, ah / ph), fitWidth = aw / pw;
+    const scroll = D.view === 'scroll' || (D.view === 'auto' && pw * fitPage < aw * 0.8 && ph * fitWidth > ah * 1.02);
+    const s = scroll ? fitWidth : fitPage;
+    const dw = pw * s, dh = ph * s, over = Math.max(0, dh - ah);
+    // défilement : on lit le haut, la page descend doucement, on finit en bas
+    const p = Math.min(1, Math.max(0, (lt - dur * 0.12) / (dur * 0.76)));
+    const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const offY = over * ease;
+    const px = ax + (aw - dw) / 2, py = ay + (over ? 0 : (ah - dh) / 2);
+    // entrée / sortie en fondu
+    const a = Math.min(1, lt / 0.45, (dur - lt) / 0.35);
+    g.save(); g.globalAlpha = Math.max(0, a);
+    const lift = (1 - Math.min(1, lt / 0.45)) * 30 * u;
+    g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 30 * u; g.shadowOffsetY = 10 * u;
+    g.fillStyle = '#fff'; roundRect(g, px, py + lift, dw, Math.min(dh, ah), 14 * u); g.fill();
+    g.shadowColor = 'transparent';
+    g.save(); roundRect(g, px, py + lift, dw, Math.min(dh, ah), 14 * u); g.clip();
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, offY / s, pw, Math.min(ph, ah / s), px, py + lift, dw, Math.min(dh, ah));
+    // guide de lecture : une bande claire suit la lecture du haut vers le bas
+    if (D.guide) {
+        const vis = Math.min(dh, ah), band = Math.max(60 * u, vis * 0.14);
+        const docPos = Math.min(1, Math.max(0, (lt - 0.6) / (dur - 1.2)));
+        const yDoc = docPos * dh, yScr = py + lift + yDoc - offY - band / 2;
+        g.fillStyle = 'rgba(255, 214, 10, 0.16)'; g.fillRect(px, yScr, dw, band);
+        g.fillStyle = 'rgba(255, 170, 0, 0.55)'; g.fillRect(px, yScr + band - 3 * u, dw, 3 * u);
+    }
+    g.restore();
+    // indicateur de défilement
+    if (over > 0) {
+        const th = Math.min(dh, ah) * ah / dh, ty = py + lift + (Math.min(dh, ah) - th) * (offY / over);
+        g.fillStyle = 'rgba(255,255,255,0.25)'; roundRect(g, px + dw + 8 * u, py + lift, 6 * u, Math.min(dh, ah), 3 * u); g.fill();
+        g.fillStyle = '#ff6b9d'; roundRect(g, px + dw + 8 * u, ty, 6 * u, th, 3 * u); g.fill();
+    }
+    g.restore();
+    epdfProgress(g, W, H, D, lt, dur, u);
+}
+function epdfProgress(g, W, H, D, lt, dur, u) {
+    // progression : points des pages + barre de lecture de la page
+    const by = H - 38 * u;
+    for (let k = 0; k < D.n; k++) { g.fillStyle = k < D.k ? '#ff6b9d' : k === D.k ? '#fff' : 'rgba(255,255,255,0.25)'; g.beginPath(); g.arc(W / 2 + (k - (D.n - 1) / 2) * 26 * u, by - 18 * u, 6 * u, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(60 * u, by, W - 120 * u, 6 * u);
+    g.fillStyle = '#ff6b9d'; g.fillRect(60 * u, by, (W - 120 * u) * Math.min(1, lt / dur), 6 * u);
+}
+// 🔎 Texte agrandi : vos paragraphes en gros caractères, la ligne en cours surlignée, défilement automatique
+function epdfTextPage(g, D, ax, ay, aw, ah, lt, dur, u) {
+    const pad = 44 * u, fs = Math.round((aw > ah ? 40 : 50) * u), tw = aw - pad * 2;
+    const key = Math.round(tw) + '|' + fs;
+    if (!D.lay || D.lay.key !== key) {          // mise en page mise en cache
+        const lines = []; let y = 0, chars = 0;
+        D.pg.blocks.forEach((b, bi) => {
+            const f = b.h ? Math.round(fs * 1.3) : fs, font = (b.h ? '800 ' : '500 ') + f + 'px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+            g.font = font;
+            if (bi) y += b.h ? fs * 0.9 : fs * 0.55;
+            let cur = '';
+            const push = () => { lines.push({ t: cur, y, f, font, h: b.h, c0: chars }); chars += cur.length + 1; y += f * 1.42; cur = ''; };
+            b.text.split(' ').forEach(w => { const tst = cur ? cur + ' ' + w : w; if (cur && g.measureText(tst).width > tw) { push(); cur = w; } else cur = tst; });
+            if (cur) push();
+        });
+        D.lay = { key, lines, H: y, chars };
+    }
+    const L = D.lay, viewH = ah - pad * 2;
+    // ligne lue : selon le temps, proportionnel au nombre de lettres
+    const p = Math.min(1, Math.max(0, (lt - 0.8) / Math.max(1, dur - 1.8))) * L.chars;
+    let ci = 0; for (let k = 0; k < L.lines.length; k++) if (L.lines[k].c0 <= p) ci = k;
+    const ln = L.lines[ci], frac = Math.min(1, (p - ln.c0) / Math.max(1, ln.t.length + 1));
+    const focusY = ln.y + ln.f * 1.42 * frac;
+    const off = Math.max(0, Math.min(L.H - viewH, focusY - viewH * 0.35));
+    const a = Math.min(1, lt / 0.45, (dur - lt) / 0.35), lift = (1 - Math.min(1, lt / 0.45)) * 30 * u;
+    g.save(); g.globalAlpha = Math.max(0, a);
+    const cardH = Math.min(ah, L.H + pad * 2), cy = ay + (ah - cardH) / 2 + lift;
+    g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 30 * u; g.shadowOffsetY = 10 * u;
+    g.fillStyle = '#fffdf6'; roundRect(g, ax, cy, aw, cardH, 18 * u); g.fill(); g.shadowColor = 'transparent';
+    g.save(); roundRect(g, ax, cy, aw, cardH, 18 * u); g.clip();
+    const top = cy + pad - (L.H > viewH ? off : 0);
+    g.textBaseline = 'top'; g.textAlign = 'left';
+    L.lines.forEach((l, k) => {
+        const y = top + l.y;
+        if (y + l.f * 1.4 < cy || y > cy + cardH) return;
+        if (k === ci && D.guide) { g.fillStyle = 'rgba(255, 214, 10, 0.32)'; roundRect(g, ax + pad - 14 * u, y - l.f * 0.16, tw + 28 * u, l.f * 1.36, 10 * u); g.fill(); }
+        g.font = l.font;
+        g.fillStyle = l.h ? '#c2185b' : (D.guide && k < ci ? '#8a8a99' : '#1d1e2a');
+        g.fillText(l.t, ax + pad, y);
+    });
+    // fondu en haut et en bas quand le texte défile
+    if (L.H > viewH) {
+        const f1 = g.createLinearGradient(0, cy, 0, cy + pad); f1.addColorStop(0, '#fffdf6'); f1.addColorStop(1, 'rgba(255,253,246,0)'); g.fillStyle = f1; g.fillRect(ax, cy, aw, pad);
+        const f2 = g.createLinearGradient(0, cy + cardH - pad, 0, cy + cardH); f2.addColorStop(0, 'rgba(255,253,246,0)'); f2.addColorStop(1, '#fffdf6'); g.fillStyle = f2; g.fillRect(ax, cy + cardH - pad, aw, pad);
+    }
+    g.restore(); g.restore();
+}
+// Aperçu en temps réel (avant de créer la vidéo)
+async function epdfPreview(fmtKey) {
+    if (!endPdf.blob) { showToast('Importez d\'abord votre PDF', 'warn'); return; }
+    const F = VIDEO_FORMATS[fmtKey] || VIDEO_FORMATS.tiktok;
+    let m = document.getElementById('epdf-prev');
+    if (!m) { m = document.createElement('div'); m.id = 'epdf-prev'; m.className = 'video-modal'; m.style.zIndex = 4200; document.body.appendChild(m); }
+    m.innerHTML = '<div class="vm-box"><div class="vm-head"><b>👁 Aperçu de la fin : ' + esc(endPdf.name) + '</b><button type="button" data-x>✕</button></div>' +
+        '<canvas id="epdf-cv" style="max-width:100%;max-height:70vh;border-radius:10px;align-self:center"></canvas>' +
+        '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-p="prev">⏮ Page précédente</button><button type="button" class="vw-play" data-p="play">⏸ Pause</button><button type="button" class="vw-ghost" data-p="next">Page suivante ⏭</button></div><div class="vm-info" id="epdf-info">Chargement…</div></div>';
+    m.classList.remove('hidden');
+    const P = { scenes: [{ t0: 0, t1: 0, img: 0, i: 0 }], dur: 0, musicEnd: 0 };
+    try { await epdfPlan(Object.assign(P, {})); } catch (e) { m.querySelector('#epdf-info').textContent = 'PDF illisible : ' + e.message; return; }
+    const sc = P.scenes.filter(s => s.pdf);
+    if (!sc.length) { m.querySelector('#epdf-info').textContent = 'Le PDF est désactivé ou vide.'; return; }
+    const cv = m.querySelector('#epdf-cv'), W = Math.round(F.w / 2), H = Math.round(F.h / 2); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), end = sc[sc.length - 1].t1;
+    let t = sc[0].t0, playing = true, lastNow = performance.now(), raf = 0;
+    const info = m.querySelector('#epdf-info');
+    const loop = now => {
+        if (playing) t += (now - lastNow) / 1000; lastNow = now;
+        if (t >= end) t = sc[0].t0;
+        const S = sc.find(s => t >= s.t0 && t < s.t1) || sc[0];
+        drawPdfFrame(g, W, H, S, t);
+        info.textContent = 'Page ' + (S.pdf.k + 1) + ' / ' + S.pdf.n + ' · affichée ' + Math.round(S.t1 - S.t0) + ' s · durée totale de la fin : ' + fmtTime(end - sc[0].t0);
+        raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    const close = () => { cancelAnimationFrame(raf); m.classList.add('hidden'); m.innerHTML = ''; };
+    m.querySelector('[data-x]').onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+        const S = sc.find(s => t >= s.t0 && t < s.t1) || sc[0], k = sc.indexOf(S);
+        if (b.dataset.p === 'play') { playing = !playing; b.textContent = playing ? '⏸ Pause' : '▶ Lecture'; }
+        else t = sc[Math.max(0, Math.min(sc.length - 1, k + (b.dataset.p === 'next' ? 1 : -1)))].t0 + 0.01;
+    });
+}
+
 // 🎵 Ma musique : un fichier audio importé sert de musique de fond (boucle, baissée sous les voix)
 const MUSIC_REC_ID = '__ma_musique__';
 const myMusic = { blob: null, buffer: null, name: '' };
@@ -4206,6 +4495,7 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
         }
         const prev = P.scenes[si - 1], prevClip = prev && prev.clip != null ? clips[prev.clip] : null;
         const kb = kbOrigin(S);
+        if (S.pdf) drawPdfFrame(g, W, H, S, t); else
         drawRecFrameAt(g, W, H, t * 1000, Object.assign({
             i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
             fadeIn: !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
@@ -4289,6 +4579,10 @@ async function xpRun(o) {
             const last = P.scenes[P.scenes.length - 1], t0 = P.dur;
             P.scenes.push({ img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0, t1: t0 + 3, segs: [{ t: t0, phase: 'idle', text: o.pro.endText || 'Fin', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
             P.dur = t0 + 3;
+        }
+        if (endPdf.blob && epdfPrefs().on) {           // 📑 votre PDF à la fin
+            ui.step('Pages du PDF…', 0.34);
+            try { await epdfPlan(P); } catch (e) { logConsole('PDF de fin ignoré : ' + e.message, 'warn'); }
         }
         xpCheck();
         ui.step('Mixage du son…', 0.36);
@@ -4433,6 +4727,18 @@ function openRecSetup(opts = {}) {
             '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-music"' + (o.music ? ' checked' : '') + '> 🎵 Musique</label><select id="xp-mstyle">' + styles + '</select>' +
                 '<label><input type="checkbox" id="xp-sfx"' + (o.sfx ? ' checked' : '') + '> 🌬 Bruitages</label>' +
                 (clipN ? '<label><input type="checkbox" id="xp-clips"' + (o.clips ? ' checked' : '') + '> 🎞 Clips animés (' + clipN + ')</label>' : '') + '</div>' +
+            (() => {            // 📑 mon PDF à la fin
+                const ep = epdfPrefs();
+                if (!endPdf.blob) return '<div class="vw-modal-row xp-checks"><button type="button" class="btn-mini" id="xp-epdf-pick">📑 Ajouter mon PDF à la fin de la vidéo</button><small class="xp-epdf-note">vos explications sur la réalisation, affichées page par page</small></div>';
+                const opt = (id, cur, list) => '<select id="' + id + '">' + list.map(([v, l]) => '<option value="' + v + '"' + (cur === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+                return '<div class="vw-modal-row xp-checks xp-epdf"><label><input type="checkbox" id="xp-epdf-on"' + (ep.on ? ' checked' : '') + '> 📑 À la fin : <b>' + esc(endPdf.name) + '</b></label>' +
+                    '<button type="button" class="btn-mini" id="xp-epdf-prev">👁 Aperçu</button><button type="button" class="link-btn" id="xp-epdf-pick">Changer</button><button type="button" class="link-btn" id="xp-epdf-del">Retirer</button><span class="xp-epdf-note" id="xp-epdf-info"></span></div>' +
+                    (ep.on ? '<div class="vw-modal-row xp-checks xp-epdf-opts"><label>Lecture ' + opt('xp-epdf-speed', ep.speed, [['lent', '🐢 Lente'], ['normal', 'Normale'], ['rapide', '🐇 Rapide']]) + '</label>' +
+                        '<label>Affichage ' + opt('xp-epdf-view', ep.view, [['auto', 'Automatique'], ['text', '🔎 Texte agrandi (lecture facile)'], ['scroll', 'Page zoomée qui défile'], ['page', 'Page entière']]) + '</label>' +
+                        '<label>Pages <input type="text" id="xp-epdf-pages" value="' + esc(ep.pages) + '" placeholder="toutes (ex. 1-3)"></label>' +
+                        '<label><input type="checkbox" id="xp-epdf-trim"' + (ep.trim ? ' checked' : '') + '> ✂ Sans marges blanches</label>' +
+                        '<label><input type="checkbox" id="xp-epdf-guide"' + (ep.guide ? ' checked' : '') + '> 🖍 Guide de lecture</label></div>' : '');
+            })() +
             '<div class="vw-modal-row"><label>Qualité <select id="vw-recq"><option value="1"' + (o.q === 1 ? ' selected' : '') + '>Full HD 1080p</option><option value="0.6667"' + (o.q !== 1 ? ' selected' : '') + '>HD 720p (plus léger, plus rapide)</option></select></label>' +
                 (canFast ? '<label class="xp-fast"><input type="checkbox" id="xp-fast"' + (fast ? ' checked' : '') + '> ⚡ Calcul rapide</label>' : '') + '</div>' +
             (fast ? '<details class="xp-pro"' + (xpPrefs.proOpen ? ' open' : '') + '><summary>⚙️ Options pro</summary>' +
@@ -4455,6 +4761,18 @@ function openRecSetup(opts = {}) {
             o.musicStyle = e.target.value;
         };
         m.querySelector('#xp-sfx').onchange = e => { o.sfx = e.target.checked; };
+        // 📑 PDF de fin
+        const epInfo = () => { const el = m.querySelector('#xp-epdf-info'); if (!el || !endPdf.blob) return;
+            epdfPages().then(all => { const pr = epdfPrefs(), sel = epdfSelected(all, pr.pages), d = sel.reduce((a, pg) => a + epdfDur(pg, pr.speed), 0);
+                el.textContent = sel.length + ' page' + (sel.length > 1 ? 's' : '') + (sel.length < all.length ? ' sur ' + all.length : '') + ' · +' + fmtTime(d) + ' à la fin de la vidéo'; }).catch(e => { el.textContent = '⚠️ ' + e.message; }); };
+        const epPick = m.querySelector('#xp-epdf-pick'); if (epPick) epPick.onclick = () => pickEndPdf().then(ok => { if (ok) draw(); });
+        const epDel = m.querySelector('#xp-epdf-del'); if (epDel) epDel.onclick = async () => { if (!confirm('Retirer le PDF « ' + endPdf.name + ' » ?')) return; await removeEndPdf(); draw(); };
+        const epOn = m.querySelector('#xp-epdf-on'); if (epOn) epOn.onchange = () => { setEpdfPrefs({ on: epOn.checked }); draw(); };
+        const epPrev = m.querySelector('#xp-epdf-prev'); if (epPrev) epPrev.onclick = () => { if (!epdfPrefs().on) setEpdfPrefs({ on: true }); epdfPreview(o.format); };
+        [['#xp-epdf-speed', 'speed'], ['#xp-epdf-view', 'view'], ['#xp-epdf-pages', 'pages'], ['#xp-epdf-trim', 'trim', 1], ['#xp-epdf-guide', 'guide', 1]].forEach(([id, k, chk]) => {
+            const el = m.querySelector(id); if (el) el.onchange = () => { setEpdfPrefs({ [k]: chk ? el.checked : el.value }); epInfo(); };
+        });
+        epInfo();
         const cb = m.querySelector('#xp-clips'); if (cb) cb.onchange = e => { o.clips = e.target.checked; };
         m.querySelector('#vw-recq').onchange = e => { o.q = parseFloat(e.target.value); };
         const fb = m.querySelector('#xp-fast'); if (fb) fb.onchange = e => { o.fast = e.target.checked; draw(); };
@@ -6750,6 +7068,7 @@ function xpMakingOf(x) {
     steps.push(['Texte animé', ktName + (KT_KIDS.includes(kt.style) ? ' (taille ' + Math.round((kt.size || 1) * 100) + ' %' + (kt.spark ? ', étoiles' : '') + ')' : '') + ' — ' + (cues.length || scenes.length) + ' ' + (cues.length ? 'sous-titres' : 'textes de scène') + ', ' + words + ' mots.']);
     steps.push(['Son', (music ? 'Musique : ' + music : 'Sans musique') + (o.sfx ? ', bruitages' : '') + (P.pro.voiceNorm ? ', voix équilibrée' : '') + '.']);
     steps.push(['Montage', 'Transitions : ' + trans + (P.pro.endOn ? ', carte de fin « ' + (P.pro.endText || 'Fin') + ' »' : '') + (P.pro.sign ? ', signature « ' + P.pro.sign + ' »' : '') + '.']);
+    if (P.pdfInfo) steps.push(['Document de fin', 'Votre PDF « ' + P.pdfInfo.name + ' » : ' + P.pdfInfo.pages + ' page(s) affichée(s) à la fin, ' + fmtTime(P.pdfInfo.dur) + ' de lecture (vitesse ' + P.pdfInfo.speed + ').']);
     steps.push(['Calcul', 'Vidéo ' + W + '×' + H + ', ' + XP_FPS + ' images/s, H.264' + (acfg && acfg.mux === 'aac' ? ' + son AAC' : ' + son') + ', calculée en ' + fmtTime(secs) + ' sur cet appareil' + (P.dur / secs >= 1.3 ? ' (' + (P.dur / secs).toFixed(1).replace('.', ',') + '× plus vite que la lecture)' : '') + '.']);
     const scList = scenes.map((S, k) => {
         const t1 = S.t1 != null ? S.t1 : (scenes[k + 1] ? scenes[k + 1].t0 : P.dur);

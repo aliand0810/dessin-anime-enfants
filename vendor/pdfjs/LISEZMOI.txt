@@ -1,0 +1,2 @@
+PDF.js 3.11.174 (build legacy) — Mozilla, licence Apache 2.0.
+Sert à afficher les pages de votre PDF à la fin de la vidéo.

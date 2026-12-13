@@ -458,6 +458,40 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .sy-magic { align-self: flex-start; font-weight: 700; }
     .sy-fit { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
     .sy-fit select { width: auto; height: 30px; padding: 0 1.6rem 0 0.5rem; font-size: 0.75rem; }
+    /* 🎈 texte animé pour enfants (lecture plein écran) */
+    @font-face { font-family: 'Baloo2'; src: url(vendor/baloo2/baloo-2-latin-800-normal.woff2) format('woff2'); font-weight: 800; font-display: swap; }
+    html[data-kt] .vw-caption { font-family: Baloo2, 'Arial Rounded MT Bold', sans-serif; font-weight: 800; font-size: clamp(1.7rem, 4.6vw, 3rem); line-height: 1.35; color: rgba(255,255,255,0.72); letter-spacing: 0.01em; }
+    html[data-kt] .vw-caption .w { display: inline-block; position: relative; z-index: 0; }
+    html[data-kt] .vw-caption .w:nth-child(7n+1) { --kc: #ff5fa2; --kd: #8c1d4f; --kl: #ff9cc8; --kr: #ff4d6d; }
+    html[data-kt] .vw-caption .w:nth-child(7n+2) { --kc: #ffb020; --kd: #8a5200; --kl: #ffd27a; --kr: #ff9f1c; }
+    html[data-kt] .vw-caption .w:nth-child(7n+3) { --kc: #36c76c; --kd: #15703a; --kl: #7fe3a4; --kr: #ffd60a; }
+    html[data-kt] .vw-caption .w:nth-child(7n+4) { --kc: #3aa0ff; --kd: #12569a; --kl: #8cc9ff; --kr: #3ddc84; }
+    html[data-kt] .vw-caption .w:nth-child(7n+5) { --kc: #a66bff; --kd: #5a2fa8; --kl: #cfaeff; --kr: #3aa0ff; }
+    html[data-kt] .vw-caption .w:nth-child(7n+6) { --kc: #ff7a3d; --kd: #93370d; --kl: #ffb08a; --kr: #a66bff; }
+    html[data-kt] .vw-caption .w:nth-child(7n+7) { --kc: #19c3c3; --kd: #0b6f6f; --kl: #7fe6e6; --kr: #ff4d6d; }
+    html[data-kt] .vw-caption .w.on { animation: ktPop 0.6s cubic-bezier(.2,.9,.3,1.3) both; }
+    html[data-kt=ballon] .vw-caption .w { -webkit-text-stroke: 0.08em rgba(40,40,70,0.55); paint-order: stroke fill; }
+    html[data-kt=ballon] .vw-caption .w.on, html[data-kt=ballon] .vw-caption .w.read { color: var(--kc); -webkit-text-stroke: 0.17em #fff; text-shadow: 0 0.05em 0 var(--kd), 0 0.12em 0.12em rgba(0,0,0,0.35); }
+    html[data-kt=ballon] .vw-caption .w.read { animation: ktFloat 2.6s ease-in-out infinite; }
+    html[data-kt=bulles] .vw-caption .w { padding: 0 0.42em; margin: 0.1em 0.02em; border-radius: 1em; border: 0.06em dashed rgba(255,255,255,0.7); background: rgba(0,0,0,0.3); color: rgba(255,255,255,0.85); }
+    html[data-kt=bulles] .vw-caption .w.on, html[data-kt=bulles] .vw-caption .w.read { background: linear-gradient(var(--kl), var(--kc)); border: 0.07em solid #fff; color: #fff; text-shadow: 0 0.05em 0 rgba(0,0,0,0.3); box-shadow: 0 0.08em 0.15em rgba(0,0,0,0.3), inset 0.25em 0.15em 0.3em -0.2em rgba(255,255,255,0.7); }
+    html[data-kt=sauts] .vw-caption .w { -webkit-text-stroke: 0.08em rgba(40,40,70,0.5); paint-order: stroke fill; }
+    html[data-kt=sauts] .vw-caption .w.on, html[data-kt=sauts] .vw-caption .w.read { color: var(--kr); -webkit-text-stroke: 0.17em #fff; text-shadow: 0 0.07em 0.05em rgba(0,0,0,0.35); }
+    html[data-kt=sauts] .vw-caption .w.on { animation: ktJump 0.55s ease-out both; }
+    html[data-kt=bd] .vw-caption .w { transform: skewX(-7deg); -webkit-text-stroke: 0.07em #000; paint-order: stroke fill; color: rgba(255,255,255,0.75); }
+    html[data-kt=bd] .vw-caption .w.on, html[data-kt=bd] .vw-caption .w.read { color: #ffd60a; -webkit-text-stroke: 0.16em #000; text-shadow: 0.07em 0.09em 0 #000; }
+    html[data-kt=bd] .vw-caption .w.on { animation: ktSlam 0.45s ease-out both; }
+    html[data-kt] .vw-caption .w.bang.on::before, html[data-kt] .vw-caption .w.bang.read::before { content: ''; position: absolute; inset: -0.5em -0.4em; z-index: -1; background: radial-gradient(#ffd60a 55%, #ff4d2e 56%); clip-path: polygon(50.0% 0.0%, 58.8% 17.2%, 75.0% 6.7%, 74.0% 26.0%, 93.3% 25.0%, 82.8% 41.2%, 100.0% 50.0%, 82.8% 58.8%, 93.3% 75.0%, 74.0% 74.0%, 75.0% 93.3%, 58.8% 82.8%, 50.0% 100.0%, 41.2% 82.8%, 25.0% 93.3%, 26.0% 74.0%, 6.7% 75.0%, 17.2% 58.8%, 0.0% 50.0%, 17.2% 41.2%, 6.7% 25.0%, 26.0% 26.0%, 25.0% 6.7%, 41.2% 17.2%); animation: ktPop 0.6s cubic-bezier(.2,.9,.3,1.3) both; }
+    html[data-kt] .vw-caption .w.pun { margin-left: -0.12em; color: #fff; background: none; border: none; box-shadow: none; padding: 0; -webkit-text-stroke: 0.12em rgba(40,40,70,0.6); }
+    html[data-kt] .vw-caption .w.pun.on { animation: none; }
+    @keyframes ktPop { 0% { transform: scale(0) rotate(-14deg); } 55% { transform: scale(1.25) rotate(4deg); } 78% { transform: scale(0.93); } 100% { transform: scale(1); } }
+    @keyframes ktFloat { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-0.06em) rotate(1.5deg); } }
+    @keyframes ktJump { 0% { transform: translateY(0) scale(0.6); } 35% { transform: translateY(-0.45em) scale(1.18); } 70% { transform: translateY(0.04em) scale(0.97); } 100% { transform: none; } }
+    @keyframes ktSlam { 0% { transform: skewX(-7deg) scale(2.1); opacity: 0; } 60% { transform: skewX(-7deg) scale(0.92); opacity: 1; } 80% { transform: skewX(-7deg) translateX(0.04em) scale(1.04); } 100% { transform: skewX(-7deg) scale(1); } }
+    .kt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.4rem; margin: 0.4rem 0; }
+    .kt-card { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.5rem; border-radius: 10px; border: 2px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.76rem; cursor: pointer; text-align: left; }
+    .kt-card span { font-size: 1.1rem; } .kt-card.on { border-color: var(--c1); box-shadow: 0 0 0 2px rgba(var(--c1-rgb),0.3); font-weight: 700; }
+    #kt-demo { width: 100%; height: auto; border-radius: 10px; display: block; background: #6ec6ff; }
     /* 🎨 thèmes de couleur */
     .th-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.45rem; margin: 0.3rem 0 0.6rem; }
     .th-card { border: 2px solid var(--border); border-radius: 10px; padding: 0.35rem; background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.72rem; cursor: pointer; text-align: center; }
@@ -927,6 +961,13 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
                 <label><input type="color" id="th-c2"> secondaire</label>
                 <button type="button" class="link-btn" id="th-reset">↺ couleurs du thème</button></div>
         </div>
+        <div class="control-row" id="kt-row">
+            <label class="control-label">🎈 Texte animé <small>(lecture plein écran, vidéo MP4, synchro)</small></label>
+            <canvas id="kt-demo" width="480" height="150"></canvas>
+            <div class="kt-grid" id="kt-grid"></div>
+            <div class="th-own"><label><input type="checkbox" id="kt-spark"> ✨ Étoiles quand un mot apparaît</label>
+                <label>Taille <input type="range" id="kt-size" min="75" max="140" value="100"></label></div>
+        </div>
         <div class="control-row">
             <label class="control-label" for="img-avoid" style="margin-top:0.4rem">🚫 Jamais dans les images</label>
             <input type="text" id="img-avoid" class="api-key-input" style="margin-bottom:0.5rem" value="blessures, pansements, sang, vêtements sales ou déchirés" placeholder="Ex. : blessures, pansements, armes…">
@@ -1336,9 +1377,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.28.2';
+const APP_VERSION = '3.29.0';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.29.0', 'Texte animé pour enfants : gros caractères ronds et gras (police Baloo), 4 styles — 🎈 Ballon gonflé, 🫧 Bulles, 🌈 Arc-en-ciel sautillant, 💥 BD Boum ! — mots qui gonflent au rythme de la voix, étoiles, explosion sur « Crac ! », dans la lecture plein écran, la vidéo MP4 et la synchro ; choix et aperçu dans ⚙️ Paramètres'],
     ['3.28.2', 'Synchro : texte modifiable partout — grande zone de texte pour la phrase choisie (l\'aperçu suit pendant la frappe), touche E ou double-clic sur l\'aperçu pour corriger la phrase affichée, ✏️ Modifier le texte (tout le texte, une ligne par sous-titre, temps gardés ou recalés sur la voix, mise à jour de l\'histoire en option)'],
     ['3.28.1', 'Synchro : lecture en plein écran avec les réglages en cours, sans devoir enregistrer (bouton ⛶ ou touche F, Échap pour quitter, pause, revoir, avancer)'],
     ['3.28.0', 'Texte adapté à la voix : les sous-titres sont recoupés mot à mot là où la voix respire (jamais sur « et », « le », « qui »), choix coupé selon la voix ou selon les phrases, mots réellement dits avec 1min.ai ; thèmes de couleur de la plateforme (Nuit, Océan, Forêt, Soleil, Bonbon, Ardoise, Clair, Papier, Auto) et couleurs personnelles'],
@@ -2635,7 +2677,7 @@ function splitStory(text, n) {
 // ══════════════════════════════════════════════════════════════════
 // VIDÉO AVEC MA VOIX : l'enregistrement est la narration, sous-titres synchronisés
 // ══════════════════════════════════════════════════════════════════
-const myVoice = { on: false, text: '', segs: [] };
+const myVoice = { on: false, text: '', segs: [], wi: -1 };
 // Sous-titres : moments notés pendant la dictée ; sinon le texte est réparti sur la durée
 // Sous-titres de votre voix : la synchro réglée à la main si elle existe (texte caché = pas de sous-titre), sinon le calage automatique
 function voiceSubtitles(dur) {
@@ -2682,7 +2724,12 @@ async function playMyVoice(token) {
         const idx = manual ? syncSceneAt(manual, t) : voiceSceneAt(t, auto, buf.duration, n);
         if (idx !== lastIdx && viewer.mode !== 'pages') { lastIdx = idx; viewer.index = idx; renderViewer(); lastSub = -1; anim.wordIdx = 9999; }
         const si = subs.findIndex(s => t >= s.t && t < s.end);
-        if (si !== lastSub) { lastSub = si; myVoice.text = si >= 0 ? subs[si].text : ''; const el = cap(); if (el) el.textContent = myVoice.text; }
+        if (si !== lastSub) { lastSub = si; myVoice.text = si >= 0 ? subs[si].text : ''; myVoice.wi = -1; const el = cap(); if (el) { el.innerHTML = myVoice.text.split(/\s+/).filter(Boolean).map(w => '<span class="w">' + esc(w) + '</span>').join(' '); applyKtCaption(); } }
+        if (si >= 0) {         // mot dit à cet instant
+            const s0 = subs[si], wt = xpWordTimes(s0.text, s0.t, Math.max(0.3, s0.end - s0.t));
+            let wi = -1; wt.forEach((x, k) => { if (x <= t) wi = k; });
+            if (wi !== myVoice.wi) { myVoice.wi = wi; const el = cap(); if (el) el.querySelectorAll('.w').forEach((w, k) => { w.classList.toggle('on', k === wi); w.classList.toggle('read', k < wi); }); }
+        }
     }, 120);
     await done; clearInterval(loop);
     myVoice.on = false; myVoice.text = '';
@@ -2992,7 +3039,7 @@ async function openSyncEditor() {
         const sub = S.showText ? S.subs.find(s => !s.hidden && t >= s.t && t < s.end) : null;
         let wi = -1;
         if (sub) { const w = xpWordTimes(sub.text, sub.t, Math.max(0.3, sub.end - sub.t)); w.forEach((x, i) => { if (x <= t) wi = i; }); }
-        drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14 });
+        drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14, subStyle: ktStyle() });
         document.getElementById('sy-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur);
         if (SY.full) { document.getElementById('sy-fs-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur); const fk = document.getElementById('sy-fs-seek'); if (document.activeElement !== fk) fk.value = t; }
         if (SY.stopAt != null && t >= SY.stopAt) { a.pause(); SY.stopAt = null; }
@@ -4116,6 +4163,7 @@ function xpWav(abuf) {          // secours : son en WAV, ajouté ensuite par ffm
 
 // ── Images de la vidéo ──
 async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
+    await ktLoadFont();
     let err = null;
     const enc = new VideoEncoder({ output: (ch, meta) => muxer.addVideoChunk(ch, meta), error: e => { err = e; } });
     enc.configure(vcfg);
@@ -4156,7 +4204,7 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
             fadeIn: !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
             kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip,
             trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && prev.img !== S.img ? (prevClip ? null : imgs[prev.img]) : null,
-            subStyle: S.end ? 'big' : P.pro.subStyle, sign: P.pro.sign
+            subStyle: S.end && !KT_KIDS.includes(ktStyle()) ? 'big' : ktStyle(), sign: P.pro.sign
         }, xpStateAt(P, S, t)));
         const frame = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / XP_FPS), duration: Math.round(1e6 / XP_FPS) });
         enc.encode(frame, { keyFrame: f % (XP_FPS * 2) === 0 });
@@ -4280,6 +4328,7 @@ async function xpRun(o) {
 
 // Ancien mode « en direct » : la lecture est rejouée et filmée (secours si le calcul rapide n'est pas possible)
 async function xpRealtime(o) {
+    await ktLoadFont();
     const snap = { scenario: state.scenario, images: state.images, mode: state.mode, videos: state.videos, projectId: state.projectId };
     const isPhoto = o.source === 'photo';
     const viewerCtl = ['vw-myvoice', 'vw-voice'].map(id => [id, document.getElementById(id).checked]);
@@ -4379,7 +4428,7 @@ function openRecSetup(opts = {}) {
                 (canFast ? '<label class="xp-fast"><input type="checkbox" id="xp-fast"' + (fast ? ' checked' : '') + '> ⚡ Calcul rapide</label>' : '') + '</div>' +
             (fast ? '<details class="xp-pro"' + (xpPrefs.proOpen ? ' open' : '') + '><summary>⚙️ Options pro</summary>' +
                 '<div class="vw-modal-row xp-checks"><label>Transition <select id="xp-trans">' + [['cross', 'Fondu enchaîné'], ['fade', 'Fondu au noir'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['cut', 'Coupe nette']].map(([v, l]) => '<option value="' + v + '"' + (o.pro.trans === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
-                '<label>Sous-titres <select id="xp-subst">' + [['classic', 'Classique'], ['band', 'Bandeau sombre'], ['big', 'Gros caractères']].map(([v, l]) => '<option value="' + v + '"' + (o.pro.subStyle === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+                '<label>Texte <select id="xp-subst">' + KT_STYLES.map(([v, ic, l]) => '<option value="' + v + '"' + (ktStyle() === v ? ' selected' : '') + '>' + ic + ' ' + l + '</option>').join('') + '</select></label></div>' +
                 '<div class="vw-modal-row xp-checks"><label>Signature <input type="text" id="xp-sign" maxlength="40" placeholder="@MaChaîne" value="' + esc(o.pro.sign) + '"></label>' +
                 '<label><input type="checkbox" id="xp-end"' + (o.pro.endOn ? ' checked' : '') + '> Carte de fin</label><input type="text" id="xp-endtxt" maxlength="60" value="' + esc(o.pro.endText) + '"></div>' +
                 '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-norm"' + (o.pro.voiceNorm ? ' checked' : '') + '> 🔊 Voix équilibrée</label>' +
@@ -4403,7 +4452,7 @@ function openRecSetup(opts = {}) {
         if (pd) {
             pd.ontoggle = () => { xpPrefs.proOpen = pd.open; saveXpPrefs(); };
             const bind = (id, k, prop) => { const el = m.querySelector(id); el.onchange = el.oninput = () => { o.pro[k] = prop === 'checked' ? el.checked : el.value; }; };
-            bind('#xp-trans', 'trans'); bind('#xp-subst', 'subStyle'); bind('#xp-sign', 'sign'); bind('#xp-end', 'endOn', 'checked');
+            bind('#xp-trans', 'trans'); m.querySelector('#xp-subst').onchange = e => setKT({ style: e.target.value }); bind('#xp-sign', 'sign'); bind('#xp-end', 'endOn', 'checked');
             bind('#xp-endtxt', 'endText'); bind('#xp-norm', 'voiceNorm', 'checked'); bind('#xp-srt', 'srt', 'checked');
         }
         m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
@@ -7501,7 +7550,7 @@ function saveUiState() { try { localStorage.setItem(UI_KEY, JSON.stringify(readU
 
 // ══════════════ GitHub : paramètres ══════════════
 // Jamais de clé API dans la sauvegarde (Agnes, OpenAI, ElevenLabs, ImgBB, jeton GitHub, client Google)
-const SETTINGS_KEYS = [VOICE_KEY, READ_KEY, NOTES_KEY, CHAR_PICK_KEY, UI_KEY, THEME_KEY];
+const SETTINGS_KEYS = [VOICE_KEY, READ_KEY, NOTES_KEY, CHAR_PICK_KEY, UI_KEY, THEME_KEY, 'da_kidtext'];
 async function collectSettings() {
     const ls = {};
     SETTINGS_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v != null) ls[k] = v; });
@@ -7955,7 +8004,7 @@ function initBackup() {
         if (e.target.dataset.bk === 'drive-auto') { bk.drive.auto = e.target.checked; saveBk(); }
         if (e.target.dataset.bk === 'gh-auto') { bk.gh.auto = e.target.checked; saveBk(); if (e.target.checked && bk.gh.dirty) markSettingsDirty(); }
     });
-    initThemePicker();
+    initThemePicker(); initKtPicker(); ktLoadFont();
     // réglages de l'interface : restaurés au démarrage, puis suivis
     try { applyUiState(JSON.parse(localStorage.getItem(UI_KEY) || 'null')); } catch (e) {}
     UI_FIELDS.forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', saveUiState); });
@@ -8046,6 +8095,7 @@ function renderViewer() {
         cap.innerHTML = narrationOf(sc).split(/\s+/).filter(Boolean).map(w => '<span class="w">' + esc(w) + '</span>').join(' ');
         box.appendChild(wrap);
         box.appendChild(cap);
+        applyKtCaption();
         const nx = sortedImages()[i + 1];
         if (nx) { const pre = new Image(); pre.src = nx.localUrl || nx.url; }
         startFxLoop();
@@ -8534,7 +8584,11 @@ function drawRecFrameAt(ctx, W, H, now, F) {
 
     // texte de narration (ou sous-titre de votre voix), mot courant surligné
     const txt = F.text != null ? F.text : narrationOf(sc);
-    if (txt) {
+    if (txt && KT_KIDS.includes(F.subStyle)) {
+        const box = L.landscape ? { x: L.textX, y: 110 * u, w: L.textW, h: H - 220 * u, fs: 60 * u, lines: 4 }
+                                : { x: 40 * u, y: L.textY - 22 * u, w: W - 80 * u, h: H - 50 * u - (L.textY - 22 * u), fs: (H / W > 1.5 ? 88 : 68) * u, lines: H / W > 1.5 ? 3 : 2 };
+        drawKidText(ctx, box, txt, F, now);
+    } else if (txt) {
         const sst = F.subStyle || 'classic';
         const fs = Math.round((L.landscape ? 46 : H / W > 1.5 ? 54 : 42) * u * (sst === 'big' ? 1.3 : 1)), lh = fs * 1.35;
         ctx.font = (H / W > 1.5 || sst !== 'classic' ? '700 ' : '') + fs + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
@@ -8581,6 +8635,217 @@ function drawRecFrameAt(ctx, W, H, now, F) {
     }
 }
 
+// ══════════════════════════════════════════════════════════════════
+// 🎈 TEXTE ANIMÉ POUR ENFANTS : gros caractères ronds, mots qui gonflent au rythme de la voix
+// ══════════════════════════════════════════════════════════════════
+const KT_KEY = 'da_kidtext';
+const KT_STYLES = [
+    ['ballon', '🎈', 'Ballon gonflé'], ['bulles', '🫧', 'Bulles'], ['sauts', '🌈', 'Arc-en-ciel sautillant'], ['bd', '💥', 'BD Boum !'],
+    ['classic', '🔤', 'Classique'], ['band', '⬛', 'Bandeau sombre'], ['big', '🅰️', 'Gros caractères']
+];
+const KT_KIDS = ['ballon', 'bulles', 'sauts', 'bd'];
+const KT_FONT = "800 {S}px Baloo2, 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif";
+const KT_CANDY = ['#ff5fa2', '#ffb020', '#36c76c', '#3aa0ff', '#a66bff', '#ff7a3d', '#19c3c3'];
+const KT_RAINBOW = ['#ff4d6d', '#ff9f1c', '#ffd60a', '#3ddc84', '#3aa0ff', '#a66bff'];
+function ktPrefs() { let o = {}; try { o = JSON.parse(localStorage.getItem(KT_KEY) || '{}'); } catch (e) {} return Object.assign({ style: 'ballon', spark: true, size: 1 }, o); }
+const ktStyle = () => ktPrefs().style;
+function setKT(patch) {
+    const o = Object.assign(ktPrefs(), patch);
+    try { localStorage.setItem(KT_KEY, JSON.stringify(o)); } catch (e) {}
+    applyKtCaption(); renderKtPicker();
+    if (typeof markSettingsDirty === 'function') markSettingsDirty();
+}
+// police chargée avant de dessiner (sinon le premier dessin se fait dans une police de secours)
+let _ktFontReady = false;
+function ktLoadFont() { if (!document.fonts) return Promise.resolve(); return document.fonts.load(KT_FONT.replace('{S}', 40)).then(() => { _ktFontReady = true; }).catch(() => {}); }
+
+const ktElastic = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + Math.pow(2, -9 * x) * Math.sin((x * 9 - 0.75) * (2 * Math.PI) / 3);
+const ktBack = x => { x = Math.min(1, Math.max(0, x)); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const ktShade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; };
+function ktStar(g, x, y, r, n, col, al, inner) {
+    g.save(); g.globalAlpha *= Math.max(0, al); g.fillStyle = col; g.beginPath();
+    for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, rr = i % 2 ? r * (inner || 0.45) : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.restore();
+}
+function ktPill(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+// moment où chaque mot a été dit (par dessin : la vidéo est calculée image après image)
+const _ktSeen = new WeakMap();
+function ktAges(g, txt, nWords, cur, now) {
+    let s = _ktSeen.get(g);
+    const fresh = !s || s.txt !== txt || now < s.last - 120;
+    if (fresh) { s = { txt, seen: [] }; _ktSeen.set(g, s); }
+    s.last = now;
+    const all = cur == null || cur >= 9999;
+    return Array.from({ length: nWords }, (_, j) => {
+        const spoken = all || j <= cur;
+        if (!spoken) return -1;
+        if (s.seen[j] == null) s.seen[j] = fresh && !all && j < cur ? now - 5000 : now;   // déjà dits avant d'arriver ici : pas d'animation
+        return (now - s.seen[j]) / 1000;
+    });
+}
+
+// zone de texte { x, y, w, h } ; F.wordIdx = mot en cours (−1 : aucun, 9999 : tous lus)
+function drawKidText(g, box, txt, F, now, opt) {
+    const P = Object.assign(ktPrefs(), opt || {}), st = P.style, t = now / 1000;
+    // mots : la ponctuation isolée (« ! », « ? », « : ») reste collée au mot d'avant
+    const toks = String(txt).split(/\s+/).filter(Boolean), words = [];
+    toks.forEach((w, k) => { if (words.length && !/[\p{L}\p{N}]/u.test(w)) words[words.length - 1].w += ' ' + w; else words.push({ w, k }); });
+    if (!words.length) return;
+    const curTok = F.wordIdx == null ? 9999 : F.wordIdx;
+    let cur = -1; words.forEach((o, j) => { if (o.k <= curTok) cur = j; });
+    if (curTok >= 9999) cur = 9999;
+    const ages = ktAges(g, txt, words.length, cur, now);
+    const maxLines = box.lines || 3;
+    let fs = Math.round(box.fs * (P.size || 1)), pad = 0, sp = 0, lines = [];
+    const doLayout = () => {
+        g.font = KT_FONT.replace('{S}', fs);
+        pad = st === 'bulles' ? fs * 0.32 : 0; sp = fs * (st === 'bulles' ? 0.22 : 0.28);
+        words.forEach(o => { o.w0 = g.measureText(o.w).width; o.bw = o.w0 + pad * 2; });
+        lines = [[]]; let lw = 0;
+        words.forEach((o, j) => { const add = (lines[lines.length - 1].length ? sp : 0) + o.bw; if (lw + add > box.w - fs * 0.4 && lines[lines.length - 1].length) { lines.push([j]); lw = o.bw; } else { lines[lines.length - 1].push(j); lw += add; } });
+    };
+    doLayout();
+    // un mot trop long pour la largeur : on réduit
+    const widest = Math.max(...words.map(o => o.bw));
+    if (widest > box.w - fs * 0.4) { fs = Math.max(14, Math.floor(fs * (box.w * 0.92) / (widest + fs * 0.4))); doLayout(); }
+    const lh = fs * (st === 'bulles' ? 1.42 : 1.22);
+    // texte long : on tourne la page (2 ou 3 lignes à la fois) pour suivre le mot lu
+    const per = Math.max(1, Math.min(maxLines, Math.floor(box.h / lh) || 1));
+    let page = 0;
+    if (lines.length > per) { const ci = cur >= 9999 ? lines.length - 1 : lines.findIndex(ln => ln.includes(Math.max(0, cur))); page = Math.max(0, Math.floor(Math.max(0, ci) / per)); }
+    const shown = lines.slice(page * per, page * per + per);
+    const blockH = shown.length * lh;
+    const yTop = box.y + (box.valign === 'top' ? 0 : (box.h - blockH) / 2);
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    shown.forEach((ln, li) => {
+        const lw = ln.reduce((a, j) => a + words[j].bw, 0) + sp * (ln.length - 1);
+        let x = box.x + (box.w - lw) / 2; const y = yTop + li * lh + lh / 2;
+        ln.forEach(j => {
+            const o = words[j], cx = x + o.bw / 2, age = ages[j];
+            if (age >= 0 && /!$/.test(o.w)) ktBoom(g, cx, y, o.bw, fs, age, t);
+            ktWord(g, st, o, cx, y, fs, age, j, t);
+            if (age >= 0 && P.spark) ktSparks(g, cx, y, fs, age, j);
+            x += o.bw + sp;
+        });
+    });
+    g.restore();
+}
+function ktSparks(g, cx, cy, fs, age, seed) {
+    if (age > 0.7) return;
+    for (let k = 0; k < 7; k++) {
+        const an = seed * 2.3 + k * 0.9, d = fs * (0.4 + age * 1.6), r = fs * 0.12 * (1 - age / 0.7);
+        ktStar(g, cx + Math.cos(an) * d, cy + Math.sin(an) * d * 0.7 - fs * 0.1, r, 5, KT_RAINBOW[(k + seed) % 6], 1 - age / 0.7);
+    }
+}
+function ktBoom(g, cx, cy, w, fs, age, t) {
+    const s = ktElastic(Math.min(1, age / 0.5)) * (1 + Math.sin(t * 6) * 0.04), R = Math.max(w * 0.72, fs * 1.05);
+    g.save(); g.translate(cx, cy); g.rotate(Math.sin(t * 2) * 0.05); g.scale(s, s);
+    ktStar(g, 0, 0, R * 1.08, 12, '#ff4d2e', 1, 0.66); ktStar(g, 0, 0, R * 0.9, 12, '#ffd60a', 1, 0.7);
+    g.restore();
+}
+function ktWord(g, st, o, cx, cy, fs, age, i, t) {
+    const w = o.w, col = KT_CANDY[i % KT_CANDY.length], spoken = age >= 0, base = cy + fs * 0.06;
+    g.font = KT_FONT.replace('{S}', fs);
+    if (st === 'ballon') {
+        if (!spoken) { g.fillStyle = 'rgba(255,255,255,0.55)'; g.strokeStyle = 'rgba(40,40,70,0.45)'; g.lineWidth = fs * 0.14; g.strokeText(w, cx, base); g.fillText(w, cx, base); return; }
+        const s = ktElastic(Math.min(1, age / 0.55)), bob = Math.sin(t * 3 + i) * fs * 0.035, rot = Math.sin(t * 2.2 + i * 1.7) * 0.035 + (1 - Math.min(1, age / 0.4)) * 0.25;
+        g.save(); g.translate(cx, base + bob); g.rotate(rot); g.scale(s, s);
+        g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillText(w, fs * 0.04, fs * 0.1);
+        g.strokeStyle = ktShade(col, -0.45); g.lineWidth = fs * 0.34; g.strokeText(w, 0, 0);
+        g.strokeStyle = '#fff'; g.lineWidth = fs * 0.2; g.strokeText(w, 0, 0);
+        const gr = g.createLinearGradient(0, -fs * 0.45, 0, fs * 0.4); gr.addColorStop(0, ktShade(col, 0.45)); gr.addColorStop(0.5, col); gr.addColorStop(1, ktShade(col, -0.2));
+        g.fillStyle = gr; g.fillText(w, 0, 0);
+        g.save(); g.beginPath(); g.rect(-o.w0, -fs * 0.5, o.w0 * 2, fs * 0.32); g.clip(); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillText(w, 0, 0); g.restore();
+        g.restore();
+    } else if (st === 'bulles') {
+        const bw = o.bw, bh = fs * 1.18;
+        if (!spoken) {
+            g.save(); g.setLineDash([fs * 0.12, fs * 0.1]); g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = fs * 0.06; g.fillStyle = 'rgba(0,0,0,0.3)';
+            ktPill(g, cx - bw / 2, cy - bh / 2, bw, bh, bh / 2); g.fill(); g.stroke(); g.restore();
+            g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillText(w, cx, base); return;
+        }
+        const s = ktElastic(Math.min(1, age / 0.5)), bob = Math.sin(t * 2.6 + i * 1.3) * fs * 0.04;
+        g.save(); g.translate(cx, cy + bob); g.scale(s, s * (1 + Math.sin(t * 5 + i) * 0.015));
+        g.fillStyle = 'rgba(0,0,0,0.25)'; ktPill(g, -bw / 2 + fs * 0.05, -bh / 2 + fs * 0.1, bw, bh, bh / 2); g.fill();
+        const gr = g.createLinearGradient(0, -bh / 2, 0, bh / 2); gr.addColorStop(0, ktShade(col, 0.3)); gr.addColorStop(1, ktShade(col, -0.15));
+        g.fillStyle = gr; ktPill(g, -bw / 2, -bh / 2, bw, bh, bh / 2); g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = fs * 0.07; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-bw / 2 + bh * 0.42, -bh * 0.22, bh * 0.2, bh * 0.1, -0.5, 0, 7); g.fill();
+        g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillText(w, fs * 0.03, fs * 0.1);
+        g.fillStyle = '#fff'; g.fillText(w, 0, fs * 0.06);
+        g.restore();
+    } else if (st === 'sauts') {
+        const chars = [...w]; let x = cx - o.w0 / 2;
+        const big = spoken && age < 0.6 ? 1 + 0.18 * Math.sin(Math.min(1, age / 0.6) * Math.PI) : 1;
+        chars.forEach((ch, k) => {
+            const cw = g.measureText(ch).width, la = age - k * 0.045;
+            const jump = spoken ? (la > 0 && la < 0.45 ? -Math.sin(la / 0.45 * Math.PI) * fs * 0.45 : 0) + Math.sin(t * 4 + i + k * 0.6) * fs * 0.03 : 0;
+            g.save(); g.translate(x + cw / 2, base + jump); g.scale(big, big); g.rotate(spoken ? Math.sin(t * 3 + k) * 0.06 : 0);
+            if (!spoken) { g.globalAlpha *= 0.55; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(40,40,70,0.45)'; g.lineWidth = fs * 0.12; g.strokeText(ch, 0, 0); g.fillText(ch, 0, 0); }
+            else { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillText(ch, fs * 0.04, fs * 0.09); g.strokeStyle = '#fff'; g.lineWidth = fs * 0.2; g.strokeText(ch, 0, 0); g.fillStyle = KT_RAINBOW[(i * 2 + k) % KT_RAINBOW.length]; g.fillText(ch, 0, 0); }
+            g.restore(); x += cw;
+        });
+    } else {   // bd
+        if (!spoken) { g.save(); g.globalAlpha *= 0.5; g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = fs * 0.12; g.translate(cx, base); g.transform(1, 0, -0.12, 1, 0, 0); g.strokeText(w, 0, 0); g.fillText(w, 0, 0); g.restore(); return; }
+        const k = Math.min(1, age / 0.28), s = k < 1 ? 1.75 - 0.75 * ktBack(k) : 1, shake = age < 0.4 ? Math.sin(age * 70) * fs * 0.05 * (1 - age / 0.4) : 0;
+        g.save(); g.translate(cx + shake, base); g.transform(1, 0, -0.12, 1, 0, 0); g.scale(s, s); g.rotate(Math.sin(i * 2.1) * 0.05);
+        g.fillStyle = '#000'; g.fillText(w, fs * 0.08, fs * 0.1);
+        g.strokeStyle = '#000'; g.lineWidth = fs * 0.24; g.strokeText(w, 0, 0);
+        const gr = g.createLinearGradient(0, -fs * 0.4, 0, fs * 0.4); gr.addColorStop(0, '#fff6a8'); gr.addColorStop(0.45, '#ffd60a'); gr.addColorStop(1, '#ff9f1c');
+        g.fillStyle = /!$/.test(w) ? '#fff' : gr; g.fillText(w, 0, 0);
+        g.restore();
+    }
+}
+
+// ── Légende de la lecture plein écran (HTML) : même style, en CSS ──
+function applyKtCaption() {
+    const st = ktStyle(), cap = document.getElementById('vw-caption');
+    if (KT_KIDS.includes(st)) document.documentElement.dataset.kt = st; else delete document.documentElement.dataset.kt;
+    if (cap && KT_KIDS.includes(st)) cap.querySelectorAll('.w').forEach(w => {
+        // « ! » isolé : collé au mot d'avant, c'est ce mot qui explose
+        if (!/[\p{L}\p{N}]/u.test(w.textContent)) { w.classList.add('pun'); return; }
+        if (/!$/.test(w.textContent) || (w.nextElementSibling && /^!/.test(w.nextElementSibling.textContent))) w.classList.add('bang');
+    });
+}
+
+// ── Réglage dans ⚙️ Paramètres : choix du style + aperçu animé ──
+function renderKtPicker() {
+    const box = document.getElementById('kt-grid'); if (!box) return;
+    const P = ktPrefs();
+    box.innerHTML = KT_STYLES.map(([id, ic, name]) => '<button type="button" class="kt-card' + (P.style === id ? ' on' : '') + '" data-kt="' + id + '"><span>' + ic + '</span>' + name + '</button>').join('');
+    document.getElementById('kt-spark').checked = !!P.spark;
+    document.getElementById('kt-size').value = Math.round((P.size || 1) * 100);
+    document.getElementById('kt-spark').disabled = document.getElementById('kt-size').disabled = !KT_KIDS.includes(P.style);
+}
+function initKtPicker() {
+    const box = document.getElementById('kt-grid'); if (!box) return;
+    box.onclick = e => { const b = e.target.closest('[data-kt]'); if (b) { setKT({ style: b.dataset.kt }); ktDemo.t0 = performance.now(); } };
+    document.getElementById('kt-spark').onchange = e => setKT({ spark: e.target.checked });
+    document.getElementById('kt-size').oninput = e => { const o = ktPrefs(); o.size = e.target.value / 100; try { localStorage.setItem(KT_KEY, JSON.stringify(o)); } catch (er) {} };
+    document.getElementById('kt-size').onchange = () => setKT({});
+    renderKtPicker(); applyKtCaption();
+    // petit aperçu animé, seulement quand il est visible
+    const cv = document.getElementById('kt-demo'), g = cv.getContext('2d');
+    const demo = ['Il était une fois Léo, un petit garçon', 'qui adorait les dinosaures.', 'Crac ! Un bébé dinosaure apparut.'];
+    const run = () => {
+        if (!ktDemo.on) return;
+        const now = performance.now(), W = cv.width, H = cv.height, t = (now - ktDemo.t0) / 1000;
+        const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#6ec6ff'); sk.addColorStop(0.55, '#bfe9ff'); sk.addColorStop(0.56, '#7fd36b'); sk.addColorStop(1, '#3fa64a');
+        g.fillStyle = sk; g.fillRect(0, 0, W, H);
+        // une phrase toutes les ~3,4 s, un mot toutes les 0,32 s
+        const per = 3.4, k = Math.floor(t / per) % demo.length, lt = t % per, txt = demo[k];
+        const st = ktStyle();
+        if (KT_KIDS.includes(st)) drawKidText(g, { x: 14, y: 8, w: W - 28, h: H - 16, fs: 38, lines: 2 }, txt, { wordIdx: Math.floor(lt / 0.32) }, now);
+        else { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, H - 60, W, 60); g.fillStyle = '#fff'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, W / 2, H - 30, W - 20); }
+        requestAnimationFrame(run);
+    };
+    const io = new IntersectionObserver(es => { const v = es.some(x => x.isIntersecting); if (v && !ktDemo.on) { ktDemo.on = true; ktDemo.t0 = performance.now(); ktLoadFont().then(() => requestAnimationFrame(run)); } else if (!v) ktDemo.on = false; });
+    io.observe(cv);
+}
+const ktDemo = { on: false, t0: 0 };
+
 // Lecture filmée en direct : état courant de la visionneuse (le clip animé de la scène est joué s'il existe)
 function drawRecFrame() {
     const c = rec.canvas, list = sortedImages();
@@ -8598,7 +8863,7 @@ function drawRecFrame() {
     }
     drawRecFrameAt(c.getContext('2d'), c.width, c.height, performance.now(), {
         i, n: list.length, pic, sc: sceneOf(list[i]), sceneT0: anim.sceneT0, phase: anim.phase, speaker: anim.speaker,
-        dialogIdx: anim.dialogIdx, wordIdx: anim.wordIdx, text: myVoice.on ? myVoice.text : null, noKb: pic !== rec.imgs[i],
+        dialogIdx: anim.dialogIdx, wordIdx: myVoice.on ? myVoice.wi : anim.wordIdx, text: myVoice.on ? myVoice.text : null, noKb: pic !== rec.imgs[i], subStyle: ktStyle(),
         title: (state.scenario && state.scenario.title) || '', mode: state.mode
     });
     rec.raf = requestAnimationFrame(drawRecFrame);

@@ -493,6 +493,8 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .kt-card span { font-size: 1.1rem; } .kt-card.on { border-color: var(--c1); box-shadow: 0 0 0 2px rgba(var(--c1-rgb),0.3); font-weight: 700; }
     #kt-demo { width: 100%; height: auto; border-radius: 10px; display: block; background: #6ec6ff; }
     /* 📑 fiche de réalisation */
+    .xp-cred-box { flex-direction: column; align-items: stretch !important; } .xp-cred-box textarea { width: 100%; min-height: 4.6em; padding: 0.5rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.88rem; resize: vertical; }
+    .xp-cred label { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; } .xp-cred input[type=text] { min-width: 12rem; }
     .xp-epdf-note { font-size: 0.72rem; color: var(--ink-dim); } .xp-epdf-opts input[type=text] { width: 7.5rem; padding: 0.2rem 0.4rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); }
     .mk-box { margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.7rem; font-size: 0.8rem; text-align: left; max-height: 40vh; overflow-y: auto; }
     .mk-box summary { cursor: pointer; font-weight: 700; }
@@ -1384,9 +1386,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.31.0';
+const APP_VERSION = '3.31.1';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.31.1', 'Générique de fin avec les noms des réalisateurs (une ligne par personne : Rôle : Nom), affiché après l\'histoire avec « Une création © signature » ; la signature est maintenant bien visible sur chaque image (pastille en bas à droite de l\'image) et se règle directement dans la fenêtre Vidéo MP4'],
     ['3.31.0', 'Mon PDF à la fin de la vidéo : importez votre document (comment la vidéo a été réalisée), ses pages s\'affichent à la fin, faciles à lire — texte agrandi remis en gros caractères avec la ligne en cours surlignée et défilement automatique, ou page zoomée qui défile, marges blanches retirées, temps de lecture calculé selon le nombre de mots (lent, normal, rapide), choix des pages, aperçu avant de créer la vidéo, musique qui continue'],
     ['3.30.0', 'Fiche de réalisation : à la fin de chaque vidéo, un PDF illustré explique comment elle a été faite (étapes, voix, synchro, texte animé, son, montage, calcul, frise des images, scène par scène avec images, textes et descriptions, personnages, crédits) ; résumé « Comment cette vidéo a été réalisée » dans la fenêtre de fin et dans Mes vidéos, bouton 📑 pour retélécharger la fiche, option pour la télécharger automatiquement'],
     ['3.29.0', 'Texte animé pour enfants : gros caractères ronds et gras (police Baloo), 4 styles — 🎈 Ballon gonflé, 🫧 Bulles, 🌈 Arc-en-ciel sautillant, 💥 BD Boum ! — mots qui gonflent au rythme de la voix, étoiles, explosion sur « Crac ! », dans la lecture plein écran, la vidéo MP4 et la synchro ; choix et aperçu dans ⚙️ Paramètres'],
@@ -3478,6 +3481,90 @@ async function transcribeStoryAudio() {
 }
 
 // ══════════════════════════════════════════════════════════════════
+// 🎬 GÉNÉRIQUE DE FIN : les réalisateurs du projet, avec la signature
+// ══════════════════════════════════════════════════════════════════
+function creditLines(pro) {
+    const out = [];
+    String(pro.credits || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+        const m = l.match(/^([^:：]{1,40})\s*[:：]\s*(.+)$/);
+        if (m) out.push({ role: m[1].trim(), name: m[2].trim() }); else out.push({ role: '', name: l });
+    });
+    // signature seule : elle devient « Réalisation »
+    if (!out.length && pro.sign) out.push({ role: 'Réalisation', name: pro.sign.trim() });
+    return out;
+}
+const creditsOn = pro => pro.credOn != null ? !!pro.credOn : !!(String(pro.credits || '').trim() || String(pro.sign || '').trim());
+function creditsPlan(P, title) {
+    const lines = creditLines(P.pro);
+    if (!creditsOn(P.pro) || !lines.length) return 0;
+    const last = P.scenes.filter(s => !s.pdf && !s.credits).pop() || P.scenes[P.scenes.length - 1];
+    const t0 = P.dur, d = Math.max(6, Math.min(24, 3.5 + lines.length * 1.4));
+    P.scenes.push({ credits: { lines, sign: (P.pro.sign || '').trim(), title }, img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0, t1: t0 + d, segs: [{ t: t0, phase: 'idle', text: '', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
+    P.musicEnd = Math.max(P.musicEnd || 0, t0 + d - 1.2);
+    P.dur = t0 + d;
+    return lines.length;
+}
+function drawCreditsFrame(g, W, H, S, t, pic) {
+    const C = S.credits, lt = t - S.t0, dur = S.t1 - S.t0, u = Math.min(W, H) / 1080;
+    // fond : la dernière image, assombrie
+    g.fillStyle = '#0b0b12'; g.fillRect(0, 0, W, H);
+    if (pic) {
+        const sw = pic.naturalWidth || pic.videoWidth || pic.width, sh = pic.naturalHeight || pic.videoHeight || pic.height;
+        if (sw && sh) { const k = Math.max(W / sw, H / sh) * (1.08 + lt * 0.004); g.save(); g.globalAlpha = 0.35; g.drawImage(pic, (W - sw * k) / 2, (H - sh * k) / 2, sw * k, sh * k); g.restore(); }
+    }
+    const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, 'rgba(11,11,18,0.45)'); vg.addColorStop(1, 'rgba(11,11,18,0.95)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+    const KF = s => "800 " + Math.round(s) + "px Baloo2, 'Arial Rounded MT Bold', sans-serif";
+    const rs = 30 * u, ns = (W < H ? 64 : 58) * u, ts = (W < H ? 70 : 66) * u, gap = 30 * u;
+    // hauteur totale du générique
+    const items = [];
+    items.push({ kind: 'title', h: ts * 1.25 });
+    items.push({ kind: 'sub', h: rs * 2.2 });
+    C.lines.forEach(l => items.push({ kind: 'line', l, h: (l.role ? rs * 1.5 : 0) + ns * 1.2 + gap }));
+    if (C.sign) items.push({ kind: 'sign', h: rs * 3.4 });
+    const total = items.reduce((a, it) => a + it.h, 0), view = H - 160 * u;
+    const roll = total > view;
+    // déroulé : vers le haut si le générique est long, sinon centré avec apparition ligne à ligne
+    let y = roll ? H - (H + total) * Math.min(1, lt / dur) + 40 * u : (H - total) / 2;
+    const fade = Math.min(1, lt / 0.6, (dur - lt) / 0.7);
+    g.save(); g.globalAlpha = Math.max(0, fade); g.textAlign = 'center'; g.textBaseline = 'top';
+    items.forEach((it, k) => {
+        const appear = roll ? 1 : Math.min(1, Math.max(0, (lt - 0.3 - k * 0.35) / 0.5));
+        const rise = (1 - appear) * 24 * u;
+        g.save(); g.globalAlpha *= appear;
+        if (it.kind === 'title') {
+            const gr = g.createLinearGradient(W * 0.2, 0, W * 0.8, 0); gr.addColorStop(0, '#ff6b9d'); gr.addColorStop(1, '#ffd60a');
+            g.font = KF(ts); g.fillStyle = gr; g.fillText(C.title || 'Générique', W / 2, y + rise, W - 80 * u);
+        } else if (it.kind === 'sub') {
+            g.font = '700 ' + Math.round(rs) + 'px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.6)';
+            g.fillText('— GÉNÉRIQUE —', W / 2, y + rs * 0.6 + rise);
+        } else if (it.kind === 'line') {
+            let yy = y + rise;
+            if (it.l.role) { g.font = '700 ' + Math.round(rs) + 'px sans-serif'; g.fillStyle = '#ffd60a'; g.fillText(it.l.role.toUpperCase(), W / 2, yy, W - 80 * u); yy += rs * 1.5; }
+            g.font = KF(ns); g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = ns * 0.12;
+            g.strokeText(it.l.name, W / 2, yy, W - 80 * u); g.fillStyle = '#fff'; g.fillText(it.l.name, W / 2, yy, W - 80 * u);
+        } else if (it.kind === 'sign') {
+            g.font = '600 ' + Math.round(rs * 0.9) + 'px sans-serif'; g.fillStyle = 'rgba(255,255,255,0.65)';
+            g.fillText('Une création', W / 2, y + rs + rise);
+            g.font = KF(rs * 1.5); g.fillStyle = '#ff6b9d'; g.fillText('© ' + new Date().getFullYear() + ' ' + C.sign, W / 2, y + rs * 2 + rise, W - 80 * u);
+        }
+        g.restore();
+        y += it.h;
+    });
+    g.restore();
+}
+// signature bien visible : pastille dans le coin bas droit de l'image (ni sur le titre, ni sur le texte)
+function drawSignature(g, W, H, sign, ax, ay) {
+    if (!sign) return;
+    const u = Math.min(W, H) / 1080, fs = Math.round(30 * u);
+    g.save(); g.font = '800 ' + fs + "px Baloo2, 'Arial Rounded MT Bold', sans-serif"; g.textAlign = 'right'; g.textBaseline = 'middle';
+    const tw = g.measureText(sign).width, x = (ax != null ? ax : W) - 18 * u, y = (ay != null ? ay : H) - 18 * u - fs * 0.85;
+    g.fillStyle = 'rgba(0,0,0,0.42)'; roundRect(g, x - tw - 32 * u, y - fs * 0.85, tw + 32 * u, fs * 1.7, fs * 0.85); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillText(sign, x - 16 * u, y + fs * 0.06);
+    g.restore();
+}
+
+// ══════════════════════════════════════════════════════════════════
 // 📑 MON PDF À LA FIN DE LA VIDÉO : vos pages, affichées pour être lues facilement
 // ══════════════════════════════════════════════════════════════════
 const EPDF_ID = '__pdf_fin__', EPDF_KEY = 'da_endpdf';
@@ -4495,6 +4582,7 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
         }
         const prev = P.scenes[si - 1], prevClip = prev && prev.clip != null ? clips[prev.clip] : null;
         const kb = kbOrigin(S);
+        if (S.credits) drawCreditsFrame(g, W, H, S, t, imgs[S.img]); else
         if (S.pdf) drawPdfFrame(g, W, H, S, t); else
         drawRecFrameAt(g, W, H, t * 1000, Object.assign({
             i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
@@ -4580,6 +4668,7 @@ async function xpRun(o) {
             P.scenes.push({ img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0, t1: t0 + 3, segs: [{ t: t0, phase: 'idle', text: o.pro.endText || 'Fin', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
             P.dur = t0 + 3;
         }
+        creditsPlan(P, src.title);                      // 🎬 générique : les réalisateurs
         if (endPdf.blob && epdfPrefs().on) {           // 📑 votre PDF à la fin
             ui.step('Pages du PDF…', 0.34);
             try { await epdfPlan(P); } catch (e) { logConsole('PDF de fin ignoré : ' + e.message, 'warn'); }
@@ -4739,12 +4828,19 @@ function openRecSetup(opts = {}) {
                         '<label><input type="checkbox" id="xp-epdf-trim"' + (ep.trim ? ' checked' : '') + '> ✂ Sans marges blanches</label>' +
                         '<label><input type="checkbox" id="xp-epdf-guide"' + (ep.guide ? ' checked' : '') + '> 🖍 Guide de lecture</label></div>' : '');
             })() +
+            (fast ? (() => {      // ✍️ signature + 🎬 générique avec les noms des réalisateurs
+                const on = creditsOn(o.pro);
+                return '<div class="vw-modal-row xp-checks xp-cred"><label>✍️ Signature <input type="text" id="xp-sign" maxlength="40" placeholder="@MaChaîne ou votre nom" value="' + esc(o.pro.sign || '') + '"></label>' +
+                    '<label><input type="checkbox" id="xp-credon"' + (on ? ' checked' : '') + '> 🎬 Générique de fin avec les noms</label></div>' +
+                    (on ? '<div class="vw-modal-row xp-cred-box"><textarea id="xp-credits" rows="4" placeholder="Une ligne par personne, par exemple :&#10;Réalisation : Alian&#10;Voix : Léa&#10;Dessins : Noé">' + esc(o.pro.credits || '') + '</textarea>' +
+                        '<small class="xp-epdf-note" id="xp-cred-info"></small></div>' : '');
+            })() : '') +
             '<div class="vw-modal-row"><label>Qualité <select id="vw-recq"><option value="1"' + (o.q === 1 ? ' selected' : '') + '>Full HD 1080p</option><option value="0.6667"' + (o.q !== 1 ? ' selected' : '') + '>HD 720p (plus léger, plus rapide)</option></select></label>' +
                 (canFast ? '<label class="xp-fast"><input type="checkbox" id="xp-fast"' + (fast ? ' checked' : '') + '> ⚡ Calcul rapide</label>' : '') + '</div>' +
             (fast ? '<details class="xp-pro"' + (xpPrefs.proOpen ? ' open' : '') + '><summary>⚙️ Options pro</summary>' +
                 '<div class="vw-modal-row xp-checks"><label>Transition <select id="xp-trans">' + [['cross', 'Fondu enchaîné'], ['fade', 'Fondu au noir'], ['slide', 'Glissement'], ['zoom', 'Zoom'], ['cut', 'Coupe nette']].map(([v, l]) => '<option value="' + v + '"' + (o.pro.trans === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
                 '<label>Texte <select id="xp-subst">' + KT_STYLES.map(([v, ic, l]) => '<option value="' + v + '"' + (ktStyle() === v ? ' selected' : '') + '>' + ic + ' ' + l + '</option>').join('') + '</select></label></div>' +
-                '<div class="vw-modal-row xp-checks"><label>Signature <input type="text" id="xp-sign" maxlength="40" placeholder="@MaChaîne" value="' + esc(o.pro.sign) + '"></label>' +
+                '<div class="vw-modal-row xp-checks">' +
                 '<label><input type="checkbox" id="xp-end"' + (o.pro.endOn ? ' checked' : '') + '> Carte de fin</label><input type="text" id="xp-endtxt" maxlength="60" value="' + esc(o.pro.endText) + '"></div>' +
                 '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-norm"' + (o.pro.voiceNorm ? ' checked' : '') + '> 🔊 Voix équilibrée</label>' +
                 '<label><input type="checkbox" id="xp-srt"' + (o.pro.srt ? ' checked' : '') + '> 📄 Sous-titres .srt + 🖼 miniature</label>' +
@@ -4761,6 +4857,14 @@ function openRecSetup(opts = {}) {
             o.musicStyle = e.target.value;
         };
         m.querySelector('#xp-sfx').onchange = e => { o.sfx = e.target.checked; };
+        // ✍️ / 🎬 signature et générique
+        const credInfo = () => { const el = m.querySelector('#xp-cred-info'); if (!el) return; const L = creditLines(o.pro);
+            el.textContent = L.length ? L.length + ' nom' + (L.length > 1 ? 's' : '') + ' au générique (' + Math.round(Math.max(6, Math.min(24, 3.5 + L.length * 1.4))) + ' s, après l\'histoire)' + (o.pro.sign ? ' · signature « ' + o.pro.sign + ' » sur chaque image' : '') : 'Écrivez au moins un nom (ou une signature)'; };
+        const saveProNow = () => { xpPrefs.pro = Object.assign({}, xpPrefs.pro || {}, o.pro); saveXpPrefs(); };
+        const sg = m.querySelector('#xp-sign'); if (sg) sg.oninput = () => { o.pro.sign = sg.value; saveProNow(); credInfo(); };
+        const co = m.querySelector('#xp-credon'); if (co) co.onchange = () => { o.pro.credOn = co.checked; saveProNow(); draw(); };
+        const ct = m.querySelector('#xp-credits'); if (ct) ct.oninput = () => { o.pro.credits = ct.value; saveProNow(); credInfo(); };
+        credInfo();
         // 📑 PDF de fin
         const epInfo = () => { const el = m.querySelector('#xp-epdf-info'); if (!el || !endPdf.blob) return;
             epdfPages().then(all => { const pr = epdfPrefs(), sel = epdfSelected(all, pr.pages), d = sel.reduce((a, pg) => a + epdfDur(pg, pr.speed), 0);
@@ -4780,7 +4884,7 @@ function openRecSetup(opts = {}) {
         if (pd) {
             pd.ontoggle = () => { xpPrefs.proOpen = pd.open; saveXpPrefs(); };
             const bind = (id, k, prop) => { const el = m.querySelector(id); el.onchange = el.oninput = () => { o.pro[k] = prop === 'checked' ? el.checked : el.value; }; };
-            bind('#xp-trans', 'trans'); m.querySelector('#xp-subst').onchange = e => setKT({ style: e.target.value }); bind('#xp-sign', 'sign'); bind('#xp-end', 'endOn', 'checked');
+            bind('#xp-trans', 'trans'); m.querySelector('#xp-subst').onchange = e => setKT({ style: e.target.value }); bind('#xp-end', 'endOn', 'checked');
             bind('#xp-endtxt', 'endText'); bind('#xp-norm', 'voiceNorm', 'checked'); bind('#xp-srt', 'srt', 'checked'); bind('#xp-pdf', 'pdf', 'checked');
         }
         m.querySelector('[data-act=cancel]').onclick = () => m.classList.add('hidden');
@@ -7068,6 +7172,8 @@ function xpMakingOf(x) {
     steps.push(['Texte animé', ktName + (KT_KIDS.includes(kt.style) ? ' (taille ' + Math.round((kt.size || 1) * 100) + ' %' + (kt.spark ? ', étoiles' : '') + ')' : '') + ' — ' + (cues.length || scenes.length) + ' ' + (cues.length ? 'sous-titres' : 'textes de scène') + ', ' + words + ' mots.']);
     steps.push(['Son', (music ? 'Musique : ' + music : 'Sans musique') + (o.sfx ? ', bruitages' : '') + (P.pro.voiceNorm ? ', voix équilibrée' : '') + '.']);
     steps.push(['Montage', 'Transitions : ' + trans + (P.pro.endOn ? ', carte de fin « ' + (P.pro.endText || 'Fin') + ' »' : '') + (P.pro.sign ? ', signature « ' + P.pro.sign + ' »' : '') + '.']);
+    const cr = creditsOn(P.pro) ? creditLines(P.pro) : [];
+    if (cr.length) steps.push(['Générique', cr.map(c => (c.role ? c.role + ' : ' : '') + c.name).join(' · ') + '.']);
     if (P.pdfInfo) steps.push(['Document de fin', 'Votre PDF « ' + P.pdfInfo.name + ' » : ' + P.pdfInfo.pages + ' page(s) affichée(s) à la fin, ' + fmtTime(P.pdfInfo.dur) + ' de lecture (vitesse ' + P.pdfInfo.speed + ').']);
     steps.push(['Calcul', 'Vidéo ' + W + '×' + H + ', ' + XP_FPS + ' images/s, H.264' + (acfg && acfg.mux === 'aac' ? ' + son AAC' : ' + son') + ', calculée en ' + fmtTime(secs) + ' sur cet appareil' + (P.dur / secs >= 1.3 ? ' (' + (P.dur / secs).toFixed(1).replace('.', ',') + '× plus vite que la lecture)' : '') + '.']);
     const scList = scenes.map((S, k) => {
@@ -9104,11 +9210,7 @@ function drawRecFrameAt(ctx, W, H, now, F) {
     const prog = (i + 1) / Math.max(1, F.n);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(60 * u, H - 34 * u, W - 120 * u, 6 * u);
     ctx.fillStyle = '#ff6b9d'; ctx.fillRect(60 * u, H - 34 * u, (W - 120 * u) * prog, 6 * u);
-    if (F.sign) {          // signature (chaîne, auteur) en bas à droite
-        ctx.font = '700 ' + Math.round(26 * u) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillText(F.sign, W - 58 * u, H - 54 * u);
-        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(F.sign, W - 60 * u, H - 56 * u);
-    }
+    if (F.sign) drawSignature(ctx, W, H, F.sign, L.x0 + L.side, L.y0 + L.side);   // signature : sur l'image, en bas à droite
 }
 
 // ══════════════════════════════════════════════════════════════════

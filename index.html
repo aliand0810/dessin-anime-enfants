@@ -370,7 +370,8 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .sync-box .vm-head { flex: none; gap: 0.8rem; } .sy-keys { flex: 1; font-size: 0.68rem; color: var(--ink-dim); text-align: right; }
     kbd { display: inline-block; padding: 0 0.3rem; margin: 0 0.1rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; font-size: 0.66rem; background: var(--panel-2); color: var(--ink); }
     .sy-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 1.15fr) minmax(320px, 1fr); gap: 1rem; }
-    .sy-left { display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; font-size: 0.8rem; }
+    .sy-left { display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; font-size: 0.8rem; overflow-y: auto; }
+    .sy-left > :not(.sy-stage) { flex: none; } .sy-main .sy-stage { min-height: 110px; }
     .sy-stage { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; background: #08080d; border-radius: 12px; overflow: hidden; }
     #sy-prev { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
     .sy-stage { position: relative; }
@@ -399,6 +400,13 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .sy-sel { margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid #ffd84d55; font-size: 0.76rem; display: flex; flex-direction: column; gap: 0.35rem; }
     .sy-sel-head { display: flex; align-items: center; gap: 0.4rem; } .sy-sel-head b { white-space: nowrap; color: #ffd84d; }
     .sy-sel-head input[type=text] { flex: 1; min-width: 0; padding: 0.3rem 0.5rem; border-radius: 6px; font: inherit; font-size: 0.82rem; }
+    .sy-sel-text { display: flex; gap: 0.4rem; align-items: flex-start; } .sy-sel-text span { padding-top: 0.35rem; white-space: nowrap; color: var(--ink-dim); }
+    .sy-sel-text textarea { flex: 1; min-width: 0; min-height: 2.6em; resize: vertical; padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid #ffd84d88; background: var(--bg); color: var(--ink); font: inherit; font-size: 0.9rem; line-height: 1.35; }
+    .sy-ed { position: fixed; inset: 4vh max(3vw, calc(50vw - 520px)); z-index: 4100; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 60px rgba(0,0,0,0.6); display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; }
+    .sy-ed textarea { flex: 1; min-height: 200px; width: 100%; resize: none; padding: 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font: inherit; font-size: 1rem; line-height: 1.7; }
+    .sy-ed .sy-ed-opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; align-items: center; font-size: 0.82rem; color: var(--ink-dim); }
+    .sy-ed .vw-modal-actions { margin: 0; }
+    @media (max-width: 640px) { .sy-ed { inset: 0; border-radius: 0; } }
     .sy-sel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; } .sy-sel-row span { font-weight: 700; margin-left: 0.3rem; }
     .sy-sel input[type=number] { width: 5rem; padding: 0.2rem 0.3rem; font-size: 0.76rem; }
     .sy-sel button { border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 6px; padding: 0.2rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.74rem; }
@@ -1328,9 +1336,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.28.1';
+const APP_VERSION = '3.28.2';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.28.2', 'Synchro : texte modifiable partout — grande zone de texte pour la phrase choisie (l\'aperçu suit pendant la frappe), touche E ou double-clic sur l\'aperçu pour corriger la phrase affichée, ✏️ Modifier le texte (tout le texte, une ligne par sous-titre, temps gardés ou recalés sur la voix, mise à jour de l\'histoire en option)'],
     ['3.28.1', 'Synchro : lecture en plein écran avec les réglages en cours, sans devoir enregistrer (bouton ⛶ ou touche F, Échap pour quitter, pause, revoir, avancer)'],
     ['3.28.0', 'Texte adapté à la voix : les sous-titres sont recoupés mot à mot là où la voix respire (jamais sur « et », « le », « qui »), choix coupé selon la voix ou selon les phrases, mots réellement dits avec 1min.ai ; thèmes de couleur de la plateforme (Nuit, Océan, Forêt, Soleil, Bonbon, Ardoise, Clair, Papier, Auto) et couleurs personnelles'],
     ['3.27.0', 'Synchro pro : sous-titres courts calés sur les pauses, phrases cliquables sur la ligne de temps (panneau de réglage, écoute, couper, fusionner), blocs déplaçables avec aimant sur la voix, repères 🔒 respectés par le recalage automatique'],
@@ -2720,7 +2729,7 @@ async function openSyncEditor() {
     const FMT = { square: [720, 720], tiktok: [540, 960], youtube: [960, 540], instagram: [640, 800] };
     SY.fmt = FMT[xpPrefs.format] ? xpPrefs.format : 'square';
     m.innerHTML = '<div class="vm-box sync-box"><div class="vm-head"><b>🎚️ Caler l\'audio, les images et le texte</b>' +
-            '<span class="sy-keys">Raccourcis : <kbd>Espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> ±1 s · <kbd>I</kbd> image suivante · <kbd>P</kbd> phrase suivante · <kbd>H</kbd> cacher le texte</span>' +
+            '<span class="sy-keys">Raccourcis : <kbd>Espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> ±1 s · <kbd>E</kbd> modifier la phrase · <kbd>I</kbd> image suivante · <kbd>P</kbd> phrase suivante · <kbd>H</kbd> cacher le texte</span>' +
             '<button type="button" data-x title="Fermer">✕</button></div>' +
         '<div class="sy-main"><div class="sy-left">' +
             '<div class="sy-fmts">' + [['square', '1:1'], ['tiktok', '9:16'], ['youtube', '16:9'], ['instagram', '4:5']].map(([k, l]) => '<button type="button" data-fmt="' + k + '"' + (k === SY.fmt ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
@@ -2730,6 +2739,7 @@ async function openSyncEditor() {
                 '<label class="board-check"><input type="checkbox" id="sy-show"' + (SY.sync.showText ? ' checked' : '') + '> 💬 Texte affiché</label></div>' +
             '<div class="sy-tap">' + (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici <kbd>I</kbd></button>' : '') +
                 '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici <kbd>P</kbd></button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici <kbd>H</kbd></button>' +
+                '<button type="button" class="btn-mini" id="sy-edit-all" title="Modifier tout le texte d\'un coup, une phrase par ligne">✏️ Modifier le texte</button>' +
                 '<span class="sy-fit"><button type="button" class="btn-mini sy-magic" id="sy-magic" title="Écoute les pauses de votre voix et y adapte le texte (les phrases 🔒 restent en place)">🪄 Adapter le texte à la voix</button>' +
                 '<select id="sy-cut" title="Comment couper le texte en sous-titres"><option value="voice">✂ Coupé là où la voix respire</option><option value="text">✂ Coupé aux phrases du texte</option></select>' +
                 (omReady() ? '<button type="button" class="btn-mini" id="sy-heard" title="1min.ai écoute l\'audio et écrit les mots réellement dits (utilise des crédits)">📝 Mots réellement dits (1min.ai)</button>' : '') + '</span></div>' +
@@ -2906,7 +2916,7 @@ async function openSyncEditor() {
         selBox.classList.remove('hidden');
         selBox.innerHTML = '<div class="sy-sel-head"><b>Phrase ' + (SY.sel + 1) + ' / ' + S.subs.length + '</b>' +
             '<button type="button" data-s="prev" title="Phrase précédente">◀</button><button type="button" data-s="next" title="Phrase suivante">▶</button>' +
-            '<input type="text" data-s="text" value="' + esc(sb.text) + '"></div>' +
+            '</div><div class="sy-sel-text"><span>✏️ Texte</span><textarea data-s="text" rows="2" placeholder="Texte de cette phrase">' + esc(sb.text) + '</textarea></div>' +
             '<div class="sy-sel-row"><span>Début</span><button type="button" data-s="t-">−0,1</button><input type="number" step="0.05" data-s="t" value="' + sb.t.toFixed(2) + '"><button type="button" data-s="t+">+0,1</button><button type="button" data-s="t-here" title="Début à la tête de lecture ( [ )">⏱ [</button>' +
             '<span>Fin</span><button type="button" data-s="e-">−0,1</button><input type="number" step="0.05" data-s="end" value="' + sb.end.toFixed(2) + '"><button type="button" data-s="e+">+0,1</button><button type="button" data-s="e-here" title="Fin à la tête de lecture ( ] )">⏱ ]</button></div>' +
             '<div class="sy-sel-row"><button type="button" data-s="play" class="pri">▶ Écouter la phrase <kbd>Entrée</kbd></button>' +
@@ -2942,9 +2952,16 @@ async function openSyncEditor() {
         if (!['eye'].includes(act)) sb.lock = true;
         tidy(); syncRows(); renderSel();
     });
+    // texte modifié : aperçu, ligne de temps et liste suivent pendant la frappe
+    selBox.addEventListener('input', e => {
+        const el = e.target, sb = SY.sync.subs[SY.sel]; if (!sb || el.dataset.s !== 'text') return;
+        sb.text = el.value.replace(/\s*\n\s*/g, ' ');
+        const row = m.querySelector('[data-sub="' + SY.sel + '"] textarea'); if (row) row.value = sb.text;
+    });
+    selBox.addEventListener('keydown', e => { if (e.target.dataset.s === 'text' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.blur(); } });
     selBox.addEventListener('change', e => {
         const el = e.target, sb = SY.sync.subs[SY.sel]; if (!sb) return;
-        if (el.dataset.s === 'text') sb.text = el.value.trim();
+        if (el.dataset.s === 'text') { sb.text = el.value.replace(/\s+/g, ' ').trim(); if (!sb.text) { showToast('Phrase vide : utilisez ✕ pour la supprimer', 'warn'); } }
         else if (el.dataset.s === 't' || el.dataset.s === 'end') { const v = parseFloat(el.value); if (isFinite(v)) { sb[el.dataset.s] = v; sb.lock = true; } }
         tidy(); syncRows(); renderSel();
     });
@@ -2963,6 +2980,7 @@ async function openSyncEditor() {
         else if (k === '[' && sb) { sb.t = now(); sb.lock = true; tidy(); syncRows(); renderSel(); }
         else if (k === ']' && sb) { sb.end = now(); sb.lock = true; tidy(); syncRows(); renderSel(); }
         else if (k === 'i' && tapImgBtn()) tapImgBtn().click();
+        else if (k === 'e') { e.preventDefault(); editCurrent(); }
         else if (k === 'p') document.getElementById('sy-tap-sub').click();
         else if (k === 'h') document.getElementById('sy-tap-hide').click();
     };
@@ -3022,7 +3040,61 @@ async function openSyncEditor() {
     fsSeek.onclick = e => e.stopPropagation();
     stage.addEventListener('mousemove', () => { if (SY.full) fsShowUI(); });
     cv.addEventListener('click', () => { if (!SY.full) return; if (stage.classList.contains('ui') || a.paused) fsToggle(); else fsShowUI(); });
-    cv.addEventListener('dblclick', () => { if (SY.full) fsExit(); else fsEnter(); });
+    cv.addEventListener('dblclick', () => { if (SY.full) fsExit(); else editCurrent(); });
+    // ✏️ modifier la phrase affichée (ou choisie)
+    function editCurrent() {
+        const S = SY.sync, t = now();
+        let k = S.subs.findIndex(x => t >= x.t && t < x.end);
+        if (k < 0) k = SY.sel >= 0 ? SY.sel : S.subs.findIndex(x => x.t > t);
+        if (k < 0) { showToast('Aucune phrase ici', 'warn'); return; }
+        a.pause(); selectSub(k, true);
+        const ta = selBox.querySelector('textarea[data-s=text]'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    }
+    // ✏️ tout le texte d'un coup : une phrase par ligne
+    document.getElementById('sy-edit-all').onclick = () => {
+        a.pause();
+        const S = SY.sync, box = m.querySelector('.sync-box');
+        const ed = document.createElement('div'); ed.className = 'sy-ed';
+        const lines = S.subs.map(x => x.text);
+        ed.innerHTML = '<b>✏️ Modifier le texte <small style="font-weight:400;color:var(--ink-dim)">— une ligne = un sous-titre</small></b>' +
+            '<textarea spellcheck="true"></textarea>' +
+            '<div class="sy-ed-opts"><span id="sy-ed-info"></span>' +
+            '<label class="board-check"><input type="checkbox" id="sy-ed-refit"> 🪄 Recaler les temps sur la voix <small>(chaque ligne reste un sous-titre)</small></label>' +
+            '<label class="board-check"><input type="checkbox" id="sy-ed-story"> 📖 Mettre aussi à jour le texte de l\'histoire</label></div>' +
+            '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-ed="x">Annuler</button><button type="button" class="vw-play" data-ed="ok">✓ Appliquer</button></div>';
+        box.appendChild(ed);
+        const ta = ed.querySelector('textarea'), refit = ed.querySelector('#sy-ed-refit'), info = ed.querySelector('#sy-ed-info');
+        ta.value = lines.join('\n');
+        const upd = () => {
+            const n = ta.value.split('\n').map(x => x.trim()).filter(Boolean).length;
+            const same = n === S.subs.length;
+            if (!refit.dataset.touched) refit.checked = !same;
+            info.textContent = same ? n + ' lignes : chaque ligne garde ses temps' : n + ' lignes au lieu de ' + S.subs.length + (refit.checked ? ' : les temps seront recalés sur la voix' : ' : temps répartis sur les phrases existantes');
+        };
+        refit.onchange = () => { refit.dataset.touched = '1'; upd(); };
+        ta.oninput = upd; upd(); ta.focus();
+        ed.addEventListener('keydown', e => e.stopPropagation());
+        ed.querySelector('[data-ed=x]').onclick = () => ed.remove();
+        ed.querySelector('[data-ed=ok]').onclick = () => {
+            const nl = ta.value.split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+            if (!nl.length) { showToast('Le texte est vide', 'warn'); return; }
+            if (ed.querySelector('#sy-ed-story').checked) { const idea = document.getElementById('idea-input'); idea.value = nl.join(' '); idea.dispatchEvent(new Event('input')); }
+            if (refit.checked) {
+                // vos lignes restent des sous-titres : seuls leurs temps sont posés sur les pauses de la voix
+                S.subs = alignTextToVoice(buf, nl).map(x => ({ ...x, hidden: false, lock: false }));
+                if (SY.n > 1 && !SY.imgTouched) S.scenes = xpVoiceBounds(S.subs, dur, list.map(it => narrationOf(it.sc).length));
+            } else if (nl.length === S.subs.length) {
+                nl.forEach((tx, i) => { if (S.subs[i].text !== tx) { S.subs[i].text = tx; } });
+            } else {
+                // autant de lignes que possible gardent leur place, le reste se partage le temps de la voix
+                const t0 = S.subs.length ? S.subs[0].t : 0, t1 = S.subs.length ? S.subs[S.subs.length - 1].end : dur;
+                const tot = nl.reduce((n, x) => n + x.length, 0) || 1; let t = t0;
+                S.subs = nl.map(tx => { const d = (t1 - t0) * tx.length / tot, o = { t, end: t + d, text: tx, hidden: false, lock: false }; t += d; return o; });
+            }
+            ed.remove(); SY.sel = -1; tidy(); syncRows(); renderSel();
+            showToast('Texte modifié ✓ — regardez le résultat avec ⛶ Plein écran, puis 💾 Enregistrez', 'success', 4500);
+        };
+    };
     SY.fsChange = () => { if (SY.full && !(document.fullscreenElement || document.webkitFullscreenElement) && SY._wasNative) fsExit(); SY._wasNative = !!(document.fullscreenElement || document.webkitFullscreenElement); };
     document.addEventListener('fullscreenchange', SY.fsChange); document.addEventListener('webkitfullscreenchange', SY.fsChange);
     playBtn.onclick = () => { if (a.paused) a.play().catch(() => {}); else a.pause(); };

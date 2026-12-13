@@ -373,6 +373,20 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .sy-left { display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; font-size: 0.8rem; }
     .sy-stage { flex: 1; min-height: 180px; display: flex; align-items: center; justify-content: center; background: #08080d; border-radius: 12px; overflow: hidden; }
     #sy-prev { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
+    .sy-stage { position: relative; }
+    .sy-fs-btn { position: absolute; right: 8px; top: 8px; z-index: 2; padding: 0.35rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.55); color: #fff; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .sy-fs-bar { display: none; }
+    /* ⛶ lecture plein écran de la synchro en cours (sans l'enregistrer) */
+    .sy-stage.sy-full { position: fixed; inset: 0; z-index: 4000; border-radius: 0; background: #000; min-height: 0; height: 100vh; height: 100dvh; cursor: none; }
+    .sy-stage.sy-full.ui { cursor: default; }
+    .sy-stage.sy-full #sy-prev { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; object-fit: contain; }
+    .sy-stage.sy-full .sy-fs-btn { display: none; }
+    .sy-stage.sy-full .sy-fs-bar { display: flex; position: absolute; left: 0; right: 0; bottom: 0; gap: 0.7rem; align-items: center; padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,0.85)); color: #fff; opacity: 0; transition: opacity 0.3s; }
+    .sy-stage.sy-full.ui .sy-fs-bar { opacity: 1; }
+    .sy-fs-bar button { padding: 0.5rem 0.9rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.12); color: #fff; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .sy-fs-bar input[type=range] { flex: 1; accent-color: var(--c1); }
+    .sy-fs-bar span { font-variant-numeric: tabular-nums; font-size: 0.85rem; white-space: nowrap; }
+    @media (max-width: 640px) { .sy-stage.sy-full .sy-fs-bar { flex-wrap: wrap; gap: 0.5rem; } .sy-fs-bar input[type=range] { order: -1; flex: 1 1 100%; } .sy-fs-bar span { flex: 1; text-align: center; } }
     .sy-fmts, .sy-tabs { display: flex; gap: 0.3rem; flex-wrap: wrap; }
     .sy-fmts button, .sy-tabs button { border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); border-radius: 8px; padding: 0.25rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.76rem; font-weight: 600; }
     .sy-fmts button.on, .sy-tabs button.on { background: var(--c1); border-color: var(--c1); color: #fff; }
@@ -1314,9 +1328,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.28.0';
+const APP_VERSION = '3.28.1';
 const APP_DATE = '13/12/2026';
 const CHANGELOG = [
+    ['3.28.1', 'Synchro : lecture en plein écran avec les réglages en cours, sans devoir enregistrer (bouton ⛶ ou touche F, Échap pour quitter, pause, revoir, avancer)'],
     ['3.28.0', 'Texte adapté à la voix : les sous-titres sont recoupés mot à mot là où la voix respire (jamais sur « et », « le », « qui »), choix coupé selon la voix ou selon les phrases, mots réellement dits avec 1min.ai ; thèmes de couleur de la plateforme (Nuit, Océan, Forêt, Soleil, Bonbon, Ardoise, Clair, Papier, Auto) et couleurs personnelles'],
     ['3.27.0', 'Synchro pro : sous-titres courts calés sur les pauses, phrases cliquables sur la ligne de temps (panneau de réglage, écoute, couper, fusionner), blocs déplaçables avec aimant sur la voix, repères 🔒 respectés par le recalage automatique'],
     ['3.26.0', 'Synchro : grande fenêtre, grand aperçu au format choisi (1:1, 9:16, 16:9, 4:5), ligne de temps avec la forme de la voix (clic pour aller, bords à glisser, zoom), onglets Images / Texte, raccourcis clavier'],
@@ -2688,7 +2703,7 @@ async function openSyncEditor() {
     const story = state.images.length > 0;
     const src = SY.src = xpSource(story ? 'story' : 'photo');
     const list = src.samePic ? [src.list[0]] : src.list;
-    SY.n = list.length; SY.title = src.title;
+    SY.n = list.length; SY.title = src.title; SY.full = false; SY._wasNative = false;
     SY.imgs = await loadBoardImages(list.map((x, k) => ({ url: x.url, localUrl: x.url, sceneIndex: k })));
     // point de départ : la synchro enregistrée, sinon le calage automatique
     const auto = voiceSubtitlesAuto(dur);
@@ -2709,8 +2724,9 @@ async function openSyncEditor() {
             '<button type="button" data-x title="Fermer">✕</button></div>' +
         '<div class="sy-main"><div class="sy-left">' +
             '<div class="sy-fmts">' + [['square', '1:1'], ['tiktok', '9:16'], ['youtube', '16:9'], ['instagram', '4:5']].map(([k, l]) => '<button type="button" data-fmt="' + k + '"' + (k === SY.fmt ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>' +
-            '<div class="sy-stage"><canvas id="sy-prev"></canvas></div>' +
-            '<div class="sy-row"><button type="button" class="vw-play" id="sy-play">▶ Écouter</button><span id="sy-time">0:00.0 / ' + fmtSec(dur) + '</span>' +
+            '<div class="sy-stage" id="sy-stage"><canvas id="sy-prev"></canvas><button type="button" class="sy-fs-btn" id="sy-fs" title="Regarder en plein écran avec les réglages actuels, sans les enregistrer (F)">⛶ Plein écran</button>' +
+                '<div class="sy-fs-bar"><button type="button" id="sy-fs-play">⏸ Pause</button><button type="button" id="sy-fs-restart" title="Revoir depuis le début">⏮</button><input type="range" id="sy-fs-seek" min="0" max="' + dur.toFixed(2) + '" step="0.01" value="0"><span id="sy-fs-time"></span><button type="button" id="sy-fs-exit">✕ Quitter</button></div></div>' +
+            '<div class="sy-row"><button type="button" class="vw-play" id="sy-play">▶ Écouter</button><button type="button" class="vw-ghost" id="sy-fs2" title="Lecture en plein écran avec les réglages actuels, sans enregistrer (F)">⛶ Plein écran</button><span id="sy-time">0:00.0 / ' + fmtSec(dur) + '</span>' +
                 '<label class="board-check"><input type="checkbox" id="sy-show"' + (SY.sync.showText ? ' checked' : '') + '> 💬 Texte affiché</label></div>' +
             '<div class="sy-tap">' + (SY.n > 1 ? '<button type="button" class="btn-mini" id="sy-tap-img">🖼 Image suivante ici <kbd>I</kbd></button>' : '') +
                 '<button type="button" class="btn-mini" id="sy-tap-sub">💬 Phrase suivante ici <kbd>P</kbd></button><button type="button" class="btn-mini" id="sy-tap-hide">🙈 Cacher le texte ici <kbd>H</kbd></button>' +
@@ -2936,6 +2952,10 @@ async function openSyncEditor() {
     SY.keys = e => {
         if (m.classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return;
         const k = e.key.toLowerCase(), S = SY.sync, sb = S.subs[SY.sel];
+        if (SY.full && k === 'escape') { e.preventDefault(); fsExit(); return; }
+        if (k === 'f') { e.preventDefault(); SY.full ? fsExit() : fsEnter(); return; }
+        if (SY.full && k === ' ') { e.preventDefault(); fsToggle(); return; }
+        if (SY.full) return;
         if (k === ' ') { e.preventDefault(); SY.stopAt = null; playBtn.click(); }
         else if (k === 'arrowleft' || k === 'arrowright') { e.preventDefault(); a.currentTime = Math.max(0, Math.min(dur, now() + (k === 'arrowleft' ? -1 : 1) * (e.shiftKey ? 5 : e.altKey ? 0.1 : 1))); }
         else if (k === 'arrowup' || k === 'arrowdown') { e.preventDefault(); if (S.subs.length) { selectSub(Math.max(0, Math.min(S.subs.length - 1, (SY.sel < 0 ? 0 : SY.sel) + (k === 'arrowup' ? -1 : 1)))); a.currentTime = S.subs[SY.sel].t; } }
@@ -2956,6 +2976,7 @@ async function openSyncEditor() {
         if (sub) { const w = xpWordTimes(sub.text, sub.t, Math.max(0.3, sub.end - sub.t)); w.forEach((x, i) => { if (x <= t) wi = i; }); }
         drawRecFrameAt(g, cv.width, cv.height, t * 1000, { i: k, n: SY.n, pic: SY.imgs[k], sc: { narration: '' }, sceneT0: (SY.n > 1 ? S.scenes[k] : 0) * 1000 - 600, title: SY.title, mode: 'photo', phase: 'idle', dialogIdx: -1, wordIdx: wi, text: sub ? sub.text : '', kbDur: 14 });
         document.getElementById('sy-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur);
+        if (SY.full) { document.getElementById('sy-fs-time').textContent = fmtSec(t) + ' / ' + fmtSec(dur); const fk = document.getElementById('sy-fs-seek'); if (document.activeElement !== fk) fk.value = t; }
         if (SY.stopAt != null && t >= SY.stopAt) { a.pause(); SY.stopAt = null; }
         const sk = document.getElementById('sy-seek'); if (document.activeElement !== sk) sk.value = t;
         if (!drag && !a.paused && (t > view.a + view.span * 0.85 || t < view.a)) view.a = Math.max(0, Math.min(dur - view.span, t - view.span * 0.2));
@@ -2966,8 +2987,44 @@ async function openSyncEditor() {
     };
     cancelAnimationFrame(SY.raf); SY.raf = requestAnimationFrame(draw);
     const playBtn = document.getElementById('sy-play');
-    a.onplay = () => { playBtn.textContent = '⏸ Pause'; };
-    a.onpause = a.onended = () => { playBtn.textContent = '▶ Écouter'; };
+    a.onplay = () => { playBtn.textContent = '⏸ Pause'; const f = document.getElementById('sy-fs-play'); if (f) f.textContent = '⏸ Pause'; };
+    a.onpause = a.onended = () => { playBtn.textContent = '▶ Écouter'; const f = document.getElementById('sy-fs-play'); if (f) f.textContent = '▶ Lecture'; if (SY.full) fsShowUI(true); };
+    // ── ⛶ plein écran : la synchro telle qu'elle est réglée, sans l'enregistrer ──
+    const stage = document.getElementById('sy-stage');
+    let uiTimer = 0;
+    const fsShowUI = (keep) => { stage.classList.add('ui'); clearTimeout(uiTimer); if (!keep && !a.paused) uiTimer = setTimeout(() => stage.classList.remove('ui'), 2500); };
+    const fsToggle = () => { if (a.paused) { if (now() >= dur - 0.05) a.currentTime = 0; SY.stopAt = null; a.play().catch(() => {}); fsShowUI(); } else { a.pause(); fsShowUI(true); } };
+    const fsSize = big => { const [w, h] = FMT[SY.fmt]; const k = big ? Math.min(2, Math.max(1, Math.max(screen.width / w, screen.height / h) * (devicePixelRatio > 1 ? 1 : 0.75))) : 1; cv.width = Math.round(w * k); cv.height = Math.round(h * k); };
+    function fsEnter() {
+        if (SY.full) return;
+        SY.full = true; SY.stopAt = null;
+        stage.classList.add('sy-full'); fsSize(true);
+        const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+        if (req) try { const r = req.call(stage); if (r && r.catch) r.catch(() => {}); } catch (e) {}
+        if (now() >= dur - 0.3) a.currentTime = 0;
+        a.play().catch(() => {}); fsShowUI();
+    }
+    function fsExit() {
+        if (!SY.full) return;
+        SY.full = false; clearTimeout(uiTimer);
+        stage.classList.remove('sy-full', 'ui'); fsSize(false); a.pause();
+        const fe = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fe) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
+    }
+    SY.fsExit = fsExit;
+    document.getElementById('sy-fs').onclick = fsEnter;
+    document.getElementById('sy-fs2').onclick = fsEnter;
+    document.getElementById('sy-fs-exit').onclick = e => { e.stopPropagation(); fsExit(); };
+    document.getElementById('sy-fs-play').onclick = e => { e.stopPropagation(); fsToggle(); };
+    document.getElementById('sy-fs-restart').onclick = e => { e.stopPropagation(); a.currentTime = 0; if (a.paused) a.play().catch(() => {}); fsShowUI(); };
+    const fsSeek = document.getElementById('sy-fs-seek');
+    fsSeek.oninput = e => { a.currentTime = parseFloat(e.target.value) || 0; fsShowUI(); };
+    fsSeek.onclick = e => e.stopPropagation();
+    stage.addEventListener('mousemove', () => { if (SY.full) fsShowUI(); });
+    cv.addEventListener('click', () => { if (!SY.full) return; if (stage.classList.contains('ui') || a.paused) fsToggle(); else fsShowUI(); });
+    cv.addEventListener('dblclick', () => { if (SY.full) fsExit(); else fsEnter(); });
+    SY.fsChange = () => { if (SY.full && !(document.fullscreenElement || document.webkitFullscreenElement) && SY._wasNative) fsExit(); SY._wasNative = !!(document.fullscreenElement || document.webkitFullscreenElement); };
+    document.addEventListener('fullscreenchange', SY.fsChange); document.addEventListener('webkitfullscreenchange', SY.fsChange);
     playBtn.onclick = () => { if (a.paused) a.play().catch(() => {}); else a.pause(); };
     document.getElementById('sy-seek').oninput = e => { a.currentTime = parseFloat(e.target.value) || 0; };
     document.getElementById('sy-show').onchange = e => { SY.sync.showText = e.target.checked; };
@@ -3062,7 +3119,7 @@ async function openSyncEditor() {
         tidy(); syncRows();
     });
     m.querySelector('.sy-lists').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { const row = e.target.closest('[data-sub]'); if (row) SY.sync.subs[+row.dataset.sub].text = e.target.value; } });
-    const close = () => { cancelAnimationFrame(SY.raf); a.pause(); document.removeEventListener('keydown', SY.keys); m.classList.add('hidden'); m.innerHTML = ''; };
+    const close = () => { if (SY.full) fsExit(); document.removeEventListener('fullscreenchange', SY.fsChange); document.removeEventListener('webkitfullscreenchange', SY.fsChange); cancelAnimationFrame(SY.raf); a.pause(); document.removeEventListener('keydown', SY.keys); m.classList.add('hidden'); m.innerHTML = ''; };
     m.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
     document.getElementById('sy-auto').onclick = async () => {
         if (!confirm('Revenir au calage automatique (vos réglages seront perdus) ?')) return;

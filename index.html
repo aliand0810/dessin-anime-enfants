@@ -862,6 +862,8 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .video-fallback-banner.is-empty { border-color: var(--error); background: rgba(231, 76, 60, 0.12); }
     .video-fallback-banner .vfb-acts { display: flex; flex-wrap: wrap; gap: 0.45rem; }
     .video-fallback-banner .btn-mini { margin: 0; }
+    .bottom-gemini-bar { margin: 1rem 0 0.5rem; display: flex; justify-content: center; }
+    .bottom-gemini-bar .btn-primary { width: 100%; max-width: 460px; padding: 0.85rem 1.2rem; font-size: 0.92rem; }
     .fix-box { width: min(560px, 100%); overflow-y: auto; font-size: 0.82rem; }
     .fix-top { display: flex; gap: 0.7rem; align-items: flex-start; } .fix-top img { width: 130px; height: 130px; object-fit: cover; border-radius: 8px; flex: none; }
     .fix-lbl { font-weight: 700; margin-top: 0.3rem; } .fix-chars { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
@@ -1356,6 +1358,10 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     </div></div>
 </div>
 
+<div class="bottom-gemini-bar" id="bottom-gemini-bar">
+    <button type="button" class="btn-primary" id="gemini-bottom-btn" disabled title="Anime chaque image en clip vidéo avec Gemini (gemini-omni-1.2-flash)">🌟 Générer les images vidéo par Gemini</button>
+</div>
+
 </main>
 <aside class="side-col" id="side-col"></aside>
 </div>
@@ -1433,9 +1439,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.32.2';
+const APP_VERSION = '3.32.3';
 const APP_DATE = '20/12/2026';
 const CHANGELOG = [
+    ['3.32.3', 'Bouton direct « 🌟 Générer les images vidéo par Gemini » ajouté tout en bas de l\'espace de création pour animer vos images avec Gemini Video en un clic'],
     ['3.32.2', 'Agnes vidéo (keyframe) corrigé : suppression de aspect_ratio refusé par l\'API Agnes (le format suit l\'image d\'entrée) + affichage du moteur vidéo actif dans les journaux et le bandeau de secours'],
     ['3.32.1', 'Gemini Video corrigé : appel synchrone conforme à gemini-omni-1.2-flash (sans paramètre background non pris en charge), lecture étendue de la réponse vidéo (steps / outputs), affichage clair des erreurs (ex. palier payant Google AI Studio requis) et ouverture auto des images sur les projets existants'],
     ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + fournisseur 🌟 Gemini Video (gemini-omni-1.2-flash via votre compte Google) + étape ✨ Améliorer chaque image générée'],
@@ -1893,6 +1900,11 @@ function updateReadBtn() {
         v.disabled = !can;
         v.classList.toggle('ready', can);
         v.textContent = xp.busy ? '⏳ Vidéo…' : '🎥 Vidéo MP4';
+    }
+    const gb = document.getElementById('gemini-bottom-btn');
+    if (gb) {
+        gb.disabled = !n || state.isRunning;
+        gb.textContent = state.isRunning ? '⏳ Génération en cours…' : '🌟 Générer les images vidéo par Gemini';
     }
 }
 
@@ -10430,9 +10442,24 @@ function downloadBoard() {
 }
 
 // À partir d'une BD/planche ou d'images importées : lancer seulement l'étape vidéo IA
-async function animateFromImages() {
+async function animateFromImages(forceProvider) {
     if (state.isRunning) return;
     if (state.images.length < 1) { showToast('Aucune image à animer', 'warn'); return; }
+    if (forceProvider === 'gemini') {
+        if (!geminiReady()) {
+            if (document.body.classList.contains('hide-left')) document.getElementById('tog-left').click();
+            const b = document.getElementById('gemini-box');
+            if (b) { b.open = true; b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            showToast('Ajoutez d\'abord votre clé API Gemini (ou compte Google) en haut à gauche', 'warn', 4500);
+            return;
+        }
+        const ve = document.getElementById('video-engine');
+        if (ve && ve.value !== 'gemini') {
+            ve.value = 'gemini';
+            updateEnginesSummary();
+            saveUiState();
+        }
+    }
     if (!videoReady()) { showToast(videoMissingMsg(), 'error'); return; }
     if (videoProvider() === 'agnes' && sortedImages().some(im => !im.hosted && !/^https?:/.test(im.url || '')) && !imgbbKey()) {
         const k = await uiModal({
@@ -10680,8 +10707,9 @@ function stopAllVideos() {
     ['opt-bubbles', 'opt-captions', 'opt-titlebar'].forEach(id => document.getElementById(id).addEventListener('change', composeBoard));
     document.getElementById('board-recompose-btn').addEventListener('click', composeBoard);
     document.getElementById('board-download-btn').addEventListener('click', downloadBoard);
-    document.getElementById('board-animate-btn').addEventListener('click', animateFromImages);
-    document.getElementById('images-animate-btn').addEventListener('click', animateFromImages);
+    document.getElementById('board-animate-btn').addEventListener('click', () => animateFromImages());
+    document.getElementById('images-animate-btn').addEventListener('click', () => animateFromImages());
+    document.getElementById('gemini-bottom-btn').addEventListener('click', () => animateFromImages('gemini'));
     document.getElementById('images-mp4-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
     document.getElementById('multi-img-file').addEventListener('change', e => { const fs = e.target.files; importUserImages(fs, false); e.target.value = ''; });
     document.getElementById('add-imgs-file').addEventListener('change', e => { const fs = e.target.files; importUserImages(fs, true); e.target.value = ''; });

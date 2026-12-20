@@ -924,6 +924,17 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
         <div class="om-msg hidden" id="om-msg"></div>
         <div class="voice-note">Les images et vidéos sont facturées en crédits sur votre compte 1min.ai.</div>
     </details>
+    <details class="claude-box" id="gemini-box">
+        <summary>🌟 Gemini Video (Google) <span id="gemini-state">non configuré</span></summary>
+        <div class="voice-note">Anime vos images en clips vidéo avec <b>Gemini Omni 1.2 Flash</b> (<code>gemini-omni-1.2-flash</code>) via votre compte Google.</div>
+        <input type="password" class="api-key-input" id="gemini-key-input" placeholder="Clé API Gemini (AIza…)" autocomplete="off" spellcheck="false">
+        <div class="bk-actions" style="margin-bottom:0.35rem">
+            <button type="button" class="api-save-btn" id="gemini-save-btn" style="flex:1">Enregistrer et tester</button>
+            <button type="button" class="btn-mini" id="gemini-oauth-btn" title="Connexion directe via votre compte Google (OAuth 2.0)">🔑 Compte Google</button>
+        </div>
+        <div class="om-msg hidden" id="gemini-msg"></div>
+        <div class="voice-note">Créez votre clé sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (elle reste sur cet appareil et n'est envoyée qu'à Google) ou connectez votre compte Google OAuth.</div>
+    </details>
     <details class="claude-box" id="claude-box">
         <summary>🤖 Claude (Anthropic) <span id="claude-state">non configuré</span></summary>
         <input type="password" class="api-key-input" id="claude-key-input" placeholder="Clé API Anthropic (sk-ant-…)" autocomplete="off" spellcheck="false">
@@ -1043,6 +1054,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
             <label class="control-label">Animer les vidéos avec</label>
             <select id="video-engine">
                 <option value="agnes">Agnes</option>
+                <option value="gemini">🌟 Gemini Video — gemini-omni-1.2-flash (votre compte Google)</option>
                 <optgroup label="1min.ai">
                     <option value="1min:kling">1min.ai — Kling (image → vidéo, mouvements naturels)</option>
                     <option value="1min:hailuo">1min.ai — Hailuo (image → vidéo, très fluide)</option>
@@ -1424,7 +1436,7 @@ const PROJECT_KEY = 'dessin_anime_last_project';
 const APP_VERSION = '3.32.0';
 const APP_DATE = '20/12/2026';
 const CHANGELOG = [
-    ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + étape ✨ Améliorer chaque image générée (automatique ou par image avec ↶ pour comparer)'],
+    ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + fournisseur 🌟 Gemini Video (gemini-omni-1.2-flash via votre compte Google) + étape ✨ Améliorer chaque image générée'],
     ['3.31.1', 'Générique de fin avec les noms des réalisateurs (une ligne par personne : Rôle : Nom), affiché après l\'histoire avec « Une création © signature » ; la signature est maintenant bien visible sur chaque image (pastille en bas à droite de l\'image) et se règle directement dans la fenêtre Vidéo MP4'],
     ['3.31.0', 'Mon PDF à la fin de la vidéo : importez votre document (comment la vidéo a été réalisée), ses pages s\'affichent à la fin, faciles à lire — texte agrandi remis en gros caractères avec la ligne en cours surlignée et défilement automatique, ou page zoomée qui défile, marges blanches retirées, temps de lecture calculé selon le nombre de mots (lent, normal, rapide), choix des pages, aperçu avant de créer la vidéo, musique qui continue'],
     ['3.30.0', 'Fiche de réalisation : à la fin de chaque vidéo, un PDF illustré explique comment elle a été faite (étapes, voix, synchro, texte animé, son, montage, calcul, frise des images, scène par scène avec images, textes et descriptions, personnages, crédits) ; résumé « Comment cette vidéo a été réalisée » dans la fenêtre de fin et dans Mes vidéos, bouton 📑 pour retélécharger la fiche, option pour la télécharger automatiquement'],
@@ -2340,7 +2352,7 @@ const OM_VIDEO_MODELS = [
     ['seedance', 'Seedance 2.0 Fast — rapide, image de référence']
 ];
 const imageProvider = () => { const v = (document.getElementById('image-engine') || {}).value || 'agnes'; return v.startsWith('1min') ? '1min' : 'agnes'; };
-const videoProvider = () => { const v = (document.getElementById('video-engine') || {}).value || 'agnes'; return v.startsWith('1min') ? '1min' : 'agnes'; };
+const videoProvider = () => { const v = (document.getElementById('video-engine') || {}).value || 'agnes'; return v.startsWith('1min') ? '1min' : v === 'gemini' ? 'gemini' : 'agnes'; };
 const omImageModel = () => { const v = ((document.getElementById('image-engine') || {}).value || '').replace(/^1min:/, ''); return v === 'custom' ? (om.customImage || '').trim() : v; };
 const omVideoModel = () => ((document.getElementById('video-engine') || {}).value || '').replace(/^1min:/, '');
 
@@ -2505,6 +2517,185 @@ async function omVideo(startImg, endImg, prompt, index) {
     return { videoUrl, elapsed: r.elapsed };
 }
 
+// ══════════════════════════════════════════════════════════════════
+// GEMINI VIDEO (Google) : animation image → vidéo via gemini-omni-1.2-flash
+// ══════════════════════════════════════════════════════════════════
+const GEMINI_KEY_LS = 'da_gemini_key';
+const GEMINI_OAUTH_LS = 'da_gemini_oauth';
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const GEMINI_VIDEO_MODEL = 'gemini-omni-1.2-flash';
+const GEMINI_SCOPE = 'https://www.googleapis.com/auth/generative-language';
+const gem = (() => {
+    const base = { token: '', exp: 0, projectId: '', connected: false };
+    try { return Object.assign(base, JSON.parse(localStorage.getItem(GEMINI_OAUTH_LS) || '{}'), { token: '', exp: 0 }); }
+    catch (e) { return base; }
+})();
+const saveGemOAuth = () => { try { localStorage.setItem(GEMINI_OAUTH_LS, JSON.stringify({ projectId: gem.projectId || '', connected: !!gem.connected })); } catch (e) {} };
+const getGeminiKey = () => { try { return (localStorage.getItem(GEMINI_KEY_LS) || '').trim(); } catch (e) { return ''; } };
+const geminiReady = () => !!getGeminiKey() || (!!gem.token && Date.now() < gem.exp - 60000);
+
+function geminiSay(text, ok) {
+    const box = document.getElementById('gemini-msg'), st = document.getElementById('gemini-state');
+    if (box) { box.textContent = text; box.classList.toggle('hidden', !text); box.classList.toggle('ok', !!ok); }
+    if (st) { st.textContent = ok ? '✓ prêt' : (text ? '⚠️ à corriger' : 'non configuré'); st.classList.toggle('ok', !!ok); }
+}
+async function geminiOAuthToken(interactive) {
+    if (gem.token && Date.now() < gem.exp - 60000) return gem.token;
+    let cid = bk.drive && bk.drive.clientId;
+    if (!cid) {
+        const entered = await uiModal({
+            title: 'Compte Google pour Gemini Video',
+            message: 'Collez votre ID client OAuth Google (.apps.googleusercontent.com), ou annulez pour coller directement une clé API Gemini depuis aistudio.google.com/apikey.',
+            value: '', placeholder: '123456-abc.apps.googleusercontent.com', okLabel: 'Continuer'
+        });
+        if (!entered || !entered.trim()) throw new Error('connexion Google annulée');
+        cid = entered.trim();
+        if (!/\.apps\.googleusercontent\.com$/.test(cid)) throw new Error('ID client Google invalide');
+        bk.drive.clientId = cid; saveBk();
+    }
+    await loadGis();
+    return new Promise((resolve, reject) => {
+        const tc = google.accounts.oauth2.initTokenClient({
+            client_id: cid, scope: GEMINI_SCOPE,
+            callback: r => {
+                if (r.error) return reject(new Error(r.error_description || r.error));
+                gem.token = r.access_token; gem.exp = Date.now() + (r.expires_in || 3600) * 1000;
+                gem.connected = true; saveGemOAuth();
+                resolve(gem.token);
+            },
+            error_callback: e => reject(new Error(e && e.type === 'popup_closed' ? 'fenêtre de connexion fermée' : 'connexion Google refusée'))
+        });
+        tc.requestAccessToken({ prompt: interactive && !gem.connected ? 'consent' : '' });
+    });
+}
+async function geminiAuthHeaders(interactive) {
+    const k = getGeminiKey();
+    if (k) return { 'x-goog-api-key': k };
+    const tok = await geminiOAuthToken(interactive);
+    const h = { 'Authorization': 'Bearer ' + tok };
+    if (gem.projectId) h['x-goog-user-project'] = gem.projectId;
+    return h;
+}
+async function geminiTest() {
+    const st = document.getElementById('gemini-state');
+    if (st) { st.textContent = 'Test…'; st.classList.remove('ok'); }
+    if (!geminiReady()) { geminiSay('', false); updateGenerateBtn(); return false; }
+    try {
+        const hdrs = await geminiAuthHeaders(false);
+        const res = await withTimeout(fetch(GEMINI_API_BASE + '/models/' + encodeURIComponent(GEMINI_VIDEO_MODEL), { headers: hdrs }), 15000, 'Gemini');
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const msg = (j.error && j.error.message) || ('HTTP ' + res.status);
+            geminiSay('Gemini refuse l\'accès (' + msg + '). Vérifiez votre clé Google AI Studio ou les permissions du projet.', false);
+            updateGenerateBtn(); return false;
+        }
+        geminiSay('✓ Gemini Video prêt (' + GEMINI_VIDEO_MODEL + (getGeminiKey() ? '' : ' · compte Google OAuth') + ').', true);
+        updateGenerateBtn(); return true;
+    } catch (e) {
+        geminiSay('Impossible de joindre Gemini : ' + e.message, false);
+        updateGenerateBtn(); return false;
+    }
+}
+async function blobToGeminiImagePart(blob) {
+    const pngOrJpg = await asPng(blob);
+    const dataUrl = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(pngOrJpg); });
+    const data = String(dataUrl).split(',')[1];
+    return { type: 'image', data, mime_type: pngOrJpg.type || 'image/png' };
+}
+function extractGeminiVideoOutput(interaction) {
+    const steps = Array.isArray(interaction && interaction.steps) ? interaction.steps : [];
+    for (let s = steps.length - 1; s >= 0; s--) {
+        const items = Array.isArray(steps[s].content) ? steps[s].content : [];
+        for (const item of items) {
+            if (item && item.type === 'video' && (item.data || item.uri)) return item;
+        }
+    }
+    return null;
+}
+async function geminiVideo(startImg, endImg, prompt, index, isLast) {
+    updatePendingVideoCard(index, 'Préparation des images…', 0, 0);
+    const srcA = startImg.localUrl || startImg.url;
+    const blobA = startImg._blob || await getImageBlob(srcA);
+    if (!blobA) throw new Error('image ' + (index + 1) + ' introuvable pour Gemini Video');
+    const firstPart = await blobToGeminiImagePart(blobA);
+    let lastPart = null;
+    if (!isLast && endImg && endImg !== startImg) {
+        const srcB = endImg.localUrl || endImg.url;
+        const blobB = endImg._blob || await getImageBlob(srcB);
+        if (blobB) lastPart = await blobToGeminiImagePart(blobB);
+    }
+    let ratio = await imgAspectRatio(srcA);
+    if (ratio !== '16:9' && ratio !== '9:16') ratio = (xpPrefs.format === 'tiktok' || xpPrefs.format === 'insta') ? '9:16' : '16:9';
+    const sec = Math.max(3, Math.min(lastPart ? 10 : 15, state.videoSeconds || 5));
+    const input = lastPart
+        ? [firstPart, lastPart, { type: 'text', text: 'Use the first image as the starting frame and the second image as the final frame, smoothly animating and transitioning between them. ' + prompt }]
+        : [firstPart, { type: 'text', text: 'Use this image as the starting frame, smoothly animating the scene. ' + prompt }];
+
+    const hdrs = await geminiAuthHeaders(true);
+    logConsole('Requête vidéo → Gemini ' + GEMINI_VIDEO_MODEL + ' (clip ' + (index + 1) + ', ' + sec + 's, ' + ratio + ')', 'info');
+    updatePendingVideoCard(index, 'Envoi vers Gemini…', 5, 0);
+    const createRes = await withTimeout(fetch(GEMINI_API_BASE + '/interactions', {
+        method: 'POST',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, hdrs),
+        body: JSON.stringify({
+            model: GEMINI_VIDEO_MODEL,
+            input,
+            background: true,
+            response_format: { type: 'video', aspect_ratio: ratio, duration: sec + 's', resolution: '720p' }
+        })
+    }), 120000, 'Gemini Video');
+    let data = await createRes.json().catch(() => ({}));
+    if (!createRes.ok) {
+        const msg = (data.error && data.error.message) || ('HTTP ' + createRes.status);
+        throw new Error('Gemini Video : ' + msg);
+    }
+    const t0 = Date.now();
+    let pollErrs = 0;
+    while (data.status && !['completed', 'failed', 'cancelled'].includes(data.status)) {
+        if (state.stopRequested) {
+            if (data.id) fetch(GEMINI_API_BASE + '/interactions/' + encodeURIComponent(data.id) + '/cancel', { method: 'POST', headers: hdrs }).catch(() => {});
+            throw new Error('Arrêt demandé');
+        }
+        if (Date.now() - t0 > 15 * 60000) throw new Error('Gemini Video : délai dépassé (15 min)');
+        const elapsed = Math.round((Date.now() - t0) / 1000);
+        updatePendingVideoCard(index, 'Génération Gemini…', Math.min(95, Math.max(10, Math.round(elapsed / 2))), elapsed);
+        await sleep(4000);
+        try {
+            const pHdrs = await geminiAuthHeaders(false);
+            const pRes = await withTimeout(fetch(GEMINI_API_BASE + '/interactions/' + encodeURIComponent(data.id), { headers: pHdrs }), 30000, 'Suivi Gemini');
+            const pj = await pRes.json().catch(() => ({}));
+            if (!pRes.ok) throw new Error((pj.error && pj.error.message) || ('HTTP ' + pRes.status));
+            data = pj;
+            pollErrs = 0;
+        } catch (e) {
+            if (e.message === 'Arrêt demandé' || ++pollErrs >= 4) throw e;
+        }
+    }
+    if (data.status === 'failed' || data.status === 'cancelled') {
+        const errMsg = (data.error && data.error.message) || (Array.isArray(data.errors) && data.errors[0] && data.errors[0].message) || data.status;
+        throw new Error('Gemini Video : ' + errMsg);
+    }
+    const out = extractGeminiVideoOutput(data);
+    if (!out) throw new Error('Gemini Video : aucune vidéo renvoyée (vérifiez la disponibilité régionale ou le prompt)');
+    let blob;
+    if (out.data) {
+        const bin = atob(String(out.data).replace(/\s+/g, ''));
+        const bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        blob = new Blob([bytes], { type: out.mime_type || 'video/mp4' });
+    } else {
+        const dlHdrs = await geminiAuthHeaders(false);
+        const dl = await withTimeout(fetch(out.uri, { headers: dlHdrs }), 90000, 'Téléchargement Gemini');
+        if (!dl.ok) throw new Error('Téléchargement vidéo Gemini : HTTP ' + dl.status);
+        blob = await dl.blob();
+    }
+    if (!blob || blob.size < 500) throw new Error('vidéo Gemini vide');
+    const videoUrl = URL.createObjectURL(blob);
+    const elapsed = Math.round((Date.now() - t0) / 1000);
+    logConsole('✅ Clip ' + (index + 1) + ' prêt (Gemini ' + GEMINI_VIDEO_MODEL + ', ' + elapsed + ' s)', 'success');
+    return { videoUrl, blob, elapsed, align: lastPart ? 'end' : 'start' };
+}
+
 function omSay(text, ok) {
     const box = document.getElementById('om-msg'), st = document.getElementById('om-state');
     box.textContent = text; box.classList.remove('hidden'); box.classList.toggle('ok', !!ok);
@@ -2556,6 +2747,14 @@ async function omCopyCode() {
     catch (e) { ta.classList.remove('hidden'); ta.focus(); ta.select(); showToast('Sélectionnez le code affiché puis copiez-le', 'warn', 4000); }
 }
 
+function videoReady() {
+    const p = videoProvider();
+    return p === '1min' ? omReady() : p === 'gemini' ? geminiReady() : !!getApiKey();
+}
+function videoMissingMsg() {
+    const p = videoProvider();
+    return p === '1min' ? 'Configurez 1min.ai' : p === 'gemini' ? 'Configurez Gemini Video' : 'Ajoutez votre clé Agnes (vidéos)';
+}
 // Clés nécessaires selon les choix (texte, images, vidéos)
 function missingKeyMsg() {
     const mode = (document.getElementById('mode-select') || {}).value;
@@ -2563,7 +2762,7 @@ function missingKeyMsg() {
     const textClaude = (document.getElementById('text-engine') || {}).value === 'claude';
     if (textClaude ? !getClaudeKey() : !getApiKey()) return textClaude ? 'Ajoutez votre clé Claude' : 'Ajoutez votre clé Agnes (histoire)';
     if (imageProvider() === '1min' ? !omReady() : !getApiKey()) return imageProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé Agnes (images)';
-    if (mode === 'video' && (videoProvider() === '1min' ? !omReady() : !getApiKey())) return videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé Agnes (vidéos)';
+    if (mode === 'video' && !videoReady()) return videoMissingMsg();
     if (imageProvider() === '1min' && omImageModel() === '') return 'Indiquez le modèle d\'image 1min.ai';
     return '';
 }
@@ -4395,7 +4594,7 @@ async function xpLoadClips(list, forPlayback) {
         if (!v) { out.push(null); continue; }
         const url = await xpClipUrl(v);
         if (!url) { out.push(null); continue; }
-        const align = (v.provider || (/^blob:/.test(v.url) ? '1min' : 'agnes')) === '1min' ? 'start' : 'end';
+        const align = v.align || ((v.provider || (/^blob:/.test(v.url) ? '1min' : 'agnes')) === '1min' ? 'start' : 'end');
         if (!forPlayback) {          // calcul rapide : décodage direct du fichier, image par image
             let blob = v._blob;
             if (!blob) { try { blob = await (await fetch(url)).blob(); } catch (e) {} }
@@ -5312,6 +5511,8 @@ async function startClipJob(i, imgs) {
         let result;
         if (provider === '1min') {
             result = await omVideo(startImg, endImg, prompt, i);
+        } else if (provider === 'gemini') {
+            result = await geminiVideo(startImg, endImg, prompt, i, isLast);
         } else {
             const [a, b, ratio] = await Promise.all([
                 agnesFrameUrl(startImg),
@@ -5322,7 +5523,11 @@ async function startClipJob(i, imgs) {
             updatePendingVideoCard(i, 'En file d\'attente…', 0, 0);
             result = await pollVideo(videoId, i);
         }
-        const v = state.videos[i] = { sceneIndex: startImg.sceneIndex, url: result.videoUrl, dialogue: scene.dialogue, sceneNumber: i + 1, provider };
+        const v = state.videos[i] = {
+            sceneIndex: startImg.sceneIndex, url: result.videoUrl,
+            _blob: result.blob || undefined, localUrl: result.blob ? result.videoUrl : undefined,
+            dialogue: scene.dialogue, sceneNumber: i + 1, provider, align: result.align
+        };
         await keepClipCopy(v);
         replacePendingWithVideo(i, v.localUrl || result.videoUrl, scene.dialogue, i + 1);
         document.getElementById('section-player').classList.remove('hidden');
@@ -5358,7 +5563,7 @@ function renderVideoFallbackBanner(readyCount, totalCount) {
 }
 async function retryFailedClips() {
     if (state.isRunning) { showToast('Patientez : une création est en cours', 'warn'); return; }
-    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API', 'error'); return; }
+    if (!videoReady()) { showToast(videoMissingMsg(), 'error'); return; }
     const imgs = sortedImages();
     const failed = imgs.map((_, i) => i).filter(i => !(state.videos[i] && state.videos[i].url));
     if (!failed.length) { renderVideoFallbackBanner(imgs.length, imgs.length); return; }
@@ -5424,7 +5629,7 @@ async function runVideoStage() {
 // Relance un seul clip en échec
 async function retryClip(i) {
     if (state.isRunning) { showToast('Patientez : une création est en cours', 'warn'); return; }
-    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API', 'error'); return; }
+    if (!videoReady()) { showToast(videoMissingMsg(), 'error'); return; }
     const imgs = sortedImages();
     if (!imgs[i]) return;
     const card = document.getElementById('pending-video-' + i);
@@ -10192,7 +10397,7 @@ function downloadBoard() {
 async function animateFromImages() {
     if (state.isRunning) return;
     if (state.images.length < 1) { showToast('Aucune image à animer', 'warn'); return; }
-    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API Agnes', 'error'); return; }
+    if (!videoReady()) { showToast(videoMissingMsg(), 'error'); return; }
     if (videoProvider() === 'agnes' && sortedImages().some(im => !im.hosted && !/^https?:/.test(im.url || '')) && !imgbbKey()) {
         const k = await uiModal({
             title: 'Héberger vos images locales pour Agnes',
@@ -10500,11 +10705,45 @@ function stopAllVideos() {
                 const b = document.getElementById('om-box'); b.open = true;
                 b.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 showToast('Configurez d\'abord 1min.ai (3 étapes)', 'warn', 4000);
+            } else if (e.target.value === 'gemini' && !geminiReady()) {
+                const b = document.getElementById('gemini-box'); b.open = true;
+                b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast('Configurez d\'abord 🌟 Gemini Video (clé API ou compte Google)', 'warn', 4000);
             }
         }));
         cust.oninput = () => { om.customImage = cust.value.trim(); saveOm(); updateGenerateBtn(); };
         ['image-engine', 'video-engine', 'text-engine'].forEach(id => document.getElementById(id).addEventListener('change', () => { updateEnginesSummary(); updateGenerateBtn(); }));
         updateEnginesSummary();
+    })();
+    (() => {
+        const inp = document.getElementById('gemini-key-input'), st = document.getElementById('gemini-state');
+        const sync = () => {
+            const k = getGeminiKey();
+            inp.value = k;
+            if (k) { st.textContent = '✓ configuré'; st.classList.add('ok'); }
+            else if (gem.token && Date.now() < gem.exp - 60000) { st.textContent = '✓ compte Google'; st.classList.add('ok'); }
+            else { st.textContent = 'non configuré'; st.classList.remove('ok'); }
+            updateGenerateBtn();
+        };
+        document.getElementById('gemini-save-btn').onclick = async () => {
+            const v = inp.value.trim();
+            try { v ? localStorage.setItem(GEMINI_KEY_LS, v) : localStorage.removeItem(GEMINI_KEY_LS); } catch (e) {}
+            sync();
+            if (v) { if (await geminiTest()) showToast('Gemini Video prêt ✓', 'success'); }
+            else { geminiSay('', false); showToast('Clé Gemini supprimée', 'warn'); }
+        };
+        document.getElementById('gemini-oauth-btn').onclick = async () => {
+            try {
+                await geminiOAuthToken(true);
+                sync();
+                await geminiTest();
+                showToast('Compte Google connecté pour Gemini Video ✓', 'success');
+            } catch (e) {
+                geminiSay('Connexion Google : ' + e.message, false);
+                showToast('Connexion Google : ' + e.message, 'error', 4000);
+            }
+        };
+        sync();
     })();
     loadRecKeys().then(() => { updateManualStatus(); if (state.scenario) displayScenario(state.scenario); });
     document.getElementById('voice-manual').checked = manualOn();

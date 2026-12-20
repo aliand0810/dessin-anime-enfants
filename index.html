@@ -1433,9 +1433,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.32.0';
+const APP_VERSION = '3.32.1';
 const APP_DATE = '20/12/2026';
 const CHANGELOG = [
+    ['3.32.1', 'Gemini Video corrigé : appel synchrone conforme à gemini-omni-1.2-flash (sans paramètre background non pris en charge), lecture étendue de la réponse vidéo (steps / outputs), affichage clair des erreurs (ex. palier payant Google AI Studio requis) et ouverture auto des images sur les projets existants'],
     ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + fournisseur 🌟 Gemini Video (gemini-omni-1.2-flash via votre compte Google) + étape ✨ Améliorer chaque image générée'],
     ['3.31.1', 'Générique de fin avec les noms des réalisateurs (une ligne par personne : Rôle : Nom), affiché après l\'histoire avec « Une création © signature » ; la signature est maintenant bien visible sur chaque image (pastille en bas à droite de l\'image) et se règle directement dans la fenêtre Vidéo MP4'],
     ['3.31.0', 'Mon PDF à la fin de la vidéo : importez votre document (comment la vidéo a été réalisée), ses pages s\'affichent à la fin, faciles à lire — texte agrandi remis en gros caractères avec la ligne en cours surlignée et défilement automatique, ou page zoomée qui défile, marges blanches retirées, temps de lecture calculé selon le nombre de mots (lent, normal, rapide), choix des pages, aperçu avant de créer la vidéo, musique qui continue'],
@@ -1634,6 +1635,7 @@ function applyProject(p, blobs, clips) {
     ['section-board', 'section-videos', 'section-player'].forEach(id => document.getElementById(id).classList.add('hidden'));
     displayScenario(state.scenario);
     state.images.forEach(im => displayGeneratedImage(im.localUrl || im.url, 'Scène ' + (im.sceneIndex + 1), im.sceneIndex));
+    if (state.images.length && !state.videos.some(v => v && v.url)) document.getElementById('section-images').classList.add('open');
     if (state.images.length && state.mode !== 'video') composeBoard();
     state.videos.forEach((v, i) => {
         if (!v || !v.url) return;
@@ -2589,7 +2591,7 @@ async function geminiTest() {
             geminiSay('Gemini refuse l\'accès (' + msg + '). Vérifiez votre clé Google AI Studio ou les permissions du projet.', false);
             updateGenerateBtn(); return false;
         }
-        geminiSay('✓ Gemini Video prêt (' + GEMINI_VIDEO_MODEL + (getGeminiKey() ? '' : ' · compte Google OAuth') + ').', true);
+        geminiSay('✓ Clé acceptée (' + GEMINI_VIDEO_MODEL + (getGeminiKey() ? '' : ' · compte Google OAuth') + '). Note : la génération vidéo requiert la facturation activée sur Google AI Studio (pas de palier gratuit pour Omni 1.2 Flash).', true);
         updateGenerateBtn(); return true;
     } catch (e) {
         geminiSay('Impossible de joindre Gemini : ' + e.message, false);
@@ -2603,14 +2605,31 @@ async function blobToGeminiImagePart(blob) {
     return { type: 'image', data, mime_type: pngOrJpg.type || 'image/png' };
 }
 function extractGeminiVideoOutput(interaction) {
-    const steps = Array.isArray(interaction && interaction.steps) ? interaction.steps : [];
+    if (!interaction) return null;
+    if (interaction.output_video && (interaction.output_video.data || interaction.output_video.uri)) return interaction.output_video;
+    const steps = Array.isArray(interaction.steps) ? interaction.steps : [];
     for (let s = steps.length - 1; s >= 0; s--) {
         const items = Array.isArray(steps[s].content) ? steps[s].content : [];
         for (const item of items) {
             if (item && item.type === 'video' && (item.data || item.uri)) return item;
         }
     }
+    const outs = Array.isArray(interaction.outputs) ? interaction.outputs : [];
+    for (let o = outs.length - 1; o >= 0; o--) {
+        const item = outs[o];
+        if (item && item.type === 'video' && (item.data || item.uri)) return item;
+    }
     return null;
+}
+function formatGeminiError(status, msg) {
+    const raw = String(msg || ('HTTP ' + status));
+    if (status === 429 || /free tier|billing|quota|resource_exhausted|paid/i.test(raw)) {
+        return 'Gemini Video (gemini-omni-1.2-flash) nécessite la facturation Google AI Studio activée (palier payant requis) : ' + raw;
+    }
+    if (status === 401 || status === 403 || /permission|api key|unauthenticated/i.test(raw)) {
+        return 'Clé ou compte Google refusé pour Gemini Video : ' + raw;
+    }
+    return 'Gemini Video : ' + raw;
 }
 async function geminiVideo(startImg, endImg, prompt, index, isLast) {
     updatePendingVideoCard(index, 'Préparation des images…', 0, 0);
@@ -2633,23 +2652,40 @@ async function geminiVideo(startImg, endImg, prompt, index, isLast) {
 
     const hdrs = await geminiAuthHeaders(true);
     logConsole('Requête vidéo → Gemini ' + GEMINI_VIDEO_MODEL + ' (clip ' + (index + 1) + ', ' + sec + 's, ' + ratio + ')', 'info');
-    updatePendingVideoCard(index, 'Envoi vers Gemini…', 5, 0);
-    const createRes = await withTimeout(fetch(GEMINI_API_BASE + '/interactions', {
-        method: 'POST',
-        headers: Object.assign({ 'Content-Type': 'application/json' }, hdrs),
-        body: JSON.stringify({
-            model: GEMINI_VIDEO_MODEL,
-            input,
-            background: true,
-            response_format: { type: 'video', aspect_ratio: ratio, duration: sec + 's', resolution: '720p' }
-        })
-    }), 120000, 'Gemini Video');
+    const t0 = Date.now();
+    const ctl = new AbortController();
+    const abortCheck = setInterval(() => {
+        if (state.stopRequested) ctl.abort();
+        else {
+            const el = Math.round((Date.now() - t0) / 1000);
+            updatePendingVideoCard(index, 'Génération Gemini…', Math.min(92, Math.max(8, Math.round(el / 1.5))), el);
+        }
+    }, 1000);
+    const timeoutId = setTimeout(() => ctl.abort(), 600000);
+    let createRes;
+    try {
+        createRes = await fetch(GEMINI_API_BASE + '/interactions', {
+            method: 'POST',
+            signal: ctl.signal,
+            headers: Object.assign({ 'Content-Type': 'application/json', 'Api-Revision': '2026-05-20' }, hdrs),
+            body: JSON.stringify({
+                model: GEMINI_VIDEO_MODEL,
+                input,
+                response_format: { type: 'video', aspect_ratio: ratio, duration: sec + 's', resolution: '720p' }
+            })
+        });
+    } catch (e) {
+        if (state.stopRequested) throw new Error('Arrêt demandé');
+        throw new Error(e.name === 'AbortError' ? 'Gemini Video : délai dépassé (10 min)' : 'Gemini Video : réseau (' + e.message + ')');
+    } finally {
+        clearInterval(abortCheck);
+        clearTimeout(timeoutId);
+    }
     let data = await createRes.json().catch(() => ({}));
     if (!createRes.ok) {
-        const msg = (data.error && data.error.message) || ('HTTP ' + createRes.status);
-        throw new Error('Gemini Video : ' + msg);
+        const msg = (data.error && data.error.message) || (Array.isArray(data.errors) && data.errors[0] && data.errors[0].message) || ('HTTP ' + createRes.status);
+        throw new Error(formatGeminiError(createRes.status, msg));
     }
-    const t0 = Date.now();
     let pollErrs = 0;
     while (data.status && !['completed', 'failed', 'cancelled'].includes(data.status)) {
         if (state.stopRequested) {
@@ -2662,9 +2698,9 @@ async function geminiVideo(startImg, endImg, prompt, index, isLast) {
         await sleep(4000);
         try {
             const pHdrs = await geminiAuthHeaders(false);
-            const pRes = await withTimeout(fetch(GEMINI_API_BASE + '/interactions/' + encodeURIComponent(data.id), { headers: pHdrs }), 30000, 'Suivi Gemini');
+            const pRes = await withTimeout(fetch(GEMINI_API_BASE + '/interactions/' + encodeURIComponent(data.id), { headers: Object.assign({ 'Api-Revision': '2026-05-20' }, pHdrs) }), 30000, 'Suivi Gemini');
             const pj = await pRes.json().catch(() => ({}));
-            if (!pRes.ok) throw new Error((pj.error && pj.error.message) || ('HTTP ' + pRes.status));
+            if (!pRes.ok) throw new Error(formatGeminiError(pRes.status, (pj.error && pj.error.message)));
             data = pj;
             pollErrs = 0;
         } catch (e) {
@@ -2673,7 +2709,7 @@ async function geminiVideo(startImg, endImg, prompt, index, isLast) {
     }
     if (data.status === 'failed' || data.status === 'cancelled') {
         const errMsg = (data.error && data.error.message) || (Array.isArray(data.errors) && data.errors[0] && data.errors[0].message) || data.status;
-        throw new Error('Gemini Video : ' + errMsg);
+        throw new Error(formatGeminiError(400, errMsg));
     }
     const out = extractGeminiVideoOutput(data);
     if (!out) throw new Error('Gemini Video : aucune vidéo renvoyée (vérifiez la disponibilité régionale ou le prompt)');
@@ -5294,7 +5330,7 @@ async function runFullPipeline() {
     await activateWakeLock();
     setStatus('Initialisation…');
 
-    let autoVideo = false, autoFallbackVideo = false;
+    let autoVideo = false;
     try {
         // ═══ ÉTAPE 1 : SCÉNARIO ═══
         logConsole('ÉTAPE 1/3 — Scénario pour enfants', 'success');
@@ -5437,14 +5473,14 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
                 await sleep(2500);
                 setStatus(null);
             } else if (!state.stopRequested) {
-                autoFallbackVideo = true;
-                setStatus('⚠️ Clips IA indisponibles — création de la vidéo MP4…');
-                logConsole('⚠️ Aucun clip IA généré : passage automatique à la création de la vidéo MP4 à partir des images.', 'warn');
+                setStatus('⚠️ Aucun clip IA généré');
+                logConsole('⚠️ Aucun clip IA généré : vérifiez le motif dans la section Clips ou cliquez sur « 🎥 Créer la vidéo MP4 avec les images ».', 'warn');
+                document.getElementById('section-videos').scrollIntoView({ behavior: 'smooth', block: 'start' });
             } else {
                 setStatus(null);
             }
         }
-        autoVideo = !state.stopRequested && state.mode !== 'comic' && document.getElementById('auto-video').checked;
+        autoVideo = !state.stopRequested && state.mode !== 'comic' && document.getElementById('auto-video').checked && (state.mode !== 'video' || state.videos.some(v => v && v.url));
     } catch (e) {
         logConsole('ERREUR : ' + e.message, 'error');
         setStatus('Erreur : ' + e.message.slice(0, 50));
@@ -5459,7 +5495,7 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
     updateGenerateBtn();
     updateRestoreBtn();
     await deactivateWakeLock();
-    if (autoVideo || autoFallbackVideo) await xpAuto(autoFallbackVideo && !autoVideo);
+    if (autoVideo) await xpAuto(false);
 }
 
 // ═══ ÉTAPE VIDÉOS (réutilisable depuis une BD) ═══
@@ -5500,6 +5536,7 @@ function keepClipCopy(v) {
     return v._copyPromise;
 }
 // Un clip PAR SCÈNE : scène i → scène i+1, et la dernière scène anime sa propre image
+let _lastClipError = '';
 async function startClipJob(i, imgs) {
     const total = imgs.length, isLast = i === total - 1;
     const startImg = imgs[i], endImg = isLast ? startImg : imgs[i + 1];
@@ -5535,6 +5572,7 @@ async function startClipJob(i, imgs) {
         showToast('Clip ' + (i + 1) + ' prêt !', 'success', 2000);
         return result;
     } catch (e) {
+        _lastClipError = e.message;
         logConsole('Erreur clip ' + (i + 1) + ' : ' + e.message, 'error');
         markPendingFailed(i, e.message);
         return null;
@@ -5550,7 +5588,7 @@ function renderVideoFallbackBanner(readyCount, totalCount) {
     box.id = 'video-fallback-banner';
     box.className = 'video-fallback-banner' + (readyCount === 0 ? ' is-empty' : '');
     const msg = readyCount === 0
-        ? '⚠️ Aucun clip IA n\'a pu être généré (clé, quota ou hébergement d\'image). Vous pouvez réessayer ou créer directement la vidéo MP4 avec vos images.'
+        ? ('⚠️ Aucun clip IA n\'a pu être généré' + (_lastClipError ? ' (' + _lastClipError.slice(0, 140) + ')' : '') + '. Réessayez ou créez directement la vidéo MP4 avec vos images.')
         : '⚠️ ' + readyCount + '/' + totalCount + ' clip(s) généré(s) : les scènes sans clip garderont leur image animée dans la vidéo MP4.';
     box.innerHTML = '<span>' + esc(msg) + '</span>' +
         '<span class="vfb-acts">' +
@@ -5567,7 +5605,7 @@ async function retryFailedClips() {
     const imgs = sortedImages();
     const failed = imgs.map((_, i) => i).filter(i => !(state.videos[i] && state.videos[i].url));
     if (!failed.length) { renderVideoFallbackBanner(imgs.length, imgs.length); return; }
-    state.isRunning = true; state.stopRequested = false;
+    state.isRunning = true; state.stopRequested = false; _lastClipError = '';
     state.videoSeconds = parseInt(document.getElementById('duration-select').value);
     document.getElementById('stop-btn').classList.add('visible');
     updateGenerateBtn();
@@ -5595,7 +5633,7 @@ async function retryFailedClips() {
 }
 async function runVideoStage() {
     logConsole('ÉTAPE 3/3 — Vidéos animées (images clés)', 'success');
-    state.videos = [];
+    state.videos = []; _lastClipError = '';
     document.getElementById('generated-videos').innerHTML = '';
     const oldBanner = document.getElementById('video-fallback-banner');
     if (oldBanner) oldBanner.remove();
@@ -5622,7 +5660,7 @@ async function runVideoStage() {
     logConsole(ready.length + '/' + imgs.length + ' clips générés' + (ready.length < imgs.length ? ' — utilisez « ↻ Réessayer » ou « 🎥 Créer la vidéo MP4 »' : ''), ready.length > 0 ? 'success' : 'error');
     if (ready.length && !document.getElementById('auto-video').checked) logConsole('🎥 « Vidéo MP4 » ou « Film complet MP4 » assemble ces clips avec la narration, les répliques, la musique et les sous-titres en une seule vidéo.', 'info');
     renderVideoFallbackBanner(ready.length, imgs.length);
-    showToast(ready.length ? ready.length + ' clip(s) généré(s)' : 'Aucun clip IA généré — montage MP4 disponible', ready.length ? 'success' : 'warn', 4000);
+    showToast(ready.length ? ready.length + ' clip(s) généré(s)' : ('Aucun clip IA généré' + (_lastClipError ? ' : ' + _lastClipError.slice(0, 80) : '')), ready.length ? 'success' : 'error', 6000);
     updateReadBtn();
     return ready.length;
 }
@@ -5635,7 +5673,7 @@ async function retryClip(i) {
     const card = document.getElementById('pending-video-' + i);
     if (card) card.innerHTML = '<div class="pending-spinner"></div><div class="pending-label">Clip ' + (i + 1) + ' / ' + imgs.length + '</div>' +
         '<div class="pending-progress-text" id="pending-progress-' + i + '">Nouvel essai…</div><div class="pending-progress-bar"><div class="pending-progress-fill" id="pending-fill-' + i + '"></div></div>';
-    state.isRunning = true; state.stopRequested = false;
+    state.isRunning = true; state.stopRequested = false; _lastClipError = '';
     state.videoSeconds = parseInt(document.getElementById('duration-select').value);
     document.getElementById('stop-btn').classList.add('visible');
     updateGenerateBtn();
@@ -6009,7 +6047,7 @@ async function enhanceAllImages() {
     const imgs = sortedImages();
     if (!imgs.length) { showToast('Aucune image à améliorer', 'warn'); return; }
     if (isClaudeMode() ? !getClaudeKey() : imageProvider() === '1min' ? !omReady() : !getApiKey()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
-    state.isRunning = true; state.stopRequested = false;
+    state.isRunning = true; state.stopRequested = false; _lastClipError = '';
     document.getElementById('stop-btn').classList.add('visible');
     updateGenerateBtn();
     await activateWakeLock();
@@ -10408,7 +10446,7 @@ async function animateFromImages() {
         try { localStorage.setItem(IMGBB_KEY, k.trim()); } catch (e) {}
         renderCharCatalog();
     }
-    state.isRunning = true; state.stopRequested = false;
+    state.isRunning = true; state.stopRequested = false; _lastClipError = '';
     state.videoSeconds = parseInt(document.getElementById('duration-select').value);
     document.getElementById('stop-btn').classList.add('visible');
     updateGenerateBtn();

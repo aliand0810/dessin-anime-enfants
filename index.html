@@ -1433,9 +1433,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.32.1';
+const APP_VERSION = '3.32.2';
 const APP_DATE = '20/12/2026';
 const CHANGELOG = [
+    ['3.32.2', 'Agnes vidéo (keyframe) corrigé : suppression de aspect_ratio refusé par l\'API Agnes (le format suit l\'image d\'entrée) + affichage du moteur vidéo actif dans les journaux et le bandeau de secours'],
     ['3.32.1', 'Gemini Video corrigé : appel synchrone conforme à gemini-omni-1.2-flash (sans paramètre background non pris en charge), lecture étendue de la réponse vidéo (steps / outputs), affichage clair des erreurs (ex. palier payant Google AI Studio requis) et ouverture auto des images sur les projets existants'],
     ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + fournisseur 🌟 Gemini Video (gemini-omni-1.2-flash via votre compte Google) + étape ✨ Améliorer chaque image générée'],
     ['3.31.1', 'Générique de fin avec les noms des réalisateurs (une ligne par personne : Rôle : Nom), affiché après l\'histoire avec « Une création © signature » ; la signature est maintenant bien visible sur chaque image (pastille en bas à droite de l\'image) et se règle directement dans la fenêtre Vidéo MP4'],
@@ -1973,23 +1974,19 @@ async function callImageAPI(prompt, size = '1K', ratio = '1:1', refs, opts = {})
     return url;
 }
 
-async function createVideoTask(firstFrameUrl, lastFrameUrl, prompt, ratio = '1:1') {
-    logConsole('Requête vidéo → ' + MODEL_VIDEO + ' (keyframe, ' + state.videoSeconds + 's, ' + ratio + ')', 'info');
+async function createVideoTask(firstFrameUrl, lastFrameUrl, prompt) {
+    logConsole('Requête vidéo → ' + MODEL_VIDEO + ' (keyframe, ' + state.videoSeconds + 's)', 'info');
     const res = await fetchWithRetry(API_BASE + '/videos', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
             model: MODEL_VIDEO, prompt, seconds: String(state.videoSeconds),
-            mode: 'keyframe', size: '720P', aspect_ratio: ratio,
+            mode: 'keyframe', size: '720P',
             first_frame: firstFrameUrl, last_frame: lastFrameUrl
         })
     }, 3, 'Vidéo');
     if (!res.ok) {
         const err = await res.text();
-        if (res.status === 400 && ratio !== '1:1') {
-            logConsole('Format ' + ratio + ' refusé par Agnes, nouvel essai en 1:1…', 'warn');
-            return createVideoTask(firstFrameUrl, lastFrameUrl, prompt, '1:1');
-        }
         throw new Error('Video API HTTP ' + res.status + ' — ' + err.slice(0, 200));
     }
     const data = await res.json();
@@ -5551,12 +5548,11 @@ async function startClipJob(i, imgs) {
         } else if (provider === 'gemini') {
             result = await geminiVideo(startImg, endImg, prompt, i, isLast);
         } else {
-            const [a, b, ratio] = await Promise.all([
+            const [a, b] = await Promise.all([
                 agnesFrameUrl(startImg),
-                isLast ? Promise.resolve(null) : agnesFrameUrl(endImg),
-                imgAspectRatio(startImg.localUrl || startImg.url)
+                isLast ? Promise.resolve(null) : agnesFrameUrl(endImg)
             ]);
-            const videoId = await createVideoTask(a, isLast ? a : b, prompt, ratio);
+            const videoId = await createVideoTask(a, isLast ? a : b, prompt);
             updatePendingVideoCard(i, 'En file d\'attente…', 0, 0);
             result = await pollVideo(videoId, i);
         }
@@ -5587,9 +5583,10 @@ function renderVideoFallbackBanner(readyCount, totalCount) {
     const box = document.createElement('div');
     box.id = 'video-fallback-banner';
     box.className = 'video-fallback-banner' + (readyCount === 0 ? ' is-empty' : '');
+    const engName = ({ gemini: 'Gemini Video', '1min': '1min.ai', agnes: 'Agnes' })[videoProvider()] || videoProvider();
     const msg = readyCount === 0
-        ? ('⚠️ Aucun clip IA n\'a pu être généré' + (_lastClipError ? ' (' + _lastClipError.slice(0, 140) + ')' : '') + '. Réessayez ou créez directement la vidéo MP4 avec vos images.')
-        : '⚠️ ' + readyCount + '/' + totalCount + ' clip(s) généré(s) : les scènes sans clip garderont leur image animée dans la vidéo MP4.';
+        ? ('⚠️ Aucun clip IA généré via ' + engName + (_lastClipError ? ' (' + _lastClipError.slice(0, 140) + ')' : '') + '. Vérifiez « Animer les vidéos avec » dans ⚙️ Paramètres, réessayez ou créez directement la vidéo MP4.')
+        : '⚠️ ' + readyCount + '/' + totalCount + ' clip(s) généré(s) (' + engName + ') : les scènes sans clip garderont leur image animée dans la vidéo MP4.';
     box.innerHTML = '<span>' + esc(msg) + '</span>' +
         '<span class="vfb-acts">' +
             '<button type="button" class="btn-mini" data-vfb="retry">↻ Réessayer les clips en échec</button>' +
@@ -5632,7 +5629,8 @@ async function retryFailedClips() {
     }
 }
 async function runVideoStage() {
-    logConsole('ÉTAPE 3/3 — Vidéos animées (images clés)', 'success');
+    const engName = ({ gemini: 'Gemini Video', '1min': '1min.ai', agnes: 'Agnes' })[videoProvider()] || videoProvider();
+    logConsole('ÉTAPE 3/3 — Vidéos animées via ' + engName, 'success');
     state.videos = []; _lastClipError = '';
     document.getElementById('generated-videos').innerHTML = '';
     const oldBanner = document.getElementById('video-fallback-banner');

@@ -11,7 +11,7 @@
 const ALLOWED_ORIGINS = [
   'https://aliand0810.github.io',
 ];
-const FILE_HOSTS = /(^|\.)1min\.ai$|\.amazonaws\.com$|\.r2\.cloudflarestorage\.com$|(^|\.)agnes-ai\.com$/;
+const FILE_HOSTS = /(^|\.)(1min\.ai|agnes-ai\.com|cloudfront\.net|klingai\.com|minimaxi\.com|volces\.com|byteimg\.com|bytepluses\.com|aliyuncs\.com|fal\.media|replicate\.delivery|akamaized\.net|fastly\.net)$|\.amazonaws\.com$|\.r2\.cloudflarestorage\.com$|\.storage\.googleapis\.com$/;
 // Autres serveurs de fichiers autorisés (ex. celui des clips Agnes indiqué dans la console de l'application) :
 // variable FILE_HOSTS dans Cloudflare, noms de domaine séparés par des virgules (ex. « cdn.exemple.com, exemple.net »).
 const extraHost = (host, env) => String(env.FILE_HOSTS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)

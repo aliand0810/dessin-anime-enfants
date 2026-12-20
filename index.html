@@ -60,19 +60,19 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .subtitle { font-size: 0.85rem; color: var(--ink-dim); }
 
     .toast {
-        position: fixed; top: 1.5rem; left: 50%;
-        transform: translateX(-50%) translateY(-100px);
+        position: fixed; bottom: 3.1rem; left: 50%;
+        transform: translateX(-50%) translateY(90px);
         background: var(--panel); color: var(--ink);
         padding: 0.85rem 1.4rem; border-radius: 10px;
         font-size: 0.85rem; font-weight: 500;
         box-shadow: 0 4px 30px rgba(0,0,0,0.5);
         border: 1px solid var(--border);
-        z-index: 3000; opacity: 0;
+        z-index: 3000; opacity: 0; pointer-events: none;
         transition: transform 0.35s ease, opacity 0.35s ease;
         max-width: 90vw; text-align: center;
         display: flex; align-items: center; gap: 0.5rem;
     }
-    .toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
     .toast.success { border-color: var(--success); }
     .toast.error { border-color: var(--error); }
     .toast.warn { border-color: var(--warn); }
@@ -113,6 +113,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     textarea { min-height: 100px; line-height: 1.5; resize: vertical; }
     select {
         -webkit-appearance: none; appearance: none;
+        padding-right: 2.2rem;
         background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%238888a0' d='M0 0l5 6 5-6z'/></svg>");
         background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 10px;
     }
@@ -156,10 +157,14 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .scenario-display .scene-item { padding: 0.6rem 0.8rem; border-left: 3px solid var(--info); margin-bottom: 0.4rem; background: var(--panel); border-radius: 0 6px 6px 0; font-size: 0.8rem; }
     .scenario-display .scene-item .scene-num { font-weight: 700; color: var(--info); margin-right: 0.3rem; }
 
-    .generated-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
-    .gen-image-card { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); animation: fadeIn 0.4s ease; }
+    .generated-images { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+    .gen-image-card { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); animation: fadeIn 0.4s ease; display: flex; flex-direction: column; }
     .gen-image-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
-    .gen-image-card .gen-label { padding: 0.3rem 0.5rem; font-size: 0.65rem; color: var(--ink-dim); text-align: center; }
+    .gen-image-card .gen-label { padding: 0.3rem 0.45rem; font-size: 0.68rem; color: var(--ink-dim); display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; }
+    .gen-card-acts { display: inline-flex; gap: 0.2rem; }
+    .gen-card-acts button { border: 1px solid var(--border); background: var(--panel); color: var(--ink); border-radius: 5px; width: 22px; height: 22px; font-size: 0.65rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    .gen-card-acts button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .gen-motion { width: 100%; border: none !important; border-top: 1px solid var(--border) !important; border-radius: 0 !important; background: var(--panel) !important; color: var(--ink); font-size: 0.72rem !important; padding: 0.35rem 0.5rem !important; }
 
     .generated-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
     .gen-video-card { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--panel-2); animation: fadeIn 0.5s ease; }
@@ -201,16 +206,17 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     body { max-width: none; padding: 0 0 6rem; }
     .appbar {
         position: sticky; top: 0; z-index: 200;
-        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.8rem;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.8rem;
         padding: 0.7rem 1.2rem; background: rgba(15,15,19,0.92); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px);
         border-bottom: 1px solid var(--border);
     }
     .brand { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+    .brand > div { min-width: 0; }
     .brand-icon { width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0; }
-    .brand-name { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand-name { font-weight: 800; font-size: 1rem; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-name span { background: linear-gradient(135deg, var(--c1), var(--c2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .brand-sub { font-size: 0.68rem; color: var(--ink-dim); white-space: nowrap; }
-    .appbar-center { display: flex; gap: 0.5rem; justify-content: center; }
+    .brand-sub { font-size: 0.68rem; color: var(--ink-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .appbar-center { display: flex; gap: 0.5rem; justify-content: center; min-width: 0; }
     .appbar-center .btn-primary { width: auto; margin: 0; padding: 0.7rem 1.4rem; font-size: 0.9rem; white-space: nowrap; }
     .appbar-center .btn-stop { width: auto; margin: 0; padding: 0.7rem 1rem; }
     .btn-read { padding: 0.7rem 1.2rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--panel-2); color: var(--ink-faint); font: inherit; font-size: 0.9rem; font-weight: 700; white-space: nowrap; cursor: not-allowed; transition: background 0.2s, color 0.2s, border-color 0.2s; }
@@ -221,21 +227,28 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .appbar-center .btn-stop.visible { display: inline-block; }
     .btn-video.ready { color: #fff; background: linear-gradient(135deg, var(--c1), var(--c3)); border-color: transparent; box-shadow: 0 3px 0 #8f2f7a; }
     .btn-video.ready:active { transform: translateY(2px); box-shadow: 0 1px 0 #8f2f7a; }
-    .appbar-right { display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; }
-    .icon-btn { padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
-    .api-dot { width: 14px; height: 14px; border-radius: 50%; border: none; background: var(--error); cursor: pointer; box-shadow: 0 0 0 3px rgba(192,57,43,0.25); }
-    .api-dot.ok { background: var(--success); box-shadow: 0 0 0 3px rgba(45,138,78,0.25); }
-    .layout { display: grid; grid-template-columns: 1fr; gap: 1rem; padding: 1rem; max-width: 1500px; margin: 0 auto; }
+    .appbar-right { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+    .icon-btn { padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .api-dot { position: relative; width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; cursor: pointer; padding: 0; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .api-dot::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--error); box-shadow: 0 0 0 3px rgba(192,57,43,0.25); transition: background 0.2s, box-shadow 0.2s; }
+    .api-dot.ok::after { background: var(--success); box-shadow: 0 0 0 3px rgba(45,138,78,0.25); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; max-width: 1500px; margin: 0 auto; }
+    .controls-col, .side-col { min-width: 0; }
     @media (min-width: 960px) {
-        .layout { grid-template-columns: 380px 1fr; align-items: start; }
+        .layout { grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
         .controls-col { position: sticky; top: 76px; max-height: calc(100vh - 90px); overflow-y: auto; padding-right: 4px; }
     }
-    @media (max-width: 640px) {
-        .appbar { grid-template-columns: 1fr auto; padding: 0.6rem 0.8rem; }
-        .brand-sub { display: none; }
+    @media (max-width: 1140px) {
+        .appbar { grid-template-columns: minmax(0, 1fr) auto; padding: 0.65rem 0.9rem; gap: 0.55rem 0.7rem; }
         .appbar-center { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; }
-        .appbar-center .btn-primary { flex: 1 1 100%; white-space: normal; line-height: 1.25; padding: 0.65rem 0.8rem; }
-        .appbar-center .btn-read { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.2; padding: 0.55rem 0.4rem; font-size: 0.78rem; }
+        .appbar-center .btn-primary { flex: 1 1 auto; white-space: normal; line-height: 1.25; padding: 0.65rem 1rem; }
+        .appbar-center .btn-read { flex: 0 1 auto; white-space: normal; line-height: 1.2; padding: 0.6rem 0.9rem; font-size: 0.84rem; }
+    }
+    @media (max-width: 640px) {
+        .appbar { padding: 0.6rem 0.8rem; }
+        .brand-sub { display: none; }
+        .appbar-center .btn-primary { flex: 1 1 100%; padding: 0.65rem 0.8rem; }
+        .appbar-center .btn-read { flex: 1 1 0; min-width: 0; padding: 0.55rem 0.4rem; font-size: 0.78rem; }
     }
     .results-col { min-width: 0; }
 
@@ -512,6 +525,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     /* thème clair : couleurs pâles pensées pour fond sombre, rendues lisibles */
     html.th-light .t-free { color: #1d7a42; } html.th-light .t-puter { color: #3047c4; } html.th-light .t-key { color: #8a6300; }
     html.th-light .sc-line.r { color: #3047c4; }
+    html.th-light .link-btn { color: #3047c4; }
     html.th-light .vm-box .vw-ghost, html.th-light .vw-modal-box .vw-ghost, html.th-light .vc-box .vw-ghost { color: var(--ink); border-color: var(--border); background: var(--panel-2); }
     html.th-light .console-panel { background: #1d1e2a; } html.th-light .console-panel .log-text { color: #e8e8f0; }
     html.th-light .toast, html.th-light .section, html.th-light .appbar { box-shadow: 0 2px 14px rgba(30,30,60,0.08); }
@@ -537,11 +551,11 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .puter-status { margin-top: 0.45rem; font-size: 0.72rem; line-height: 1.6; }
     .puter-status .ok { color: var(--success); font-weight: 700; } .puter-status .warn { color: var(--warn); }
     .btn-mini { margin-top: 0.3rem; padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--info); background: transparent; color: var(--info); font: inherit; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
-    .link-btn { border: none; background: none; color: var(--info); font: inherit; font-size: 0.72rem; text-decoration: underline; cursor: pointer; padding: 0; }
+    .link-btn { border: none; background: none; color: #7b96ff; font: inherit; font-size: 0.72rem; text-decoration: underline; cursor: pointer; padding: 0; }
     .version-badge-old { position: fixed; right: 12px; bottom: 10px; z-index: 90; padding: 0.3rem 0.65rem; border-radius: 20px; border: 1px solid var(--border); background: rgba(26,26,34,0.9); backdrop-filter: blur(6px); color: var(--ink-dim); font: inherit; font-size: 0.66rem; font-weight: 700; cursor: pointer; }
     .version-badge:hover { color: var(--ink); border-color: var(--accent-child); }
-    .version-pop { position: fixed; right: 12px; bottom: 42px; z-index: 95; width: min(340px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 0.74rem; }
-    .vp-head { display: flex; justify-content: space-between; margin-bottom: 0.5rem; } .vp-head span { color: var(--accent-child); font-weight: 700; }
+    .version-pop { position: fixed; right: 12px; bottom: 42px; z-index: 250; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, calc(100vh - 110px)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 0.74rem; }
+    .vp-head { position: sticky; top: -0.8rem; background: var(--panel); padding: 0.35rem 0 0.5rem; margin: -0.35rem 0 0.35rem; display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); } .vp-head span { color: var(--accent-child); font-weight: 700; }
     .vp-row { padding: 0.35rem 0; border-top: 1px solid var(--border); color: var(--ink-dim); line-height: 1.45; }
     .vp-v { display: inline-block; min-width: 2.8rem; color: var(--ink); font-weight: 700; }
     @media print { .version-badge, .version-pop { display: none !important; } }
@@ -693,7 +707,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .ce-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
     .ce-sub { font-size: 0.74rem; font-weight: 800; color: var(--ink); margin: 0.4rem 0 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--border); }
     .ce-sub small { font-weight: 500; color: var(--ink-faint); }
-    .sameface { display: block; margin: 0; line-height: 1.45; font-size: 0.8rem; color: var(--ink); } .sameface input { margin-right: 0.35rem; vertical-align: -2px; } .sameface small { display: block; margin: 0.2rem 0 0 1.5rem; color: var(--ink-faint); font-size: 0.68rem; }
+    .sameface { display: block; margin: 0 0 0.55rem; line-height: 1.45; font-size: 0.8rem; color: var(--ink); } .sameface input { margin-right: 0.35rem; vertical-align: -2px; } .sameface small { display: block; margin: 0.2rem 0 0 1.5rem; color: var(--ink-dim); font-size: 0.7rem; }
     @media (max-width: 760px) { .ce-grid { grid-template-columns: 1fr; } .ce-img { max-width: 240px; } }
     .ch-edit label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.76rem; color: var(--ink-dim); margin-bottom: 0.7rem; }
     .ch-edit label small { color: var(--ink-faint); font-size: 0.66rem; } .ch-edit textarea { min-height: 80px; }
@@ -719,7 +733,8 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .note.pinned { box-shadow: 0 0 0 2px #e5b800, 0 2px 6px rgba(0,0,0,0.25); }
     .note-head { display: flex; gap: 0.3rem; align-items: center; }
     .note-title { flex: 1; border: none !important; background: transparent !important; color: #3b3320 !important; font-weight: 800; font-size: 0.86rem; padding: 0.2rem 0 !important; }
-    .note-head button { border: none; background: none; cursor: pointer; font-size: 0.85rem; }
+    .note-head button { border: none; background: none; color: #5c5136; padding: 0.1rem 0.25rem; border-radius: 5px; cursor: pointer; font-size: 0.85rem; }
+    .note-head button:hover { background: rgba(0,0,0,0.08); }
     .note-text { width: 100%; min-height: 70px; border: none !important; background: transparent !important; color: #3b3320 !important; font-size: 0.8rem; padding: 0.2rem 0 !important; line-height: 1.45; resize: vertical; }
     .note-text:focus, .note-title:focus { outline: none; }
     .note-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.64rem; color: #8a7a4d; }
@@ -759,7 +774,8 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .bk-fix { font-size: 0.8rem; color: var(--ink-dim); line-height: 1.6; background: var(--panel-2); border-radius: 10px; padding: 0.7rem 0.8rem; margin-bottom: 0.7rem; }
     .bk-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.7rem; } .bk-links .btn-mini { text-decoration: none; margin: 0; }
     .bk-steps a { color: var(--info); }
-    .bk-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; } .bk-actions .btn-mini { margin: 0; }
+    .bk-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; } .bk-actions .btn-mini { margin: 0; max-width: 100%; white-space: normal; text-align: center; }
+    .bk-card, .voice-note, .om-why, .om-steps { overflow-wrap: anywhere; }
     .bk-card .board-check { margin: 0; font-size: 0.72rem; }
     .bk-set label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.76rem; color: var(--ink-dim); margin-bottom: 0.7rem; }
     .bk-set input { padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--ink); font-family: ui-monospace, monospace; font-size: 0.8rem; }
@@ -780,7 +796,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .col-btn:hover { border-color: var(--accent-child); }
     body.hide-left .controls-col { display: none !important; }
     body.hide-right .side-col { display: none !important; }
-    @media (min-width: 1100px) {
+    @media (min-width: 960px) {
         body.hide-left .layout { grid-template-columns: minmax(0, 1fr); }
     }
     @media (min-width: 1600px) {
@@ -792,7 +808,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
         body.wide.hide-left .layout { grid-template-columns: minmax(0, 1fr) 420px; }
         body.wide.hide-right .layout { grid-template-columns: 440px minmax(0, 1fr); }
     }
-    @media (max-width: 640px) { .col-toggles { display: none; } body.hide-left .controls-col { display: block !important; } }
+    @media (max-width: 959px) { .col-toggles { display: none; } body.hide-left .controls-col { display: block !important; } }
     .claude-box { margin-top: 0.6rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
     .claude-box summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--ink); padding: 0.2rem 0; }
     .claude-box summary span { font-weight: 600; font-size: 0.7rem; color: var(--ink-faint); margin-left: 0.3rem; } .claude-box summary span.ok { color: var(--success); }
@@ -829,13 +845,23 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .board-wrap { background: #fff; border-radius: 8px; overflow: hidden; margin-bottom: 0.8rem; }
     .board-wrap canvas { width: 100%; height: auto; display: block; }
     .board-check { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--ink-dim); margin-right: 1rem; cursor: pointer; }
+    .board-check.sameface { display: block; margin: 0 0 0.55rem; line-height: 1.45; font-size: 0.8rem; color: var(--ink); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
     .gen-image-card { position: relative; }
     .regen-btn {
         position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%;
         border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 0.85rem; cursor: pointer;
     }
     .regen-btn:disabled { opacity: 0.4; }
-    .regen-btn.fix-btn { right: 36px; } .regen-btn.undo-btn { right: 68px; }
+    .regen-btn.fix-btn { right: 36px; } .regen-btn.enh-btn { right: 68px; } .regen-btn.undo-btn { left: 4px; right: auto; }
+    .video-fallback-banner {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem;
+        padding: 0.75rem 0.9rem; margin-bottom: 0.8rem; border-radius: 10px;
+        border: 1px solid var(--warn); background: rgba(245, 166, 35, 0.12); color: var(--ink); font-size: 0.8rem;
+    }
+    .video-fallback-banner.is-empty { border-color: var(--error); background: rgba(231, 76, 60, 0.12); }
+    .video-fallback-banner .vfb-acts { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .video-fallback-banner .btn-mini { margin: 0; }
     .fix-box { width: min(560px, 100%); overflow-y: auto; font-size: 0.82rem; }
     .fix-top { display: flex; gap: 0.7rem; align-items: flex-start; } .fix-top img { width: 130px; height: 130px; object-fit: cover; border-radius: 8px; flex: none; }
     .fix-lbl { font-weight: 700; margin-top: 0.3rem; } .fix-chars { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
@@ -915,7 +941,10 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     <div class="section-body"><div class="section-content">
         <textarea id="idea-input" placeholder="Exemple : Un petit lapin nommé Pilou part à la recherche de sa carotte magique dans la forêt enchantée…"></textarea>
         <div class="story-photo">
-            <label class="btn-mini file-btn">📷 Ajouter une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
+            <div class="bk-actions" style="margin-bottom:0">
+                <label class="btn-mini file-btn">📷 Ajouter une photo<input type="file" id="photo-file" accept="image/*" hidden></label>
+                <label class="btn-mini file-btn" title="Importer une ou plusieurs images pour les animer et créer une vidéo">🖼️ Importer des images (vidéo)<input type="file" id="multi-img-file" accept="image/*" multiple hidden></label>
+            </div>
             <div class="photo-box hidden" id="photo-box">
                 <img id="photo-thumb" alt="Photo de départ">
                 <img id="cover-thumb" class="hidden" alt="Pochette">
@@ -933,7 +962,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
                 <audio id="story-rec-audio" controls preload="none"></audio>
                 <div class="bk-actions"><button type="button" class="btn-mini" id="story-rec-video">🎬 Vidéo avec ma voix + sous-titres</button><button type="button" class="btn-mini" id="story-rec-sync">🎚️ Caler images et texte</button><button type="button" class="btn-mini" id="story-rec-stt" title="Écrit le texte de votre audio et le temps de chaque phrase (1min.ai)">📝 Transcrire l'audio (1min.ai)</button><button type="button" class="btn-mini" id="story-rec-bg">🎵 Jouer en fond pendant la lecture</button><button type="button" class="link-btn" id="story-rec-del">Supprimer</button></div>
             </div>
-            <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Créer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
+            <div class="voice-note">Racontez votre histoire : le texte s'écrit tout seul, puis « Générer » l'illustre. Votre voix peut aussi accompagner la lecture en fond sonore (et la vidéo enregistrée).</div>
         </div>
         <div class="picked-chars hidden" id="picked-chars"></div>
     </div></div>
@@ -982,9 +1011,10 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
             <input type="text" id="img-avoid" class="api-key-input" style="margin-bottom:0.5rem" value="blessures, pansements, sang, vêtements sales ou déchirés" placeholder="Ex. : blessures, pansements, armes…">
             <label class="board-check sameface"><input type="checkbox" id="opt-outfits" checked> 👕 Tenues adaptées à chaque scène <small>(uniforme à l'école, pyjama au lit, maillot à la plage… le visage reste le même)</small></label>
             <label class="board-check sameface"><input type="checkbox" id="opt-sameface" checked> 🧬 Même visage dans toutes les images <small>(crée d'abord une fiche 3D par personnage, envoyée en référence à chaque illustration)</small></label>
+            <label class="board-check sameface"><input type="checkbox" id="opt-enhance" checked> ✨ Améliorer chaque image générée <small>(2ᵉ passe IA sur chaque scène pour affiner visages, détails, lumière et couleurs — ↶ pour comparer)</small></label>
         </div>
         <div class="control-row">
-            <label class="board-check"><input type="checkbox" id="auto-video"> ⚡ Fabriquer aussi la vidéo MP4 automatiquement à la fin <small>(format et voix de votre dernière vidéo)</small></label>
+            <label class="board-check sameface"><input type="checkbox" id="auto-video" checked> ⚡ Fabriquer aussi la vidéo MP4 automatiquement à la fin <small>(format et voix de votre dernière vidéo)</small></label>
         </div>
         <div class="control-row">
             <label class="control-label">Type de création</label>
@@ -1209,8 +1239,13 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
         <span class="chevron">▼</span>
     </div>
     <div class="section-body"><div class="section-content">
-        <div class="img-tools"><button type="button" class="btn-mini" id="adapt-all-btn" title="Pour chaque scène, l'IA relit le texte et redessine exactement ce qu'il raconte (personnages présents, tenues, lieu)">🎯 Adapter toutes les images au texte</button>
-            <span class="voice-note">✏️ sur une image : adapter, 3 propositions, votre image ou corriger un détail.</span></div>
+        <div class="img-tools">
+            <label class="btn-mini file-btn" title="Ajouter une ou plusieurs images à la suite">＋ Ajouter des images<input type="file" id="add-imgs-file" accept="image/*" multiple hidden></label>
+            <button type="button" class="btn-mini" id="images-animate-btn" title="Animer chaque image en clip vidéo avec l'IA (Agnes ou 1min.ai)">🎬 Animer par IA (clips)</button>
+            <button type="button" class="btn-mini" id="images-mp4-btn" title="Assembler vos images en vidéo MP4 (zoom/panoramique, transitions, musique, voix)">🎥 Créer la vidéo MP4</button>
+            <button type="button" class="btn-mini" id="enhance-all-btn" title="Améliorer la qualité, les visages, les détails et la lumière de toutes les images (↶ pour comparer)">✨ Améliorer toutes les images</button>
+            <button type="button" class="btn-mini" id="adapt-all-btn" title="Pour chaque scène, l'IA relit le texte et redessine exactement ce qu'il raconte (personnages présents, tenues, lieu)">🎯 Adapter toutes les images au texte</button>
+            <span class="voice-note">✏️ sur une image : adapter, 3 propositions, votre image ou corriger ; ◀▶ réordonner.</span></div>
         <div class="generated-images" id="generated-images"></div>
     </div></div>
 </div>
@@ -1386,9 +1421,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.31.1';
-const APP_DATE = '13/12/2026';
+const APP_VERSION = '3.32.0';
+const APP_DATE = '20/12/2026';
 const CHANGELOG = [
+    ['3.32.0', 'Vidéo MP4 fiabilisée (bascule automatique vers le montage MP4 depuis les images si les clips IA échouent, bouton de secours temps réel, génération des clips limitée à 2 en parallèle, relais 1min.ai étendu aux nouveaux hébergeurs vidéo) + étape ✨ Améliorer chaque image générée (automatique ou par image avec ↶ pour comparer)'],
     ['3.31.1', 'Générique de fin avec les noms des réalisateurs (une ligne par personne : Rôle : Nom), affiché après l\'histoire avec « Une création © signature » ; la signature est maintenant bien visible sur chaque image (pastille en bas à droite de l\'image) et se règle directement dans la fenêtre Vidéo MP4'],
     ['3.31.0', 'Mon PDF à la fin de la vidéo : importez votre document (comment la vidéo a été réalisée), ses pages s\'affichent à la fin, faciles à lire — texte agrandi remis en gros caractères avec la ligne en cours surlignée et défilement automatique, ou page zoomée qui défile, marges blanches retirées, temps de lecture calculé selon le nombre de mots (lent, normal, rapide), choix des pages, aperçu avant de créer la vidéo, musique qui continue'],
     ['3.30.0', 'Fiche de réalisation : à la fin de chaque vidéo, un PDF illustré explique comment elle a été faite (étapes, voix, synchro, texte animé, son, montage, calcul, frise des images, scène par scène avec images, textes et descriptions, personnages, crédits) ; résumé « Comment cette vidéo a été réalisée » dans la fenêtre de fin et dans Mes vidéos, bouton 📑 pour retélécharger la fiche, option pour la télécharger automatiquement'],
@@ -1899,8 +1935,8 @@ async function callTextAPI(messages, options = {}) {
     return content;
 }
 
-async function callImageAPI(prompt, size = '1K', ratio = '1:1', refs) {
-    if (imageProvider() === '1min') return omImage(prompt, refs);
+async function callImageAPI(prompt, size = '1K', ratio = '1:1', refs, opts = {}) {
+    if (imageProvider() === '1min') return omImage(prompt, refs, opts);
     const withRefs = Array.isArray(refs) && refs.length > 0;
     const model = withRefs ? MODEL_IMAGE_REF : MODEL_IMAGE;
     logConsole('Requête image → ' + model + (withRefs ? ' avec ' + refs.length + ' portrait(s) de référence' : ''), 'info');
@@ -1923,18 +1959,25 @@ async function callImageAPI(prompt, size = '1K', ratio = '1:1', refs) {
     return url;
 }
 
-async function createVideoTask(firstFrameUrl, lastFrameUrl, prompt) {
-    logConsole('Requête vidéo → ' + MODEL_VIDEO + ' (keyframe, ' + state.videoSeconds + 's)', 'info');
+async function createVideoTask(firstFrameUrl, lastFrameUrl, prompt, ratio = '1:1') {
+    logConsole('Requête vidéo → ' + MODEL_VIDEO + ' (keyframe, ' + state.videoSeconds + 's, ' + ratio + ')', 'info');
     const res = await fetchWithRetry(API_BASE + '/videos', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + getApiKey(), 'Content-Type': 'application/json' },
         body: JSON.stringify({
             model: MODEL_VIDEO, prompt, seconds: String(state.videoSeconds),
-            mode: 'keyframe', size: '720P', aspect_ratio: '1:1',
+            mode: 'keyframe', size: '720P', aspect_ratio: ratio,
             first_frame: firstFrameUrl, last_frame: lastFrameUrl
         })
     }, 3, 'Vidéo');
-    if (!res.ok) { const err = await res.text(); throw new Error('Video API HTTP ' + res.status + ' — ' + err.slice(0, 200)); }
+    if (!res.ok) {
+        const err = await res.text();
+        if (res.status === 400 && ratio !== '1:1') {
+            logConsole('Format ' + ratio + ' refusé par Agnes, nouvel essai en 1:1…', 'warn');
+            return createVideoTask(firstFrameUrl, lastFrameUrl, prompt, '1:1');
+        }
+        throw new Error('Video API HTTP ' + res.status + ' — ' + err.slice(0, 200));
+    }
     const data = await res.json();
     if (!data.video_id) throw new Error('Pas de video_id');
     logConsole('✓ Tâche vidéo créée : ' + String(data.video_id).slice(0, 20) + '…', 'success');
@@ -1957,15 +2000,16 @@ async function pollVideo(videoId, index) {
             }
             httpErr = 0;
             const d = await res.json();
-            const status = d.status || 'unknown';
+            const status = String(d.status || 'unknown').toLowerCase();
             const elapsed = Math.round((Date.now() - startTime) / 1000);
             updatePendingVideoCard(index, 'Génération…', d.progress || 0, elapsed);
             if (['completed', 'succeeded', 'done'].includes(status)) {
-                if (!d.url) throw new Error('Terminé mais pas d\'URL');
+                const videoUrl = d.url || d.video_url || d.output_url || (d.data && d.data.url);
+                if (!videoUrl) throw new Error('Terminé mais pas d\'URL');
                 logConsole('✅ Clip ' + (index + 1) + ' prêt en ' + elapsed + 's', 'success');
-                return { videoUrl: d.url, elapsed };
+                return { videoUrl, elapsed };
             }
-            if (status === 'failed' || status === 'error') throw new Error('Échec (' + status + ')');
+            if (status === 'failed' || status === 'error') throw new Error('Échec (' + (d.error || d.message || status) + ')');
         } catch (e) {
             if (e.message === 'Arrêt demandé' || e.message.startsWith('Échec') || e.message.startsWith('Terminé')) throw e;
         }
@@ -2017,12 +2061,17 @@ JSON valide uniquement :
 // Prompt vidéo construit à partir de la scène (au lieu d'un prompt générique)
 function buildVideoPrompt(scene, nextScene, isLast) {
     const parts = [];
-    if (scene && scene.description) parts.push('Scene: ' + scene.description + '.');
-    if (isLast) parts.push('Gentle idle animation: characters breathe, blink, smile and wave goodbye, subtle camera push-in, happy ending.');
-    else if (nextScene && nextScene.description) parts.push('Smoothly transitions toward: ' + nextScene.description + '.');
+    const customMotion = scene && scene.motion ? scene.motion.trim() : '';
+    const desc = scene && (scene.description || scene.narration) ? (scene.description || scene.narration).trim() : '';
+    if (customMotion) parts.push('Action / motion: ' + customMotion + '.');
+    if (desc && desc !== customMotion) parts.push('Scene: ' + desc + '.');
+    if (isLast && !customMotion) parts.push('Gentle idle animation: subtle breathing, smiling, soft natural motion and gentle camera push-in.');
+    else if (nextScene && (nextScene.motion || nextScene.description || nextScene.narration)) parts.push('Smoothly transitions toward: ' + (nextScene.motion || nextScene.description || nextScene.narration).trim() + '.');
     const speakers = [...new Set(dialoguesOf(scene).map(d => d.character))];
     if (speakers.length) parts.push(speakers.join(' and ') + (speakers.length > 1 ? ' talk to each other' : ' talks') + ' with cheerful expressions and mouth movement.');
-    parts.push('Cute children cartoon animation, soft playful movement, consistent characters, no text, no watermark.');
+    if (!parts.length) parts.push('Natural smooth animation from this image, gentle character or environment movement, subtle camera motion.');
+    if (desc || speakers.length || state.idea) parts.push('Cute children cartoon animation, soft playful movement, consistent characters, no text, no watermark.');
+    else parts.push('Smooth natural motion, realistic lighting consistency, no text, no watermark.');
     return parts.join(' ');
 }
 
@@ -2300,9 +2349,14 @@ async function omFetch(path, opts = {}) {
     if (chk.error) throw new Error(chk.error === 'empty' ? 'relais 1min.ai non configuré (🧩 1min.ai, en haut à gauche)' : OM_RELAY_ERR[chk.error]);
     const headers = Object.assign({}, opts.headers || {});
     if (om.key) headers['API-KEY'] = om.key;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), opts.timeout || 60000);
     let res;
-    try { res = await fetch(om.relay.replace(/\/+$/, '') + path, Object.assign({}, opts, { headers })); }
-    catch (e) { throw new Error('relais 1min.ai injoignable (adresse incorrecte ou relais non déployé)'); }
+    try { res = await fetch(om.relay.replace(/\/+$/, '') + path, Object.assign({}, opts, { headers, signal: ctl.signal })); }
+    catch (e) {
+        if (e.name === 'AbortError') throw new Error('relais 1min.ai trop lent (délai dépassé)');
+        throw new Error('relais 1min.ai injoignable (adresse incorrecte ou relais non déployé)');
+    } finally { clearTimeout(timer); }
     if (opts.raw) { if (!res.ok) throw new Error('téléchargement 1min.ai : HTTP ' + res.status); return res; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -2319,13 +2373,30 @@ async function omUpload(blob, name) {
     if (!key) throw new Error('envoi de l\'image vers 1min.ai refusé');
     return key;
 }
-// Les images SVG (mode Claude) ou WebP sont converties en PNG avant envoi
+// Les images SVG (mode Claude) ou WebP sont converties en PNG en gardant leurs proportions
 async function asPng(blob) {
     if (/png|jpe?g/.test(blob.type || '')) return blob;
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); });
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
-    c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
-    return new Promise(r => c.toBlob(r, 'image/png'));
+    const u = URL.createObjectURL(blob);
+    try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; });
+        const w = img.naturalWidth || 1024, h = img.naturalHeight || 1024;
+        const k = Math.min(1, 1280 / Math.max(w, h));
+        const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return await new Promise(r => c.toBlob(r, 'image/png'));
+    } finally { URL.revokeObjectURL(u); }
+}
+function imgAspectRatio(src) {
+    return new Promise(res => {
+        if (!src) return res('1:1');
+        const i = new Image();
+        i.onload = () => {
+            const w = i.naturalWidth || 1, h = i.naturalHeight || 1;
+            res(w / h > 1.25 ? '16:9' : h / w > 1.25 ? '9:16' : '1:1');
+        };
+        i.onerror = () => res('1:1');
+        i.src = src;
+    });
 }
 const _omAsset = new Map();
 async function omAssetFor(url) {
@@ -2336,43 +2407,72 @@ async function omAssetFor(url) {
     _omAsset.set(url, key);
     return key;
 }
+function omExtractUrl(rec) {
+    if (!rec) return '';
+    const pick = v => {
+        if (!v) return '';
+        if (typeof v === 'string') return /^https?:\/\//i.test(v.trim()) ? v.trim() : '';
+        if (Array.isArray(v)) { for (const item of v) { const u = pick(item); if (u) return u; } return ''; }
+        if (typeof v === 'object') return pick(v.url || v.videoUrl || v.video || v.fileUrl || v.temporaryUrl);
+        return '';
+    };
+    return pick(rec.temporaryUrl) || pick(rec.url) || pick(rec.aiRecordDetail && rec.aiRecordDetail.resultUrl) || pick(rec.aiRecordDetail && rec.aiRecordDetail.resultObject);
+}
 // Lance une génération (mode asynchrone) et attend le résultat
 async function omRun(body, label, onTick, wantRecord) {
-    const j = await omFetch('/api/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ async: true }, body)) });
+    const j = await omFetch('/api/features', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ async: true }, body)), timeout: 60000 });
     let rec = j.aiRecord || j;
     const t0 = Date.now();
+    let pollErrs = 0;
     while (rec && rec.status !== 'SUCCESS') {
         if (state.stopRequested) throw new Error('Arrêt demandé');
-        if (/FAIL/.test(rec.status || '')) {
+        if (/FAIL|ERROR|CANCEL|REJECT|EXPIRED/i.test(rec.status || '')) {
             const ro = rec.aiRecordDetail && rec.aiRecordDetail.resultObject;
-            throw new Error(label + ' : échec 1min.ai' + (ro && ro.message ? ' (' + String(ro.message).slice(0, 120) + ')' : ''));
+            const msg = (ro && ro.message) || rec.message || rec.error || rec.status;
+            throw new Error(label + ' : échec 1min.ai' + (msg ? ' (' + String(msg).slice(0, 120) + ')' : ''));
         }
         if (Date.now() - t0 > 25 * 60000) throw new Error(label + ' : délai dépassé (25 min)');
         if (onTick) onTick(Math.round((Date.now() - t0) / 1000));
         await sleep(4000);
-        const r = await omFetch('/api/results/' + encodeURIComponent(rec.uuid));
-        if (!r.aiRecord) throw new Error(label + ' : résultat introuvable');
-        rec = r.aiRecord;
+        try {
+            const r = await omFetch('/api/results/' + encodeURIComponent(rec.uuid), { timeout: 30000 });
+            if (!r.aiRecord) throw new Error(label + ' : résultat introuvable');
+            rec = r.aiRecord;
+            pollErrs = 0;
+        } catch (e) {
+            if (/invalide|insuffisants|introuvable/.test(e.message) || ++pollErrs >= 4) throw e;
+        }
     }
     if (wantRecord) return rec;
-    const url = rec.temporaryUrl || (rec.aiRecordDetail && Array.isArray(rec.aiRecordDetail.resultObject) && /^https?:/.test(rec.aiRecordDetail.resultObject[0] || '') ? rec.aiRecordDetail.resultObject[0] : '');
+    const url = omExtractUrl(rec);
     if (!url) throw new Error(label + ' : pas de fichier dans la réponse 1min.ai');
     return { url, elapsed: Math.round((Date.now() - t0) / 1000) };
 }
 // Fichier généré récupéré tout de suite (les liens 1min.ai expirent)
 async function omKeep(url) {
-    const res = await omFetch('/file?url=' + encodeURIComponent(url), { raw: true });
-    return URL.createObjectURL(await res.blob());
+    let blob = null;
+    try {
+        const res = await omFetch('/file?url=' + encodeURIComponent(url), { raw: true, timeout: 90000 });
+        blob = await res.blob();
+    } catch (relayErr) {
+        try {
+            const r2 = await withTimeout(fetch(url), 60000, 'Téléchargement');
+            if (r2.ok) blob = await r2.blob();
+        } catch (e) {}
+        if (!blob || blob.size < 500) throw relayErr;
+    }
+    if (!blob || blob.size < 500) throw new Error('fichier reçu vide depuis 1min.ai');
+    return URL.createObjectURL(blob);
 }
 
 // ── Images ──
-async function omImage(prompt, refs) {
+async function omImage(prompt, refs, opts = {}) {
     const model = omImageModel();
     if (!model) throw new Error('identifiant du modèle d\'image 1min.ai manquant');
     logConsole('Requête image → 1min.ai ' + model + (refs && refs.length ? ' (avec portrait de référence)' : ''), 'info');
     const po = { prompt: prompt.slice(0, 3800) };
     if (model.includes('flux')) {
-        Object.assign(po, { aspect_ratio: '1:1', output_quality: 90, safety_tolerance: 2 });
+        Object.assign(po, { aspect_ratio: '1:1', output_quality: opts.quality || 95, safety_tolerance: 2 });
         if (refs && refs.length) { try { po.image_prompt = await omAssetFor(refs[0]); } catch (e) { logConsole('Portrait de référence non envoyé : ' + e.message, 'warn'); } }
     } else if (model.includes('gemini')) Object.assign(po, { imageSize: '1K' });
     else Object.assign(po, { aspect_ratio: '1:1' });
@@ -2385,15 +2485,16 @@ async function omVideo(startImg, endImg, prompt, index) {
     const model = omVideoModel();
     const sec = state.videoSeconds || 5;
     updatePendingVideoCard(index, 'Envoi de l\'image…', 0, 0);
-    const startKey = await omAssetFor(startImg.localUrl || startImg.url);
+    const imgSrc = startImg.localUrl || startImg.url;
+    const [startKey, ratio] = await Promise.all([omAssetFor(imgSrc), imgAspectRatio(imgSrc)]);
     let body;
     if (model === 'kling') {
-        body = { type: 'IMAGE_TO_VIDEO', model: 'kling', promptObject: { imageUrl: startKey, prompt: prompt.slice(0, 2400), duration: sec > 7 ? 10 : 5, aspect_ratio: '1:1', mode: 'std', version: '2.1', cfg_scale: 0.5,
+        body = { type: 'IMAGE_TO_VIDEO', model: 'kling', promptObject: { imageUrl: startKey, prompt: prompt.slice(0, 2400), duration: sec > 7 ? 10 : 5, aspect_ratio: ratio, mode: 'std', version: '2.1', cfg_scale: 0.5,
             negative_prompt: 'text, watermark, deformed face, extra limbs' } };
     } else if (model === 'hailuo') {
         body = { type: 'IMAGE_TO_VIDEO', model: 'hailuo', promptObject: { imageUrl: startKey, taskType: 'i2v-02', prompt: prompt.slice(0, 1900), duration: 6, resolution: 768, expand_prompt: false } };
     } else {
-        body = { type: 'TEXT_TO_VIDEO', model: 'bytedance/seedance-2.0-fast', promptObject: { prompt: prompt.slice(0, 4800), resolution: '720p', duration: Math.max(4, Math.min(15, sec)), ratio: '1:1', imageUrls: [startKey], generateAudio: false, watermark: false } };
+        body = { type: 'TEXT_TO_VIDEO', model: 'bytedance/seedance-2.0-fast', promptObject: { prompt: prompt.slice(0, 4800), resolution: '720p', duration: Math.max(4, Math.min(15, sec)), ratio, imageUrls: [startKey], generateAudio: false, watermark: false } };
     }
     logConsole('Requête vidéo → 1min.ai ' + model + ' (clip ' + (index + 1) + ')', 'info');
     updatePendingVideoCard(index, 'En file d\'attente 1min.ai…', 0, 0);
@@ -4105,9 +4206,19 @@ const loadMuxer = () => loadScriptOnce('vendor/mp4-muxer/mp4-muxer.js', () => !!
 
 async function xpVideoConfig(W, H, bitrate) {
     // H.264 (accepté partout) : High, Main puis Baseline ; niveau 4.0 (1080p) puis 5.0
-    for (const codec of ['avc1.640028', 'avc1.4D4028', 'avc1.42E028', 'avc1.640032', 'avc1.4D4032', 'avc1.42E032']) {
-        const cfg = { codec, width: W, height: H, bitrate, framerate: XP_FPS, latencyMode: 'quality', avc: { format: 'avc' } };
-        try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) return cfg; } catch (e) {}
+    const codecs = ['avc1.640028', 'avc1.4D4028', 'avc1.42E028', 'avc1.640032', 'avc1.4D4032', 'avc1.42E032'];
+    for (const hw of ['no-preference', 'prefer-software']) {
+        for (const codec of codecs) {
+            const cfg = { codec, width: W, height: H, bitrate, framerate: XP_FPS, latencyMode: hw === 'prefer-software' ? 'realtime' : 'quality', hardwareAcceleration: hw, avc: { format: 'avc' } };
+            try {
+                const r = await VideoEncoder.isConfigSupported(cfg);
+                if (!r.supported) continue;
+                const probe = new VideoEncoder({ output: () => {}, error: () => {} });
+                probe.configure(cfg);
+                probe.close();
+                return cfg;
+            } catch (e) {}
+        }
     }
     return null;
 }
@@ -4115,7 +4226,14 @@ async function xpAudioConfig() {
     if (typeof AudioEncoder !== 'function' || typeof AudioData !== 'function') return null;
     for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
         const cfg = { codec, sampleRate: XP_SR, numberOfChannels: 2, bitrate: 128000 };
-        try { const r = await AudioEncoder.isConfigSupported(cfg); if (r.supported) return { cfg, mux }; } catch (e) {}
+        try {
+            const r = await AudioEncoder.isConfigSupported(cfg);
+            if (!r.supported) continue;
+            const probe = new AudioEncoder({ output: () => {}, error: () => {} });
+            probe.configure(cfg);
+            probe.close();
+            return { cfg, mux };
+        } catch (e) {}
     }
     return null;
 }
@@ -4147,6 +4265,11 @@ function xpSource(kind) {
                  list: chunks.map(c => ({ url: pic, pic: 0, sc: { narration: c, description: '', dialogues: [] } })) };
     }
     const imgs = sortedImages();
+    const idea = (document.getElementById('idea-input').value || '').trim();
+    if (idea && imgs.length && imgs.every(im => { const s = sceneOf(im); return s.userImage && !narrationOf(s); })) {
+        const parts = imgs.length === 1 ? [idea] : splitStory(idea, imgs.length);
+        imgs.forEach((im, k) => { const s = sceneOf(im); s.narration = parts[k] || ''; s.description = parts[k] || ''; });
+    }
     return { kind: 'story', title: (state.scenario && state.scenario.title) || 'Mon histoire', mode: state.mode, coverPic: null,
              pics: imgs.map(im => im.localUrl || im.url),
              list: imgs.map((im, k) => ({ url: im.localUrl || im.url, pic: k, sc: sceneOf(im), sceneIndex: im.sceneIndex, video: clipOfScene(im.sceneIndex) })) };
@@ -4154,18 +4277,13 @@ function xpSource(kind) {
 
 // ── Clips animés : copiés en fichiers locaux (sinon le navigateur interdit de les redessiner) ──
 async function xpClipUrl(v) {
+    if (!v) return '';
+    await keepClipCopy(v);
     if (v.localUrl) return v.localUrl;
-    if (/^blob:/.test(v.url)) return v.url;
-    let blob = null;
-    try { const r = await withTimeout(fetch(v.url), 45000, 'Clip'); if (r.ok) { const b = await r.blob(); if (b.size > 1000) blob = b; } } catch (e) {}
-    if (!blob && om.relay) { try { blob = await (await omFetch('/file?url=' + encodeURIComponent(v.url), { raw: true })).blob(); } catch (e) {} }
-    if (!blob) {
-        let host = '?'; try { host = new URL(v.url).hostname; } catch (e) {}
-        logConsole('Clip de la scène ' + (v.sceneIndex + 1) + ' : le serveur ' + host + ' interdit la copie → image fixe à sa place dans la vidéo.', 'warn');
-        return '';
-    }
-    v._blob = blob; v.localUrl = URL.createObjectURL(blob);
-    return v.localUrl;
+    if (/^blob:/.test(v.url || '')) return v.url;
+    let host = '?'; try { host = new URL(v.url).hostname; } catch (e) {}
+    logConsole('Clip de la scène ' + (v.sceneIndex + 1) + ' : le serveur ' + host + ' interdit la copie → image fixe à sa place dans la vidéo.', 'warn');
+    return '';
 }
 // ── Clip MP4 lu image par image (WebCodecs) : beaucoup plus rapide que de déplacer une vidéo à chaque image ──
 function mp4Boxes(dv, start, end) {
@@ -4296,7 +4414,8 @@ async function xpLoadClips(list, forPlayback) {
     return out;
 }
 function xpSeek(el, t) {
-    t = Math.max(0, Math.min(t, (el.duration || 0) - 0.04));
+    const dur = Number.isFinite(el.duration) && el.duration > 0.05 ? el.duration : 0;
+    t = dur ? Math.max(0, Math.min(t, dur - 0.04)) : 0;
     if (Math.abs(el.currentTime - t) < 0.004 && el.readyState >= 2) return Promise.resolve();
     return new Promise(r => {
         const done = () => { clearTimeout(to); el.removeEventListener('seeked', done); r(); };
@@ -4375,7 +4494,8 @@ async function xpStoryPlan(src, o, ui) {
         }
     }
     const P = { scenes: [], voice: [], duck: [], cues: [] };
-    const intro = src.kind === 'story' && voiceCfg.intro && src.list[0] && !/^\s*il était une fois/i.test(narrationOf(src.list[0].sc));
+    const hasAnyText = src.list.some(it => narrationOf(it.sc) || dialoguesOf(it.sc).length);
+    const intro = src.kind === 'story' && hasAnyText && voiceCfg.intro && src.list[0] && !/^\s*il était une fois/i.test(narrationOf(src.list[0].sc));
     // toutes les répliques, dans l'ordre de lecture
     const lines = [];
     if (intro) lines.push({ text: 'Il était une fois…', role: '__narrator__' });
@@ -4402,17 +4522,19 @@ async function xpStoryPlan(src, o, ui) {
         const it = src.list[i], sc = it.sc;
         const S = { img: it.pic, i: i + (cov ? 1 : 0), clip: it.video ? i : null, sc, keys: sceneFx(sc), t0: t, segs: [{ t, phase: 'idle', dialogIdx: -1, wordIdx: -1 }], trig: [] };
         t += 0.4;
+        let spoke = false;
         if (i === 0 && intro) {
             const a = await next();
-            duckOpen = t;
+            duckOpen = t; spoke = true;
             S.segs.push({ t, phase: 'narr', dialogIdx: -1, wordIdx: -1 });
             if (a.buf) P.voice.push({ t, buf: a.buf, rate: a.rate });
             t += a.dur + 0.3;
         }
         S.readT = t;
-        if (duckOpen == null) duckOpen = t;
         const narr = narrationOf(sc);
         if (narr) {
+            if (duckOpen == null) duckOpen = t;
+            spoke = true;
             const a = await next();
             const words = xpWordTimes(narr, t, a.dur);
             S.segs.push({ t, phase: 'narr', dialogIdx: -1, words });
@@ -4426,6 +4548,8 @@ async function xpStoryPlan(src, o, ui) {
         }
         const dl = src.mode !== 'photo' ? dialoguesOf(sc) : [];
         for (let d = 0; d < dl.length; d++) {
+            if (duckOpen == null) duckOpen = t;
+            spoke = true;
             S.segs.push({ t, phase: 'dialog', speaker: dl[d].character, dialogIdx: d, wordIdx: narr ? 9999 : -1 });
             t += d ? 0.22 : 0.3;
             const a = await next();
@@ -4434,8 +4558,12 @@ async function xpStoryPlan(src, o, ui) {
             t += a.dur;
         }
         S.segs.push({ t, phase: 'idle', dialogIdx: dl.length ? dl.length - 1 : -1, wordIdx: narr ? 9999 : -1 });
-        P.duck.push([duckOpen, t]); duckOpen = null;
+        if (spoke && duckOpen != null && t > duckOpen) P.duck.push([duckOpen, t]);
+        duckOpen = null;
         t += 0.9;
+        // Scène sans voix (ex. images importées) ou clip IA plus long : on garantit la durée du clip/de la scène
+        const minSceneDur = it.clipDur ? Math.max(2, Math.min(15, it.clipDur)) : (spoke ? 0 : Math.max(3, state.videoSeconds || 4));
+        if (t - S.t0 < minSceneDur) t = S.t0 + minSceneDur;
         S.t1 = t;
         P.scenes.push(S);
     }
@@ -4555,7 +4683,8 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
     const N = Math.max(1, Math.ceil(P.dur * XP_FPS)), flashes = P.flashes || [];
     const thumbAt = Math.min(N - 1, Math.round(Math.min(3.5, P.dur / 2) * XP_FPS));
     const waitQueue = () => new Promise(r => { if ('ondequeue' in enc) enc.addEventListener('dequeue', () => r(), { once: true }); else yieldUI().then(r); });
-    let si = 0, fi = 0, last = -1, thumb = '', poster = null;
+    let si = 0, fi = 0, last = -1, thumb = '', poster = null, posterPromise = null;
+    let prevSnap = null, lastPic = null;
     const t0 = performance.now();
     // même photo d'une page à l'autre : le zoom lent continue au lieu de repartir
     const photoScenes = src.samePic ? P.scenes.filter(x => x.img === 0) : [];
@@ -4568,6 +4697,15 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
         while (si < P.scenes.length - 1 && t >= P.scenes[si].t1) si++;
         const S = P.scenes[si];
         if (si !== last) {
+            if (last >= 0 && lastPic) {
+                const pw = lastPic.videoWidth || lastPic.naturalWidth || lastPic.displayWidth || lastPic.width || 0;
+                const ph = lastPic.videoHeight || lastPic.naturalHeight || lastPic.displayHeight || lastPic.height || 0;
+                if (pw && ph) {
+                    if (!prevSnap) prevSnap = document.createElement('canvas');
+                    prevSnap.width = pw; prevSnap.height = ph;
+                    prevSnap.getContext('2d').drawImage(lastPic, 0, 0, pw, ph);
+                }
+            }
             const old = last >= 0 && P.scenes[last].clip != null ? clips[P.scenes[last].clip] : null;
             if (old && old.reader) old.reader.close();          // libère le décodeur du clip précédent
             last = si; fx.setVisual(S.keys || [], S.t0 * 1000);
@@ -4580,27 +4718,29 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
             if (clip.reader) { const fr = await clip.reader.frameAt(ct); if (fr) pic = fr; }
             else { await xpSeek(clip.el, ct); pic = clip.el; }
         }
+        lastPic = pic;
         const prev = P.scenes[si - 1], prevClip = prev && prev.clip != null ? clips[prev.clip] : null;
         const kb = kbOrigin(S);
         if (S.credits) drawCreditsFrame(g, W, H, S, t, imgs[S.img]); else
         if (S.pdf) drawPdfFrame(g, W, H, S, t); else
         drawRecFrameAt(g, W, H, t * 1000, Object.assign({
             i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
-            fadeIn: !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
+            fadeIn: (si > 0 || P.pro.trans === 'fade') && !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
             kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip,
-            trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && prev.img !== S.img ? (prevClip ? null : imgs[prev.img]) : null,
+            trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && (prev.img !== S.img || prevClip) ? (prevClip && prevSnap ? prevSnap : imgs[prev.img]) : null,
             subStyle: S.end && !KT_KIDS.includes(ktStyle()) ? 'big' : ktStyle(), sign: P.pro.sign
         }, xpStateAt(P, S, t)));
         const frame = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / XP_FPS), duration: Math.round(1e6 / XP_FPS) });
         enc.encode(frame, { keyFrame: f % (XP_FPS * 2) === 0 });
         frame.close();
-        if (f === thumbAt && P.pro.srt) c.toBlob(b => { poster = b; }, 'image/png');
+        if (f === thumbAt && P.pro.srt) posterPromise = new Promise(r => c.toBlob(r, 'image/png'));
         if (f === thumbAt) { try { const tc = document.createElement('canvas'); tc.width = 120; tc.height = Math.round(120 * H / W); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); thumb = tc.toDataURL('image/jpeg', 0.7); } catch (e) {} }
         while (enc.encodeQueueSize > 6) { if (err) throw err; await waitQueue(); }
         if (f % 12 === 0) { const el = (performance.now() - t0) / 1000, done = (f + 1) / N; ui.frames(done, done > 0.02 ? el / done * (1 - done) : null); await yieldUI(); }
     }
     await enc.flush(); enc.close();
     if (err) throw err;
+    if (posterPromise) poster = await posterPromise;
     return { thumb, poster };
 }
 
@@ -4658,7 +4798,7 @@ async function xpRun(o) {
         const bad = imgs.map((im, k) => !im || im._tainted ? k + 1 : 0).filter(Boolean);
         if (bad.length) throw new Error('image(s) ' + bad.join(', ') + ' impossibles à récupérer (lien expiré ou connexion) : régénérez-les (↻) puis réessayez');
         if (o.clips && src.kind === 'story' && src.list.some(it => it.video)) { ui.step('Clips animés…', 0.03); clips = await xpLoadClips(src.list); }
-        src.list.forEach((it, k) => { if (!clips[k]) it.video = null; });
+        src.list.forEach((it, k) => { if (!clips[k]) it.video = null; else it.clipDur = clips[k].dur; });
         const P = o.voice === 'mine' ? await xpMyVoicePlan(src, ui) : await xpStoryPlan(src, o, ui);
         o.pro = Object.assign({}, XP_PRO_DEFAULT, o.pro || {});
         P.pro = o.pro;
@@ -4707,7 +4847,13 @@ async function xpRun(o) {
     } catch (e) {
         ui.close();
         if (/Arrêt demandé/.test(e.message)) showToast('Création de la vidéo annulée', 'warn');
-        else showResultModal({ error: 'Vidéo non créée : ' + e.message });
+        else {
+            const canRealtime = state.images.length > 0 && typeof xpRealtime === 'function';
+            showResultModal({
+                error: 'Vidéo non créée : ' + e.message,
+                retryRealtime: canRealtime ? () => xpRealtime(Object.assign({}, o, { voice: ['mine', 'none'].includes(o.voice) ? o.voice : 'engine' })) : null
+            });
+        }
     } finally {
         clips.forEach(cl => { if (cl && cl.el) cl.el.remove(); if (cl && cl.reader) cl.reader.close(); });
         xp.busy = false; xp.cancel = false;
@@ -4904,11 +5050,15 @@ function openRecSetup(opts = {}) {
     draw();
 }
 
-// Création automatique à la fin de la génération (case « vidéo automatique »)
-async function xpAuto() {
+// Création automatique à la fin de la génération (case « vidéo automatique » ou secours si les clips IA échouent)
+async function xpAuto(isFallback) {
     if (!state.images.length) return;
-    if (state.mode === 'claude' || !fastVideoOK()) { logConsole('Vidéo automatique : ouvrez le plein écran puis ⏺ pour la filmer (calcul rapide indisponible ici).', 'info'); return; }
-    logConsole('⚡ Vidéo MP4 automatique (' + (VIDEO_FORMATS[xpPrefs.format] || VIDEO_FORMATS.tiktok).label + ')…', 'info');
+    if (state.mode === 'claude' || !fastVideoOK()) {
+        logConsole('Vidéo automatique : ouvrez « 🎥 Vidéo MP4 » ou le plein écran puis ⏺ pour filmer la vidéo.', 'info');
+        if (isFallback) openRecSetup({ source: 'story' });
+        return;
+    }
+    logConsole((isFallback ? '🎬 Assemblage MP4 de secours depuis les images (' : '⚡ Vidéo MP4 automatique (') + (VIDEO_FORMATS[xpPrefs.format] || VIDEO_FORMATS.tiktok).label + ')…', 'info');
     await xpRun(xpOptions('story'));
 }
 
@@ -4945,7 +5095,7 @@ async function runFullPipeline() {
     await activateWakeLock();
     setStatus('Initialisation…');
 
-    let autoVideo = false;
+    let autoVideo = false, autoFallbackVideo = false;
     try {
         // ═══ ÉTAPE 1 : SCÉNARIO ═══
         logConsole('ÉTAPE 1/3 — Scénario pour enfants', 'success');
@@ -5042,6 +5192,7 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
         if (_photo && !isClaudeMode()) { _photo.ref = await photoRefUrl().catch(() => ''); if (!_photo.ref) logConsole('Photo : utilisée par sa description (ajoutez une clé ImgBB pour l\'envoyer aussi comme modèle visuel).', 'info'); }
         logConsole('ÉTAPE 2/' + (state.mode === 'video' ? 3 : 2) + ' — Images (image par image)', 'success');
 
+        const enhanceOn = !isClaudeMode() && !!(document.getElementById('opt-enhance') || {}).checked;
         if (isClaudeMode()) await claudeDrawAllScenes(scenario);
         else for (let i = 0; i < scenario.scenes.length; i++) {
             if (state.stopRequested) break;
@@ -5062,6 +5213,10 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
                     logConsole('Erreur image ' + (i + 1) + ' (essai ' + tryN + ') : ' + e.message, 'error');
                 }
             }
+            if (ok && enhanceOn && !state.stopRequested) {
+                setStatus('✨ Amélioration image ' + (i + 1) + '/' + scenario.scenes.length + '…');
+                await enhanceSceneImage(i, { inPipeline: true, quiet: true });
+            }
             saveProject();
             await sleep(1000);
         }
@@ -5076,13 +5231,21 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
             setStatus(null);
             showToast(state.mode === 'photo' ? 'Planche photo prête !' : 'Bande dessinée prête !', 'success');
         } else {
-            await runVideoStage();
+            const readyClips = await runVideoStage();
             await saveToLibrary(true);
-            setStatus('✦ Dessin animé terminé ✦');
-            await sleep(3000);
-            setStatus(null);
+            if (readyClips > 0) {
+                setStatus('✦ Dessin animé terminé ✦');
+                await sleep(2500);
+                setStatus(null);
+            } else if (!state.stopRequested) {
+                autoFallbackVideo = true;
+                setStatus('⚠️ Clips IA indisponibles — création de la vidéo MP4…');
+                logConsole('⚠️ Aucun clip IA généré : passage automatique à la création de la vidéo MP4 à partir des images.', 'warn');
+            } else {
+                setStatus(null);
+            }
         }
-        autoVideo = !state.stopRequested && document.getElementById('auto-video').checked;
+        autoVideo = !state.stopRequested && state.mode !== 'comic' && document.getElementById('auto-video').checked;
     } catch (e) {
         logConsole('ERREUR : ' + e.message, 'error');
         setStatus('Erreur : ' + e.message.slice(0, 50));
@@ -5097,7 +5260,7 @@ Exactement ${keepChunks.length} scènes, dans l'ordre. Réponds UNIQUEMENT en JS
     updateGenerateBtn();
     updateRestoreBtn();
     await deactivateWakeLock();
-    if (autoVideo) await xpAuto();
+    if (autoVideo || autoFallbackVideo) await xpAuto(autoFallbackVideo && !autoVideo);
 }
 
 // ═══ ÉTAPE VIDÉOS (réutilisable depuis une BD) ═══
@@ -5110,12 +5273,32 @@ async function agnesFrameUrl(im) {
     throw new Error('image ' + (im.sceneIndex + 1) + ' expirée ou locale : régénérez-la (↻) ou ajoutez une clé ImgBB (Personnages → portraits)');
 }
 // Copie locale d'un clip (vidéo finale, lecture hors ligne, bibliothèque)
-async function keepClipCopy(v) {
-    if (!v || v._blob || !v.url) return;
-    try {
-        const r = await withTimeout(fetch(v.url), 60000, 'Clip');
-        if (r.ok) { const b = await r.blob(); if (b.size > 1000) { v._blob = b; v.localUrl = /^blob:/.test(v.url) ? v.url : URL.createObjectURL(b); } }
-    } catch (e) {}
+function keepClipCopy(v) {
+    if (!v || !v.url) return Promise.resolve('');
+    if (v._blob && v.localUrl) return Promise.resolve(v.localUrl);
+    if (v._copyPromise) return v._copyPromise;
+    v._copyPromise = (async () => {
+        let blob = v._blob || null;
+        if (!blob) {
+            try {
+                const r = await withTimeout(fetch(v.url), 60000, 'Clip');
+                if (r.ok) { const b = await r.blob(); if (b.size > 1000) blob = b; }
+            } catch (e) {}
+        }
+        if (!blob && !/^blob:/.test(v.url) && om.relay && !omRelayCheck(om.relay).error) {
+            try {
+                const b = await (await omFetch('/file?url=' + encodeURIComponent(v.url), { raw: true, timeout: 90000 })).blob();
+                if (b.size > 1000) blob = b;
+            } catch (e) {}
+        }
+        if (blob) {
+            v._blob = blob;
+            v.localUrl = /^blob:/.test(v.url) ? v.url : URL.createObjectURL(blob);
+            return v.localUrl;
+        }
+        return '';
+    })().finally(() => { if (!v._blob) v._copyPromise = null; });
+    return v._copyPromise;
 }
 // Un clip PAR SCÈNE : scène i → scène i+1, et la dernière scène anime sa propre image
 async function startClipJob(i, imgs) {
@@ -5126,54 +5309,117 @@ async function startClipJob(i, imgs) {
     updatePendingVideoCard(i, 'Création de la tâche…', 0, 0);
     try {
         const prompt = buildVideoPrompt(scene, nextScene, isLast);
-        let job;
-        if (provider === '1min') job = omVideo(startImg, endImg, prompt, i);
-        else {
-            const a = await agnesFrameUrl(startImg), b = isLast ? a : await agnesFrameUrl(endImg);
-            const videoId = await createVideoTask(a, b, prompt);
+        let result;
+        if (provider === '1min') {
+            result = await omVideo(startImg, endImg, prompt, i);
+        } else {
+            const [a, b, ratio] = await Promise.all([
+                agnesFrameUrl(startImg),
+                isLast ? Promise.resolve(null) : agnesFrameUrl(endImg),
+                imgAspectRatio(startImg.localUrl || startImg.url)
+            ]);
+            const videoId = await createVideoTask(a, isLast ? a : b, prompt, ratio);
             updatePendingVideoCard(i, 'En file d\'attente…', 0, 0);
-            job = pollVideo(videoId, i);
+            result = await pollVideo(videoId, i);
         }
-        return job.then(result => {
-            const v = state.videos[i] = { sceneIndex: startImg.sceneIndex, url: result.videoUrl, dialogue: scene.dialogue, sceneNumber: i + 1, provider };
-            replacePendingWithVideo(i, result.videoUrl, scene.dialogue, i + 1);
-            document.getElementById('section-player').classList.remove('hidden');
-            saveProject();
-            keepClipCopy(v);
-            showToast('Clip ' + (i + 1) + ' prêt !', 'success', 2000);
-            return result;
-        }).catch(e => {
-            logConsole('Erreur clip ' + (i + 1) + ' : ' + e.message, 'error');
-            markPendingFailed(i, e.message);
-            return null;
-        });
+        const v = state.videos[i] = { sceneIndex: startImg.sceneIndex, url: result.videoUrl, dialogue: scene.dialogue, sceneNumber: i + 1, provider };
+        await keepClipCopy(v);
+        replacePendingWithVideo(i, v.localUrl || result.videoUrl, scene.dialogue, i + 1);
+        document.getElementById('section-player').classList.remove('hidden');
+        saveProject();
+        showToast('Clip ' + (i + 1) + ' prêt !', 'success', 2000);
+        return result;
     } catch (e) {
-        logConsole('Échec création clip ' + (i + 1) + ' : ' + e.message, 'error');
+        logConsole('Erreur clip ' + (i + 1) + ' : ' + e.message, 'error');
         markPendingFailed(i, e.message);
         return null;
+    }
+}
+function renderVideoFallbackBanner(readyCount, totalCount) {
+    const old = document.getElementById('video-fallback-banner');
+    if (old) old.remove();
+    if (!totalCount || readyCount >= totalCount) return;
+    const grid = document.getElementById('generated-videos');
+    if (!grid || !grid.parentNode) return;
+    const box = document.createElement('div');
+    box.id = 'video-fallback-banner';
+    box.className = 'video-fallback-banner' + (readyCount === 0 ? ' is-empty' : '');
+    const msg = readyCount === 0
+        ? '⚠️ Aucun clip IA n\'a pu être généré (clé, quota ou hébergement d\'image). Vous pouvez réessayer ou créer directement la vidéo MP4 avec vos images.'
+        : '⚠️ ' + readyCount + '/' + totalCount + ' clip(s) généré(s) : les scènes sans clip garderont leur image animée dans la vidéo MP4.';
+    box.innerHTML = '<span>' + esc(msg) + '</span>' +
+        '<span class="vfb-acts">' +
+            '<button type="button" class="btn-mini" data-vfb="retry">↻ Réessayer les clips en échec</button>' +
+            '<button type="button" class="btn-mini" data-vfb="mp4">🎥 Créer la vidéo MP4 avec les images</button>' +
+        '</span>';
+    box.querySelector('[data-vfb=retry]').onclick = () => retryFailedClips();
+    box.querySelector('[data-vfb=mp4]').onclick = () => { unlockAudio(); openRecSetup({ source: 'story' }); };
+    grid.parentNode.insertBefore(box, grid);
+}
+async function retryFailedClips() {
+    if (state.isRunning) { showToast('Patientez : une création est en cours', 'warn'); return; }
+    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API', 'error'); return; }
+    const imgs = sortedImages();
+    const failed = imgs.map((_, i) => i).filter(i => !(state.videos[i] && state.videos[i].url));
+    if (!failed.length) { renderVideoFallbackBanner(imgs.length, imgs.length); return; }
+    state.isRunning = true; state.stopRequested = false;
+    state.videoSeconds = parseInt(document.getElementById('duration-select').value);
+    document.getElementById('stop-btn').classList.add('visible');
+    updateGenerateBtn();
+    await activateWakeLock();
+    try {
+        for (const i of failed) {
+            if (state.stopRequested) break;
+            const card = document.getElementById('pending-video-' + i);
+            if (card) card.innerHTML = '<div class="pending-spinner"></div><div class="pending-label">Clip ' + (i + 1) + ' / ' + imgs.length + '</div>' +
+                '<div class="pending-progress-text" id="pending-progress-' + i + '">Nouvel essai…</div><div class="pending-progress-bar"><div class="pending-progress-fill" id="pending-fill-' + i + '"></div></div>';
+            setStatus('Nouvel essai clip ' + (i + 1) + '/' + imgs.length + '…');
+            await startClipJob(i, imgs);
+        }
+    } finally {
+        state.isRunning = false;
+        document.getElementById('stop-btn').classList.remove('visible');
+        setStatus(null);
+        updateGenerateBtn();
+        updateReadBtn();
+        await deactivateWakeLock();
+        const ready = state.videos.filter(v => v && v.url).length;
+        renderVideoFallbackBanner(ready, imgs.length);
+        if (state.projectId) saveToLibrary(true);
     }
 }
 async function runVideoStage() {
     logConsole('ÉTAPE 3/3 — Vidéos animées (images clés)', 'success');
     state.videos = [];
     document.getElementById('generated-videos').innerHTML = '';
+    const oldBanner = document.getElementById('video-fallback-banner');
+    if (oldBanner) oldBanner.remove();
     setStatus('Création des clips vidéo…');
     const imgs = sortedImages();
+    if (videoProvider() === 'agnes' && imgs.some(im => !im.hosted && !/^https?:/.test(im.url || '')) && !imgbbKey()) {
+        logConsole('⚠️ Images locales détectées sans clé ImgBB : Agnes exige des URLs publiques pour les clips (sinon passez par 1min.ai ou la vidéo MP4 depuis les images).', 'warn');
+    }
     for (let i = 0; i < imgs.length; i++) createPendingVideoCard(i, imgs.length);
     document.getElementById('section-videos').classList.remove('hidden');
     document.getElementById('section-videos').classList.add('open');
-    const jobs = [];
-    for (let i = 0; i < imgs.length; i++) {
-        if (state.stopRequested) break;
-        jobs.push(await startClipJob(i, imgs));
-        await sleep(1500);
-    }
-    setStatus('Attente des clips…');
-    await Promise.allSettled(jobs);
+    let nextIdx = 0;
+    const workers = Array.from({ length: Math.min(2, imgs.length) }, async (_, w) => {
+        if (w > 0) await sleep(1500);
+        while (!state.stopRequested) {
+            const idx = nextIdx++;
+            if (idx >= imgs.length) break;
+            setStatus('Création des clips (' + Math.min(nextIdx, imgs.length) + '/' + imgs.length + ')…');
+            await startClipJob(idx, imgs);
+        }
+    });
+    await Promise.allSettled(workers);
     const ready = state.videos.filter(v => v && v.url);
-    logConsole(ready.length + '/' + imgs.length + ' clips générés' + (ready.length < imgs.length ? ' — bouton « ↻ Réessayer » sur les clips en échec' : ''), ready.length > 0 ? 'success' : 'error');
-    if (ready.length && !document.getElementById('auto-video').checked) logConsole('🎥 « Film complet MP4 » assemble ces clips avec la narration, les répliques, la musique et les sous-titres en une seule vidéo.', 'info');
-    showToast(ready.length + ' clip(s) généré(s)', 'success');
+    logConsole(ready.length + '/' + imgs.length + ' clips générés' + (ready.length < imgs.length ? ' — utilisez « ↻ Réessayer » ou « 🎥 Créer la vidéo MP4 »' : ''), ready.length > 0 ? 'success' : 'error');
+    if (ready.length && !document.getElementById('auto-video').checked) logConsole('🎥 « Vidéo MP4 » ou « Film complet MP4 » assemble ces clips avec la narration, les répliques, la musique et les sous-titres en une seule vidéo.', 'info');
+    renderVideoFallbackBanner(ready.length, imgs.length);
+    showToast(ready.length ? ready.length + ' clip(s) généré(s)' : 'Aucun clip IA généré — montage MP4 disponible', ready.length ? 'success' : 'warn', 4000);
+    updateReadBtn();
+    return ready.length;
 }
 // Relance un seul clip en échec
 async function retryClip(i) {
@@ -5193,6 +5439,8 @@ async function retryClip(i) {
         state.isRunning = false;
         document.getElementById('stop-btn').classList.remove('visible');
         updateGenerateBtn();
+        updateReadBtn();
+        renderVideoFallbackBanner(state.videos.filter(v => v && v.url).length, imgs.length);
         if (state.projectId) saveToLibrary(true);
     }
 }
@@ -5236,6 +5484,7 @@ function displayScenario(scenario) {
         });
         disp.addEventListener('change', e => { if (e.target.classList.contains('fx-add') && e.target.value) editSceneFx(+e.target.closest('.fx-chips').dataset.i, e.target.value, true); });
     }
+    updateManualStatus();
 }
 function displayGeneratedImage(url, label, sceneIndex) {
     setTimeout(updateReadBtn, 0);
@@ -5251,13 +5500,143 @@ function displayGeneratedImage(url, label, sceneIndex) {
         grid.insertBefore(card, next || null);
     }
     card.classList.remove('loading');
-    card.innerHTML = '<img src="' + esc(url) + '" alt="" loading="lazy"><div class="gen-label">' + esc(label) + '</div>' +
+    const im = state.images.find(x => x.sceneIndex === sceneIndex);
+    const sc = (state.scenario && state.scenario.scenes && state.scenario.scenes[sceneIndex]) || (im && im.scene);
+    const nImgs = state.images.length;
+    const isUser = !!(sc && sc.userImage);
+    const narrVal = sc ? (sc.narration || '') : '';
+    const motionVal = sc ? (sc.motion || '') : '';
+    card.innerHTML = '<img src="' + esc(url) + '" alt="" loading="lazy">' +
+        '<div class="gen-label"><span>' + esc(label) + '</span>' +
+        '<span class="gen-card-acts">' +
+            '<button type="button" data-mv="-1" title="Déplacer avant"' + (sceneIndex <= 0 ? ' disabled' : '') + '>◀</button>' +
+            '<button type="button" data-mv="1" title="Déplacer après"' + (sceneIndex >= nImgs - 1 ? ' disabled' : '') + '>▶</button>' +
+            '<button type="button" data-rmimg title="Retirer cette image">✕</button>' +
+        '</span></div>' +
+        (isUser ? '<input type="text" class="gen-motion gen-narr" value="' + esc(narrVal) + '" placeholder="Texte raconté (voix / sous-titres)…">' : '') +
+        '<input type="text" class="gen-motion gen-mot" value="' + esc(motionVal) + '" placeholder="Mouvement vidéo IA (facultatif)…">' +
         '<button type="button" class="regen-btn" title="Régénérer cette image">↻</button>' +
         '<button type="button" class="regen-btn fix-btn" title="Corriger cette image (personnage absent, tenue, lieu…)">✏️</button>' +
-        ((state.images.find(im => im.sceneIndex === sceneIndex) || {}).prev ? '<button type="button" class="regen-btn undo-btn" title="Revenir à l\'image précédente">↶</button>' : '');
+        '<button type="button" class="regen-btn enh-btn" title="Améliorer cette image (détails, lumière, visages)">✨</button>' +
+        (im && im.prev ? '<button type="button" class="regen-btn undo-btn" title="Revenir à l\'image précédente">↶</button>' : '');
     card.querySelector('.regen-btn').addEventListener('click', () => regenerateImage(sceneIndex));
     card.querySelector('.fix-btn').addEventListener('click', () => openFixDialog(sceneIndex));
+    card.querySelector('.enh-btn').addEventListener('click', () => enhanceSceneImage(sceneIndex));
     const ub = card.querySelector('.undo-btn'); if (ub) ub.addEventListener('click', () => undoImage(sceneIndex));
+    card.querySelectorAll('[data-mv]').forEach(b => b.addEventListener('click', () => moveImageScene(sceneIndex, parseInt(b.dataset.mv))));
+    card.querySelector('[data-rmimg]').addEventListener('click', () => removeImageScene(sceneIndex));
+    const narrInp = card.querySelector('.gen-narr');
+    if (narrInp) narrInp.addEventListener('input', e => {
+        if (!sc) return;
+        sc.narration = e.target.value;
+        sc.description = e.target.value;
+        saveProject();
+    });
+    card.querySelector('.gen-mot').addEventListener('input', e => {
+        if (!sc) return;
+        sc.motion = e.target.value;
+        saveProject();
+    });
+}
+function refreshImagesGrid() {
+    const grid = document.getElementById('generated-images');
+    grid.innerHTML = '';
+    sortedImages().forEach(im => displayGeneratedImage(im.localUrl || im.url, 'Scène ' + (im.sceneIndex + 1), im.sceneIndex));
+}
+function moveImageScene(index, delta) {
+    const to = index + delta;
+    if (!state.scenario || to < 0 || to >= state.images.length) return;
+    const imgs = sortedImages();
+    const a = imgs[index], b = imgs[to];
+    if (!a || !b) return;
+    const scA = state.scenario.scenes[index], scB = state.scenario.scenes[to];
+    state.scenario.scenes[index] = scB; state.scenario.scenes[to] = scA;
+    state.scenario.scenes.forEach((s, k) => { s.scene_number = k + 1; });
+    a.sceneIndex = to; b.sceneIndex = index;
+    state.images = sortedImages();
+    state.videos = [];
+    document.getElementById('generated-videos').innerHTML = '';
+    document.getElementById('section-videos').classList.add('hidden');
+    refreshImagesGrid();
+    displayScenario(state.scenario);
+    if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
+    saveProject();
+}
+function removeImageScene(index) {
+    if (!state.scenario) return;
+    state.images = sortedImages().filter(im => im.sceneIndex !== index);
+    state.scenario.scenes.splice(index, 1);
+    state.scenario.scenes.forEach((s, k) => { s.scene_number = k + 1; });
+    state.images.forEach((im, k) => { im.sceneIndex = k; im.scene = state.scenario.scenes[k]; });
+    state.videos = [];
+    document.getElementById('generated-videos').innerHTML = '';
+    document.getElementById('section-videos').classList.add('hidden');
+    if (!state.images.length) {
+        state.scenario = null;
+        ['section-scenario', 'section-images', 'section-board', 'section-player'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    } else {
+        refreshImagesGrid();
+        displayScenario(state.scenario);
+        if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
+    }
+    saveProject();
+    updateReadBtn();
+    updateGenerateBtn();
+    updateManualStatus();
+}
+async function importUserImages(files, append) {
+    const list = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name));
+    if (!list.length) { showToast('Aucune image reconnue dans la sélection', 'warn'); return; }
+    setStatus('Import de ' + list.length + ' image(s)…');
+    const urls = [];
+    for (const f of list) {
+        try { urls.push({ name: f.name.replace(/\.[^.]+$/, ''), data: await shrinkPhoto(f, 1280) }); }
+        catch (e) { logConsole('Image ignorée (' + f.name + ') : ' + e.message, 'warn'); }
+    }
+    setStatus(null);
+    if (!urls.length) { showToast('Impossible de lire ces images', 'error'); return; }
+    if (!append || !state.scenario || !state.images.length) {
+        stopAllVideos();
+        const idea = document.getElementById('idea-input').value.trim();
+        const firstLine = idea.split(/[.!?\n]/)[0].trim();
+        state.projectId = null;
+        state.idea = idea;
+        state.videos = [];
+        state.images = [];
+        state.claudeCast = null;
+        state.scenario = {
+            title: firstLine.length > 2 && firstLine.length < 60 ? firstLine : 'Ma vidéo en images',
+            characters: [],
+            scenes: []
+        };
+        document.getElementById('generated-images').innerHTML = '';
+        document.getElementById('generated-videos').innerHTML = '';
+        ['section-board', 'section-videos', 'section-player'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        if (document.getElementById('mode-select').value !== 'video') {
+            document.getElementById('mode-select').value = 'video';
+            updateModeUI();
+        }
+    }
+    const ideaForScenes = (!append || !state.scenario || !state.images.length) ? document.getElementById('idea-input').value.trim() : '';
+    const textParts = ideaForScenes ? (urls.length === 1 ? [ideaForScenes] : splitStory(ideaForScenes, urls.length)) : [];
+    urls.forEach((item, k) => {
+        const idx = state.images.length;
+        const txt = textParts[k] || '';
+        const sc = { scene_number: idx + 1, description: txt, narration: txt, image_prompt: '', motion: '', dialogues: [], ambiance: [], userImage: true };
+        state.scenario.scenes.push(sc);
+        state.images.push({ sceneIndex: idx, url: item.data, localUrl: item.data, scene: sc });
+    });
+    const secImg = document.getElementById('section-images');
+    secImg.classList.remove('hidden'); secImg.classList.add('open');
+    refreshImagesGrid();
+    displayScenario(state.scenario);
+    updateReadBtn();
+    updateGenerateBtn();
+    saveProject();
+    saveToLibrary(true);
+    logConsole('🖼️ ' + urls.length + ' image(s) prête(s) : cliquez sur « 🎥 Créer la vidéo MP4 » (gratuit, immédiat) ou « 🎬 Animer par IA (clips) ».', 'success');
+    showToast(urls.length + ' image(s) importée(s) ✓', 'success');
+    secImg.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -5312,13 +5691,35 @@ function sceneImageRequest(scene) {
     return { prompt: buildImagePrompt(scene, refChars) + (_photo && _photo.ref ? ' The last reference image is the user\'s photo: reuse its place, objects and colors.' : ''), refs };
 }
 
+function setImageCardBusy(sceneIndex, busy) {
+    const card = document.getElementById('img-card-' + sceneIndex);
+    if (!card) return;
+    card.classList.toggle('loading', !!busy);
+    card.querySelectorAll('.regen-btn').forEach(b => { b.disabled = !!busy; });
+}
+function applySceneImageUpdate(sceneIndex, url, scene) {
+    const existing = state.images.find(im => im.sceneIndex === sceneIndex);
+    if (existing) {
+        existing.prev = { url: existing.url, localUrl: existing.localUrl, _blob: existing._blob, hosted: existing.hosted };
+        existing.url = url; existing.localUrl = null; existing._blob = null; existing.hosted = null;
+        keepLocalCopy(existing);
+    } else {
+        const entry = { sceneIndex, url, scene };
+        state.images.push(entry); state.images.sort((a, b) => a.sceneIndex - b.sceneIndex);
+        keepLocalCopy(entry);
+    }
+    displayGeneratedImage(url, 'Scène ' + (sceneIndex + 1), sceneIndex);
+    saveProject();
+    if (state.projectId) saveToLibrary(true);
+    if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
+    return existing;
+}
 async function regenerateImage(sceneIndex, opts = {}) {
     if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
     if (isClaudeMode() ? !getClaudeKey() : imageProvider() === '1min' ? !omReady() : !getApiKey()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
     const scene = state.scenario && state.scenario.scenes[sceneIndex];
     if (!scene) return;
-    const card = document.getElementById('img-card-' + sceneIndex);
-    if (card) { card.classList.add('loading'); card.querySelector('.regen-btn').disabled = true; }
+    setImageCardBusy(sceneIndex, true);
     state.stopRequested = false;
     logConsole('Régénération de l\'image de la scène ' + (sceneIndex + 1) + '…', 'info');
     try {
@@ -5335,18 +5736,92 @@ async function regenerateImage(sceneIndex, opts = {}) {
             url = await callImageAPI(req.prompt, '1K', '1:1', req.refs);
         }
         if (!url) throw new Error('scène non régénérée');
-        const existing = state.images.find(im => im.sceneIndex === sceneIndex);
-        if (existing) { existing.prev = { url: existing.url, localUrl: existing.localUrl, _blob: existing._blob, hosted: existing.hosted }; existing.url = url; existing.localUrl = null; existing._blob = null; existing.hosted = null; keepLocalCopy(existing); }
-        else { state.images.push({ sceneIndex, url, scene }); state.images.sort((a, b) => a.sceneIndex - b.sceneIndex); }
-        displayGeneratedImage(url, 'Scène ' + (sceneIndex + 1), sceneIndex);
-        saveProject();
-        if (state.projectId) saveToLibrary(true);
+        const existing = applySceneImageUpdate(sceneIndex, url, scene);
         logConsole('Image scène ' + (sceneIndex + 1) + ' remplacée ✓' + (existing && existing.prev ? ' (↶ pour revenir à l\'ancienne)' : ''), 'success');
-        if (!document.getElementById('section-board').classList.contains('hidden')) composeBoard();
     } catch (e) {
         logConsole('Erreur de régénération : ' + e.message, 'error');
         showToast('Échec de la régénération', 'error');
-        if (card) { card.classList.remove('loading'); card.querySelector('.regen-btn').disabled = false; }
+        setImageCardBusy(sceneIndex, false);
+    }
+}
+async function enhanceSceneImage(sceneIndex, opts = {}) {
+    if (!opts.inPipeline && state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return false; }
+    if (isClaudeMode() ? !getClaudeKey() : imageProvider() === '1min' ? !omReady() : !getApiKey()) {
+        if (!opts.quiet) showToast('Ajoutez la clé du fournisseur d\'images', 'error');
+        return false;
+    }
+    const cur = state.images.find(im => im.sceneIndex === sceneIndex);
+    const scene = (state.scenario && state.scenario.scenes[sceneIndex]) || (cur && cur.scene);
+    if (!cur || !scene) return false;
+    if (!isClaudeMode() && imageProvider() === '1min' && !omImageModel().includes('flux')) {
+        const msg = 'Amélioration IA par référence disponible avec Agnes ou 1min.ai Flux 1.1 Pro (image ' + (sceneIndex + 1) + ' conservée).';
+        logConsole(msg, 'info');
+        if (!opts.quiet) showToast(msg, 'warn', 4000);
+        return false;
+    }
+    setImageCardBusy(sceneIndex, true);
+    if (!opts.inPipeline) { state.stopRequested = false; setStatus('✨ Amélioration de l\'image ' + (sceneIndex + 1) + '…'); }
+    logConsole('✨ Amélioration de l\'image ' + (sceneIndex + 1) + '…', 'info');
+    try {
+        let url;
+        if (isClaudeMode() && scene.svg) {
+            const sys = 'You are an animation art director improving a children\'s cartoon SVG illustration. Keep the same viewBox, characters, and animation classes. Return SVG code only.';
+            const raw = await callClaude(sys, 'Polish and upgrade this SVG scene (richer gradients, lighting, facial details, layered background depth, smooth shapes), keeping all character groups and anim-* classes intact:\n' + scene.svg, { maxTokens: 14000, temperature: 0.5, label: 'amélioration scène ' + (sceneIndex + 1) });
+            const cast = state.claudeCast || state.scenario.claudeCast;
+            const speakers = [...new Set(dialoguesOf(scene).map(d => d.character))];
+            scene.svg = cast ? assembleSceneSvg(sanitizeSvg(raw), cast, speakers) : new XMLSerializer().serializeToString(sanitizeSvg(raw));
+            url = svgUrl(scene.svg);
+        } else {
+            const ref = imageProvider() === '1min' ? (cur.localUrl || cur.url) : await agnesFrameUrl(cur);
+            if (!ref) throw new Error('image source introuvable pour l\'amélioration');
+            let prompt, refs;
+            if (scene.userImage) {
+                refs = [ref];
+                prompt = 'ENHANCE and POLISH this image while keeping the exact same subjects, composition, poses, outfits and colors: upgrade sharpness, facial clarity, eyes, hands, lighting, soft depth, rich textures and vibrant harmonious colors; fix any visual flaw or blur; no text, no watermark.' + (narrationOf(scene) ? ' Context: ' + narrationOf(scene) : '');
+            } else {
+                const req = sceneImageRequest(scene);
+                refs = [ref].concat(req.refs).slice(0, 3);
+                prompt = 'ENHANCE and REFINE the FIRST reference image (the current illustration): keep the exact same composition, framing, characters, outfits and pose, while upgrading visual quality — sharper details, clear expressive faces and eyes, accurate hands, richer lighting, soft depth, clean edges, vibrant harmonious children-book colors, and fix any artifact or inconsistency. ' + req.prompt;
+            }
+            url = await callImageAPI(prompt, '1K', '1:1', refs, { quality: 100 });
+        }
+        if (!url) throw new Error('image non améliorée');
+        applySceneImageUpdate(sceneIndex, url, scene);
+        logConsole('✨ Image ' + (sceneIndex + 1) + ' améliorée ✓ (↶ pour comparer)', 'success');
+        if (!opts.quiet) showToast('Image ' + (sceneIndex + 1) + ' améliorée ✓', 'success');
+        return true;
+    } catch (e) {
+        logConsole('Amélioration image ' + (sceneIndex + 1) + ' ignorée : ' + e.message, 'warn');
+        if (!opts.quiet) showToast('Amélioration impossible : ' + e.message.slice(0, 50), 'warn');
+        setImageCardBusy(sceneIndex, false);
+        return false;
+    } finally {
+        if (!opts.inPipeline) setStatus(null);
+    }
+}
+async function enhanceAllImages() {
+    if (state.isRunning) { showToast('Attendez la fin de la génération', 'warn'); return; }
+    const imgs = sortedImages();
+    if (!imgs.length) { showToast('Aucune image à améliorer', 'warn'); return; }
+    if (isClaudeMode() ? !getClaudeKey() : imageProvider() === '1min' ? !omReady() : !getApiKey()) { showToast('Ajoutez la clé du fournisseur d\'images', 'error'); return; }
+    state.isRunning = true; state.stopRequested = false;
+    document.getElementById('stop-btn').classList.add('visible');
+    updateGenerateBtn();
+    await activateWakeLock();
+    let okCount = 0;
+    try {
+        for (let k = 0; k < imgs.length && !state.stopRequested; k++) {
+            setStatus('✨ Amélioration image ' + (k + 1) + '/' + imgs.length + '…');
+            if (await enhanceSceneImage(imgs[k].sceneIndex, { inPipeline: true, quiet: true })) okCount++;
+            if (k < imgs.length - 1 && !state.stopRequested) await sleep(600);
+        }
+        showToast(okCount ? okCount + '/' + imgs.length + ' image(s) améliorée(s) ✓ (↶ pour comparer)' : 'Aucune image améliorée', okCount ? 'success' : 'warn', 4000);
+    } finally {
+        state.isRunning = false; state.stopRequested = false;
+        document.getElementById('stop-btn').classList.remove('visible');
+        setStatus(null);
+        updateGenerateBtn();
+        await deactivateWakeLock();
     }
 }
 
@@ -7846,6 +8321,31 @@ function updateNote(id, patch, rerender) {
     Object.assign(n, patch, { updatedAt: Date.now() }); saveNotes(notes);
     if (rerender) renderNotes();
 }
+function uiModal(opts) {
+    return new Promise(resolve => {
+        const m = document.getElementById('voice-catalog');
+        const hasInput = opts.value !== undefined;
+        m.innerHTML = '<div class="vc-box bk-set" style="width:min(460px,100%)">' +
+            '<div class="vc-head"><b>' + esc(opts.title || '') + '</b><button type="button" class="vc-x" data-x>✕</button></div>' +
+            (opts.message ? '<div class="bk-desc" style="font-size:0.82rem;margin:0 0 0.7rem">' + esc(opts.message) + '</div>' : '') +
+            (hasInput ? '<input type="text" id="ui-modal-inp" value="' + esc(opts.value || '') + '" placeholder="' + esc(opts.placeholder || '') + '" autocomplete="off" spellcheck="false" style="margin-bottom:0.8rem">' : '') +
+            '<div class="vw-modal-actions"><button type="button" class="vw-ghost" data-x>' + esc(opts.cancelLabel || 'Annuler') + '</button>' +
+            '<button type="button" class="vw-play" id="ui-modal-ok"' + (opts.danger ? ' style="background:var(--error)"' : '') + '>' + esc(opts.okLabel || 'Valider') + '</button></div></div>';
+        m.classList.remove('hidden');
+        const inp = m.querySelector('#ui-modal-inp');
+        const onKey = e => { if (e.key === 'Escape') done(hasInput ? null : false); };
+        const done = val => { document.removeEventListener('keydown', onKey); m.classList.add('hidden'); m.onclick = null; resolve(val); };
+        document.addEventListener('keydown', onKey);
+        m.onclick = e => { if (e.target === m || e.target.closest('[data-x]')) done(hasInput ? null : false); };
+        m.querySelector('#ui-modal-ok').onclick = () => done(hasInput ? inp.value : true);
+        if (inp) {
+            inp.focus(); inp.select();
+            inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } });
+        } else {
+            m.querySelector('#ui-modal-ok').focus();
+        }
+    });
+}
 function initNotes() {
     const box = document.getElementById('notes-list');
     document.getElementById('note-new').onclick = () => {
@@ -7860,11 +8360,12 @@ function initNotes() {
         // enregistrement automatique, champ par champ (le titre et le texte ne s'écrasent plus)
         updateNote(card.dataset.id, { [e.target.classList.contains('note-title') ? 'title' : 'text']: e.target.value });
     });
-    box.addEventListener('click', e => {
+    box.addEventListener('click', async e => {
         const card = e.target.closest('.note'); if (!card) return;
         const id = card.dataset.id;
         if (e.target.closest('[data-ndel]')) {
-            if (!confirm('Supprimer cette note ?')) return;
+            const ok = await uiModal({ title: 'Supprimer cette note ?', message: 'Cette note sera supprimée définitivement de cet appareil.', okLabel: 'Supprimer', danger: true });
+            if (!ok) return;
             saveNotes(loadNotes().filter(n => n.id !== id)); renderNotes();
         } else if (e.target.closest('[data-npin]')) {
             const n = loadNotes().find(x => x.id === id); updateNote(id, { pin: n && n.pin ? 0 : 1 }, true);
@@ -8067,6 +8568,11 @@ async function importAudioFile(line, file) {
 
 function updateManualStatus() {
     const box = document.getElementById('manual-status');
+    const btn = document.getElementById('studio-btn');
+    if (btn) {
+        btn.disabled = !state.scenario;
+        btn.title = state.scenario ? 'Enregistrer ou importer votre voix réplique par réplique' : 'Créez ou ouvrez d\'abord une histoire';
+    }
     if (!box) return;
     const L = storyLines(), n = L.filter(l => _recKeys.has(l.key)).length;
     box.innerHTML = state.scenario
@@ -8113,7 +8619,7 @@ function initThemePicker() {
 
 // ── Réglages de l'interface (gardés sur l'appareil, et envoyés sur GitHub) ──
 const UI_KEY = 'da_ui';
-const UI_FIELDS = ['keep-text', 'auto-video', 'opt-outfits', 'img-avoid', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
+const UI_FIELDS = ['keep-text', 'auto-video', 'opt-outfits', 'opt-enhance', 'img-avoid', 'style-select', 'mode-select', 'text-engine', 'image-engine', 'video-engine', 'scene-count-select', 'dialog-count-select', 'duration-select', 'columns-select', 'pp-select', 'orient-select', 'format-select', 'margin-select',
     'opt-bubbles', 'opt-captions', 'opt-titlebar', 'opt-cover', 'opt-endpage', 'opt-pagenum', 'opt-sameface', 'vw-music-style', 'vw-music-vol', 'vw-sfx', 'vw-sfx-vol', 'vw-anim', 'vw-auto', 'vw-rate', 'vw-voice', 'vw-music'];
 function readUiState() {
     const o = {};
@@ -9574,7 +10080,7 @@ async function convertToMp4(blob, copyVideo, onProgress, wav) {
         const code = await ff.exec([...inputs, ...v, '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4']);
         if (code !== 0) throw new Error('code ' + code);
         const data = await ff.readFile('out.mp4');
-        return new Blob([data.buffer], { type: 'video/mp4' });
+        return new Blob([data], { type: 'video/mp4' });
     } finally {
         ff.off('progress', onProg);
         for (const f of ['in.webm', 'in.mp4', 'in.wav']) { try { await ff.deleteFile(f); } catch (e) {} }
@@ -9593,9 +10099,13 @@ function showResultModal(r) {
     const m = xpHost();
     if (r.error) {
         m.innerHTML = '<div class="vw-modal-box"><h3>❌ Vidéo non enregistrée</h3><div class="vw-modal-warn">' + esc(r.error) + '</div>' +
-            '<div class="vw-modal-actions"><button type="button" class="vw-play" data-act="close">Fermer</button></div></div>';
+            '<div class="vw-modal-actions">' +
+                (r.retryRealtime ? '<button type="button" class="vw-ghost" data-act="rt">🎥 Filmer en temps réel (secours)</button>' : '') +
+                '<button type="button" class="vw-play" data-act="close">Fermer</button></div></div>';
         m.classList.remove('hidden');
         m.querySelector('[data-act=close]').onclick = () => m.classList.add('hidden');
+        const rtb = m.querySelector('[data-act=rt]');
+        if (rtb) rtb.onclick = () => { m.classList.add('hidden'); r.retryRealtime(); };
         logConsole('Vidéo non enregistrée : ' + r.error, 'error');
         return;
     }
@@ -9678,23 +10188,39 @@ function downloadBoard() {
     }
 }
 
-// À partir d'une BD/planche déjà faite : lancer seulement l'étape vidéo
+// À partir d'une BD/planche ou d'images importées : lancer seulement l'étape vidéo IA
 async function animateFromImages() {
     if (state.isRunning) return;
-    if (state.images.length < 1) { showToast('Aucune image', 'warn'); return; }
-    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API', 'error'); return; }
+    if (state.images.length < 1) { showToast('Aucune image à animer', 'warn'); return; }
+    if (videoProvider() === '1min' ? !omReady() : !getApiKey()) { showToast(videoProvider() === '1min' ? 'Configurez 1min.ai' : 'Ajoutez votre clé API Agnes', 'error'); return; }
+    if (videoProvider() === 'agnes' && sortedImages().some(im => !im.hosted && !/^https?:/.test(im.url || '')) && !imgbbKey()) {
+        const k = await uiModal({
+            title: 'Héberger vos images locales pour Agnes',
+            message: 'Agnes exige des liens d\'image publics (https://). Collez une clé gratuite ImgBB (imgbb.com → API) pour envoyer vos images à Agnes, ou annulez pour utiliser 1min.ai / « 🎥 Vidéo MP4 » directement.',
+            value: '', placeholder: 'Clé API ImgBB…', okLabel: 'Enregistrer et animer'
+        });
+        if (k === null || !k.trim()) return;
+        try { localStorage.setItem(IMGBB_KEY, k.trim()); } catch (e) {}
+        renderCharCatalog();
+    }
     state.isRunning = true; state.stopRequested = false;
     state.videoSeconds = parseInt(document.getElementById('duration-select').value);
     document.getElementById('stop-btn').classList.add('visible');
     updateGenerateBtn();
     await activateWakeLock();
-    try { await runVideoStage(); }
-    catch (e) { logConsole('ERREUR : ' + e.message, 'error'); }
+    let ready = 0;
+    try {
+        ready = await runVideoStage();
+        saveProject();
+        if (ready > 0) await saveToLibrary(true);
+    } catch (e) { logConsole('ERREUR : ' + e.message, 'error'); }
+    const auto = !state.stopRequested && ready > 0 && document.getElementById('auto-video').checked;
     state.isRunning = false;
     document.getElementById('stop-btn').classList.remove('visible');
     setStatus(null);
     updateGenerateBtn();
     await deactivateWakeLock();
+    if (auto) await xpAuto();
 }
 
 function updateEnginesSummary() {
@@ -9899,6 +10425,7 @@ function stopAllVideos() {
     document.getElementById('generate-btn').addEventListener('click', runFullPipeline);
     document.getElementById('video-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({}); });
     document.getElementById('adapt-all-btn').addEventListener('click', () => { if (state.scenario && confirm('Redessiner toutes les images pour qu\'elles collent au texte ? (↶ sur chaque image pour revenir)')) adaptImagesToText(); });
+    document.getElementById('enhance-all-btn').addEventListener('click', enhanceAllImages);
     document.getElementById('film-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
     document.getElementById('restore-btn').addEventListener('click', restoreProject);
     document.getElementById('stop-btn').addEventListener('click', () => {
@@ -9913,6 +10440,10 @@ function stopAllVideos() {
     document.getElementById('board-recompose-btn').addEventListener('click', composeBoard);
     document.getElementById('board-download-btn').addEventListener('click', downloadBoard);
     document.getElementById('board-animate-btn').addEventListener('click', animateFromImages);
+    document.getElementById('images-animate-btn').addEventListener('click', animateFromImages);
+    document.getElementById('images-mp4-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
+    document.getElementById('multi-img-file').addEventListener('change', e => { const fs = e.target.files; importUserImages(fs, false); e.target.value = ''; });
+    document.getElementById('add-imgs-file').addEventListener('change', e => { const fs = e.target.files; importUserImages(fs, true); e.target.value = ''; });
     updateModeUI();
     document.querySelectorAll('[data-toggle]').forEach(h => h.addEventListener('click', () => document.getElementById(h.dataset.toggle).classList.toggle('open')));
     document.getElementById('play-all-btn').addEventListener('click', () => state.isPlayingSequence ? stopAllVideos() : playAllVideos());
@@ -9926,6 +10457,7 @@ function stopAllVideos() {
     document.getElementById('board-print-btn').addEventListener('click', () => printBoard());
     document.getElementById('board-save-btn').addEventListener('click', () => saveToLibrary(false));
     document.getElementById('api-dot').addEventListener('click', () => {
+        if (document.body.classList.contains('hide-left')) document.getElementById('tog-left').click();
         const inp = document.getElementById('api-key-input');
         inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
         setTimeout(() => inp.focus(), 300);
@@ -10000,7 +10532,7 @@ function stopAllVideos() {
     document.getElementById('char-list').addEventListener('click', async e => {
         if (e.target.closest('#char-new')) return editCharDialog(null);
         if (e.target.closest('#imgbb-set')) {
-            const k = prompt('Clé API ImgBB (gratuite : créez un compte sur imgbb.com, puis « API » dans le menu). Laissez vide pour retirer la clé.', imgbbKey());
+            const k = await uiModal({ title: 'Clé API ImgBB', message: 'Gratuite : créez un compte sur imgbb.com, puis ouvrez « API » dans le menu. Laissez vide pour retirer la clé.', value: imgbbKey(), placeholder: 'Collez votre clé ImgBB…', okLabel: 'Enregistrer' });
             if (k === null) return;
             try { k.trim() ? localStorage.setItem(IMGBB_KEY, k.trim()) : localStorage.removeItem(IMGBB_KEY); } catch (er) {}
             showToast(k.trim() ? 'Clé ImgBB enregistrée sur cet appareil' : 'Clé ImgBB retirée', 'success');

@@ -1259,6 +1259,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
             <button type="button" class="btn-mini" id="images-mp4-btn" title="Assembler vos images en vidéo MP4 (zoom/panoramique, transitions, musique, voix)">🎥 Créer la vidéo MP4</button>
             <button type="button" class="btn-mini" id="enhance-all-btn" title="Améliorer la qualité, les visages, les détails et la lumière de toutes les images (↶ pour comparer)">✨ Améliorer toutes les images</button>
             <button type="button" class="btn-mini" id="adapt-all-btn" title="Pour chaque scène, l'IA relit le texte et redessine exactement ce qu'il raconte (personnages présents, tenues, lieu)">🎯 Adapter toutes les images au texte</button>
+            <button type="button" class="btn-mini" id="download-all-imgs-btn" title="Télécharger toutes les images générées ou importées (archive ZIP)">⬇ Télécharger toutes les images</button>
             <span class="voice-note">✏️ sur une image : adapter, 3 propositions, votre image ou corriger ; ◀▶ réordonner.</span></div>
         <div class="generated-images" id="generated-images"></div>
     </div></div>
@@ -1439,9 +1440,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.32.3';
-const APP_DATE = '20/12/2026';
+const APP_VERSION = '3.32.4';
+const APP_DATE = '21/12/2026';
 const CHANGELOG = [
+    ['3.32.4', 'Bouton « ⬇ Télécharger toutes les images » ajouté dans la section Images (archive ZIP hors ligne avec toutes vos scènes, ou téléchargement direct s\'il n\'y a qu\'une image)'],
     ['3.32.3', 'Bouton direct « 🌟 Générer les images vidéo par Gemini » ajouté tout en bas de l\'espace de création pour animer vos images avec Gemini Video en un clic'],
     ['3.32.2', 'Agnes vidéo (keyframe) corrigé : suppression de aspect_ratio refusé par l\'API Agnes (le format suit l\'image d\'entrée) + affichage du moteur vidéo actif dans les journaux et le bandeau de secours'],
     ['3.32.1', 'Gemini Video corrigé : appel synchrone conforme à gemini-omni-1.2-flash (sans paramètre background non pris en charge), lecture étendue de la réponse vidéo (steps / outputs), affichage clair des erreurs (ex. palier payant Google AI Studio requis) et ouverture auto des images sur les projets existants'],
@@ -9119,7 +9121,7 @@ async function driveUpload(blob, name, parent, existingId) {
     return (await res.json()).id;
 }
 const jsonBlob = o => new Blob([JSON.stringify(o)], { type: 'application/json' });
-const extOf = b => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/ogg': 'ogg' })[(b.type || '').split(';')[0]] || 'bin';
+const extOf = b => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/ogg': 'ogg' })[(b.type || '').split(';')[0]] || 'bin';
 const safeName = s => String(s || 'sans_titre').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\-]+/g, '_').slice(0, 50);
 
 // Sauvegarde incrémentale : seuls les éléments nouveaux ou modifiés sont envoyés
@@ -10418,6 +10420,120 @@ async function printBoard(prebuilt) {
     }, 150);
 }
 
+function buildZipBlob(entries) {
+    const enc = new TextEncoder();
+    const tbl = buildZipBlob._t || (buildZipBlob._t = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+            t[i] = c >>> 0;
+        }
+        return t;
+    })());
+    const crc32 = u8 => {
+        let c = 0xffffffff;
+        for (let i = 0; i < u8.length; i++) c = tbl[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+    };
+    const locals = [], centrals = [];
+    let offset = 0;
+    for (const ent of entries) {
+        const nameB = enc.encode(ent.name);
+        const data = ent.data;
+        const crc = crc32(data);
+        const lh = new Uint8Array(30 + nameB.length);
+        const lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameB.length, true);
+        lh.set(nameB, 30);
+
+        const ch = new Uint8Array(46 + nameB.length);
+        const cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameB.length, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameB, 46);
+
+        locals.push(lh, data);
+        centrals.push(ch);
+        offset += lh.length + data.length;
+    }
+    const cdSize = centrals.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    return new Blob([...locals, ...centrals, eocd], { type: 'application/zip' });
+}
+
+async function downloadAllImages() {
+    const imgs = sortedImages();
+    if (!imgs.length) { showToast('Aucune image à télécharger', 'warn'); return; }
+    const btn = document.getElementById('download-all-imgs-btn');
+    if (btn && btn.disabled) return;
+    if (btn) btn.disabled = true;
+    const prefix = safeName((state.scenario && state.scenario.title) || 'images');
+    const files = [];
+    let firstBlob = null;
+    try {
+        for (let k = 0; k < imgs.length; k++) {
+            setStatus('Préparation des images (' + (k + 1) + '/' + imgs.length + ')…');
+            const im = imgs[k];
+            let blob = im._blob || await getImageBlob(im.localUrl || im.url);
+            if (!blob) {
+                try {
+                    const imgEl = await loadImageForCanvas(im.localUrl || im.url);
+                    if (imgEl && !imgEl._tainted) {
+                        const c = document.createElement('canvas');
+                        c.width = imgEl.naturalWidth || 1024; c.height = imgEl.naturalHeight || 1024;
+                        c.getContext('2d').drawImage(imgEl, 0, 0);
+                        blob = await new Promise(r => c.toBlob(r, 'image/png'));
+                    }
+                } catch (e) {}
+            }
+            if (!blob) {
+                logConsole('Image scène ' + (im.sceneIndex + 1) + ' ignorée (inaccessible ou lien expiré).', 'warn');
+                continue;
+            }
+            if (!firstBlob) firstBlob = blob;
+            const ext = extOf(blob);
+            const num = String((im.sceneIndex != null ? im.sceneIndex : k) + 1).padStart(2, '0');
+            files.push({ name: prefix + '_scene_' + num + '.' + (ext === 'bin' ? 'png' : ext), data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        if (!files.length) {
+            showToast('Impossible de récupérer les images', 'error');
+            return;
+        }
+        if (files.length === 1 && firstBlob) {
+            downloadBlob(firstBlob, files[0].name);
+            showToast('Image téléchargée ✓', 'success');
+            logConsole('⬇ Image téléchargée : ' + files[0].name, 'success');
+        } else {
+            const zipName = prefix + '_images.zip';
+            downloadBlob(buildZipBlob(files), zipName);
+            showToast(files.length + '/' + imgs.length + ' images téléchargées (ZIP) ✓', files.length === imgs.length ? 'success' : 'warn', 3500);
+            logConsole('⬇ Archive ZIP téléchargée : ' + zipName + ' (' + files.length + '/' + imgs.length + ' images)', 'success');
+        }
+    } finally {
+        setStatus(null);
+        if (btn) btn.disabled = false;
+    }
+}
+
 function downloadBoard() {
     if (_boardTainted) {
         showToast('Le serveur d\'images bloque l\'export : faites un appui long sur la planche → Enregistrer l\'image, ou une capture', 'warn', 6000);
@@ -10694,6 +10810,7 @@ function stopAllVideos() {
     document.getElementById('video-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({}); });
     document.getElementById('adapt-all-btn').addEventListener('click', () => { if (state.scenario && confirm('Redessiner toutes les images pour qu\'elles collent au texte ? (↶ sur chaque image pour revenir)')) adaptImagesToText(); });
     document.getElementById('enhance-all-btn').addEventListener('click', enhanceAllImages);
+    document.getElementById('download-all-imgs-btn').addEventListener('click', downloadAllImages);
     document.getElementById('film-btn').addEventListener('click', () => { unlockAudio(); openRecSetup({ source: 'story' }); });
     document.getElementById('restore-btn').addEventListener('click', restoreProject);
     document.getElementById('stop-btn').addEventListener('click', () => {

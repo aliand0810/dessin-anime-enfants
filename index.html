@@ -38,7 +38,7 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="vendor/jspdf/jspdf.umd.min.js" defer></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     :root {
@@ -505,6 +505,48 @@ try { window.daApplyTheme(JSON.parse(localStorage.getItem('da_theme') || '{}'));
     .kt-card { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.5rem; border-radius: 10px; border: 2px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.76rem; cursor: pointer; text-align: left; }
     .kt-card span { font-size: 1.1rem; } .kt-card.on { border-color: var(--c1); box-shadow: 0 0 0 2px rgba(var(--c1-rgb),0.3); font-weight: 700; }
     #kt-demo { width: 100%; height: auto; border-radius: 10px; display: block; background: #6ec6ff; }
+    /* 🎞 montage : mes vidéos */
+    #mt-modal { z-index: 2700; }
+    #mt-modal .vm-box.mt-box { width: 97vw; max-width: 1600px; height: 95vh; max-height: none; display: flex; flex-direction: column; gap: 0.6rem; overflow: hidden; }
+    .mt-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; } .mt-sub { font-size: 0.75rem; color: var(--ink-dim); } .mt-sp { flex: 1; }
+    .mt-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 290px; gap: 0.7rem; }
+    .mt-bin, .mt-props { overflow-y: auto; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem; }
+    .mt-center { display: flex; flex-direction: column; min-height: 0; gap: 0.4rem; }
+    .mt-stage { flex: 1; min-height: 0; background: #08080d; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    #mt-cv { max-width: 100%; max-height: 100%; display: block; touch-action: none; cursor: grab; }
+    .mt-trans { display: flex; gap: 0.7rem; align-items: center; font-variant-numeric: tabular-nums; font-size: 0.85rem; } .mt-hint { color: var(--ink-dim); font-size: 0.72rem; margin-left: auto; }
+    .mt-lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-dim); margin-bottom: 0.4rem; font-weight: 700; }
+    .mt-card { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 0.5rem; background: var(--panel); }
+    .mt-thumb { height: 90px; background: #000 center/cover no-repeat; position: relative; } .mt-thumb span { position: absolute; right: 6px; bottom: 5px; background: rgba(0,0,0,0.7); color: #fff; font-size: 0.7rem; padding: 1px 6px; border-radius: 6px; }
+    .mt-cname { font-size: 0.75rem; padding: 0.3rem 0.45rem 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mt-cbtn { display: flex; gap: 0.25rem; padding: 0.35rem; } .mt-cbtn button { flex: 1; font: inherit; font-size: 0.7rem; padding: 0.3rem 0.2rem; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); cursor: pointer; }
+    .mt-cbtn button[data-a=del] { flex: none; width: 30px; } .mt-cbtn button:hover { border-color: var(--c1); }
+    .mt-empty { color: var(--ink-dim); font-size: 0.8rem; padding: 0.6rem 0; line-height: 1.5; }
+    .mt-tl { position: relative; --lane-x: 112px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 0.3rem 0.5rem 0.5rem; user-select: none; touch-action: none; flex: none; }
+    .mt-lane { display: flex; align-items: stretch; } .mt-lane-l { width: var(--lane-x); flex: none; font-size: 0.72rem; color: var(--ink-dim); display: flex; align-items: center; font-weight: 700; }
+    .mt-track { position: relative; flex: 1; min-height: 44px; border-top: 1px solid var(--border); }
+    .mt-rul .mt-track { min-height: 18px; border: none; } .mt-rul .mt-track span { position: absolute; top: 1px; font-size: 0.65rem; color: var(--ink-faint); transform: translateX(-50%); white-space: nowrap; }
+    .mt-blk { position: absolute; top: 4px; height: 36px; border-radius: 7px; overflow: hidden; display: flex; align-items: center; gap: 0.3rem; font-size: 0.7rem; cursor: pointer; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.14); }
+    .mt-blk i { width: 36px; height: 100%; flex: none; background: #000 center/cover no-repeat; }
+    .mt-blk span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 0.3rem; color: #fff; text-shadow: 0 1px 2px #000; }
+    .mt-scn { background: #2a3550; } .mt-ins { background: linear-gradient(135deg, #7b3fe4, #c2185b); cursor: grab; z-index: 2; } .mt-ov { background: linear-gradient(135deg, #0e7c86, #1f9d55); height: 26px; cursor: grab; }
+    .mt-ov i { width: 26px; } .mt-blk.sel { outline: 2px solid #ffd60a; outline-offset: 1px; z-index: 3; }
+    .mt-rz { position: absolute; right: 0; top: 0; bottom: 0; width: 9px; cursor: ew-resize; background: rgba(255,255,255,0.35); }
+    .mt-phwrap { position: absolute; left: calc(0.5rem + var(--lane-x)); right: 0.5rem; top: 0; bottom: 0; pointer-events: none; } .mt-ph { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffd60a; box-shadow: 0 0 6px #ffd60a; }
+    .mt-props label, .mt-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.8rem; margin: 0.45rem 0; }
+    .mt-row input[type=number] { width: 4.6rem; padding: 0.2rem 0.3rem; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--ink); }
+    .mt-row input[type=range] { flex: 1; min-width: 80px; accent-color: var(--c1); } .mt-row select { flex: 1; min-width: 0; }
+    .mt-pname { font-weight: 700; font-size: 0.85rem; word-break: break-all; } .mt-pname small { color: var(--ink-dim); font-weight: 400; }
+    .mt-seg { display: flex; gap: 0.3rem; margin: 0.5rem 0; } .mt-seg button { flex: 1; padding: 0.45rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--ink); font: inherit; font-size: 0.78rem; cursor: pointer; }
+    .mt-seg button.on { background: var(--c1); border-color: var(--c1); color: #fff; font-weight: 700; }
+    .mt-pos { display: grid; grid-template-columns: repeat(3, 30px); gap: 3px; } .mt-pos button { height: 26px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel); color: var(--ink); cursor: pointer; }
+    .mt-chk label { margin: 0; } .mt-note, .mt-help { font-size: 0.72rem; color: var(--ink-dim); line-height: 1.45; } .mt-help { margin-top: 0.8rem; } .mt-stat { font-size: 0.8rem; margin: 0.6rem 0; line-height: 1.6; }
+    .mt-danger { color: #ff6b6b !important; }
+    @media (max-width: 900px) {
+        #mt-modal .vm-box.mt-box { width: 100vw; height: 100vh; border-radius: 0; overflow-y: auto; display: block; }
+        .mt-main { display: flex; flex-direction: column; } .mt-stage { height: 46vh; flex: none; }
+        #mt-bin-list { display: flex; gap: 0.5rem; overflow-x: auto; } .mt-card { min-width: 170px; } .mt-tl { --lane-x: 74px; margin-top: 0.6rem; } .mt-hint { display: none; }
+    }
     /* 📑 fiche de réalisation */
     .xp-cred-box { flex-direction: column; align-items: stretch !important; } .xp-cred-box textarea { width: 100%; min-height: 4.6em; padding: 0.5rem 0.6rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--ink); font: inherit; font-size: 0.88rem; resize: vertical; }
     .xp-cred label { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; } .xp-cred input[type=text] { min-width: 12rem; }
@@ -1440,9 +1482,10 @@ const MODEL_IMAGE = 'agnes-image-2.5-flash';
 const MODEL_VIDEO = 'agnes-video-2.5-flash';
 const POLL_INTERVAL_MS = 2000;
 const PROJECT_KEY = 'dessin_anime_last_project';
-const APP_VERSION = '3.32.4';
+const APP_VERSION = '3.33.0';
 const APP_DATE = '21/12/2026';
 const CHANGELOG = [
+    ['3.33.0', 'Montage : importez vos propres vidéos et placez-les — en plein écran entre deux images ou entre deux phrases de votre voix (la voix reprend juste après), ou incrustées dans l\'image (glisser pour placer, coin jaune pour la taille, repères magnétiques, forme arrondie, cercle ou rectangle, contour, ombre) ; découpe début et fin, son réglable, fondu, ligne de temps avec aperçu en lecture ; fiches PDF et polices disponibles hors connexion, vérification automatique du dépôt'],
     ['3.32.4', 'Bouton « ⬇ Télécharger toutes les images » ajouté dans la section Images (archive ZIP hors ligne avec toutes vos scènes, ou téléchargement direct s\'il n\'y a qu\'une image)'],
     ['3.32.3', 'Bouton direct « 🌟 Générer les images vidéo par Gemini » ajouté tout en bas de l\'espace de création pour animer vos images avec Gemini Video en un clic'],
     ['3.32.2', 'Agnes vidéo (keyframe) corrigé : suppression de aspect_ratio refusé par l\'API Agnes (le format suit l\'image d\'entrée) + affichage du moteur vidéo actif dans les journaux et le bandeau de secours'],
@@ -2915,7 +2958,7 @@ function setupStoryRec() {
     });
     document.getElementById('story-rec-sync').addEventListener('click', openSyncEditor);
     document.getElementById('story-rec-stt').addEventListener('click', transcribeStoryAudio);
-    loadEndPdf();
+    loadEndPdf(); mtLoadState();
     loadMyMusic().then(() => { const sel = document.getElementById('vw-music-style'); if (myMusic.blob && sel && !sel.querySelector('option[value=mymusic]')) sel.insertAdjacentHTML('beforeend', '<option value="mymusic">🎵 Ma musique</option>'); });
     document.getElementById('story-rec-video').addEventListener('click', () => openRecSetup({ voice: 'mine', source: state.images.length ? 'story' : 'photo' }));
     setupPhoto();
@@ -4197,6 +4240,595 @@ async function epdfPreview(fmtKey) {
     });
 }
 
+// ══════════════════════════════════════════════════════════════════
+// 🎞 MONTAGE : mes vidéos, insérées en plein écran ou incrustées à l'emplacement choisi
+// ══════════════════════════════════════════════════════════════════
+const MT_KEY = 'da_montage';
+const mt = { items: [], bin: [] };          // bin : vidéos importées ; items : leurs placements dans le film
+function mtLoadState() { try { const o = JSON.parse(localStorage.getItem(MT_KEY) || '{}'); mt.items = o.items || []; mt.bin = o.bin || []; } catch (e) {} }
+function mtSaveState() { try { localStorage.setItem(MT_KEY, JSON.stringify({ items: mt.items, bin: mt.bin })); } catch (e) { showToast('Montage : mémoire du navigateur pleine', 'warn'); } }
+const mtBin = id => mt.bin.find(b => b.id === id);
+const mtActive = () => mt.items.filter(it => it.on !== false && mtBin(it.src));
+const mtLen = it => Math.max(0.2, (it.out != null ? it.out : (mtBin(it.src) || {}).dur || 1) - (it.in || 0));
+const mtUid = () => 'mt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function mtSummary() {
+    const a = mtActive(), ins = a.filter(i => i.kind === 'insert'), ov = a.filter(i => i.kind === 'overlay');
+    return { n: a.length, ins: ins.length, ov: ov.length, add: ins.reduce((s, i) => s + mtLen(i), 0) };
+}
+
+// ── Import : la vidéo est gardée sur l'appareil (IndexedDB), avec une miniature ──
+function mtProbe(blob) {
+    return new Promise(res => {
+        const v = document.createElement('video'), url = URL.createObjectURL(blob);
+        v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+        const done = r => { clearTimeout(to); URL.revokeObjectURL(url); v.removeAttribute('src'); v.load(); res(r); };
+        const to = setTimeout(() => done(null), 25000);
+        v.onerror = () => done(null);
+        v.onloadedmetadata = () => { v.currentTime = Math.min(0.6, (v.duration || 1) / 3); };
+        v.onseeked = () => {
+            let thumb = '';
+            try { const c = document.createElement('canvas'), k = 200 / Math.max(v.videoWidth, v.videoHeight); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); thumb = c.toDataURL('image/jpeg', 0.7); } catch (e) {}
+            done({ dur: v.duration, w: v.videoWidth, h: v.videoHeight, thumb });
+        };
+    });
+}
+function mtImport() {
+    return new Promise(res => {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*,.mp4,.mov,.m4v,.webm'; inp.multiple = true;
+        inp.onchange = async () => {
+            const files = [...inp.files]; let n = 0;
+            for (const f of files) {
+                if (f.size > 600 * 1048576) { showToast(f.name + ' : trop lourde (plus de 600 Mo)', 'warn', 5000); continue; }
+                showToast('Import de ' + f.name + '…', 'info', 2000);
+                const p = await mtProbe(f);
+                if (!p || !(p.dur > 0.2) || !p.w) { showToast(f.name + ' : format non lu par ce navigateur (essayez un MP4 H.264)', 'error', 6000); continue; }
+                const id = mtUid();
+                try { await dbPutRec({ id, role: 'montage', name: f.name, blob: f, type: f.type || 'video/mp4', project: 'Montage', createdAt: Date.now() }); _recKeys.add(id); }
+                catch (e) { showToast('Stockage impossible : ' + e.message, 'error', 6000); continue; }
+                mt.bin.push({ id, name: f.name, dur: +p.dur.toFixed(2), w: p.w, h: p.h, thumb: p.thumb, size: f.size });
+                n++;
+            }
+            mtSaveState();
+            if (n) showToast(n + ' vidéo' + (n > 1 ? 's' : '') + ' ajoutée' + (n > 1 ? 's' : '') + ' au montage', 'success');
+            res(n);
+        };
+        inp.click();
+    });
+}
+async function mtRemoveBin(id) {
+    mt.items = mt.items.filter(i => i.src !== id); mt.bin = mt.bin.filter(b => b.id !== id); mtSaveState();
+    try { await dbOp('readwrite', st => st.delete(id), 'recordings'); } catch (e) {} _recKeys.delete(id);
+}
+function mtNewItem(binId, kind, anchor) {
+    const b = mtBin(binId), it = { id: mtUid(), src: binId, kind, in: 0, out: b.dur, vol: kind === 'insert' ? 1 : 0, fade: true, on: true };
+    if (kind === 'insert') it.at = anchor && anchor.at != null ? anchor.at : 'end';
+    else Object.assign(it, { k: anchor && anchor.k != null ? anchor.k : 0, off: anchor && anchor.off != null ? anchor.off : 0.5, box: { x: 0.76, y: 0.24, w: 0.36 }, shape: 'round', border: true, shadow: true });
+    mt.items.push(it); mtSaveState();
+    return it;
+}
+
+// ── Plan de l'histoire (estimé pour la fenêtre de montage ; exact au calcul) ──
+async function mtStoryModel(o) {
+    const src = xpSource(o.source);
+    const pics = src.pics || [];
+    const lens = src.list.map(it => narrationOf(it.sc).length);
+    const M = { src, scenes: [], cut: [], dur: 0 };
+    if (o.voice === 'mine' && storyRec.blob) {
+        const buf = await storyRecBuffer().catch(() => null);
+        if (buf) {
+            const dur = buf.duration, cov = src.coverPic != null, lead = cov ? 3 : 0.4;
+            const list = src.samePic ? [src.list[0]] : src.list;
+            const bounds = syncScenes(list.length, dur) || xpVoiceBounds(voiceSubtitlesAuto(dur), dur, list.map(it => narrationOf(it.sc).length));
+            const end = lead + dur + 0.6 + 2.2;
+            if (cov) M.cover = { t0: 0, t1: lead, pic: pics[src.coverPic] };
+            list.forEach((it, k) => M.scenes.push({ k, t0: k ? lead + bounds[k] : (cov ? lead : 0), t1: k < list.length - 1 ? lead + bounds[k + 1] : end, pic: pics[it.pic], sc: it.sc }));
+            // points de coupe possibles : la fin de chaque phrase (jamais au milieu d'un mot)
+            try { M.cut = voiceSubtitles(dur).map(s => lead + s.end); } catch (e) {}
+            M.dur = end; M.voice = true;
+            return M;
+        }
+    }
+    let t = 0;
+    src.list.forEach((it, k) => {
+        const sc = it.sc, narr = narrationOf(sc), dl = src.mode !== 'photo' ? dialoguesOf(sc) : [];
+        let d = 0.4 + (narr ? xpEstimate(narr) : 0) + dl.reduce((a, x) => a + 0.25 + xpEstimate(x.text), 0) + 0.9;
+        if (!narr && !dl.length) d = Math.max(3, state.videoSeconds || 4);
+        M.scenes.push({ k, t0: t, t1: t + d, pic: pics[it.pic], sc }); t += d;
+    });
+    if (M.scenes.length) M.scenes[M.scenes.length - 1].t1 += 2.2;
+    M.dur = M.scenes.length ? M.scenes[M.scenes.length - 1].t1 : 0;
+    return M;
+}
+// instant (dans l'histoire) où une insertion se place
+function mtAtTime(at, scenes, dur, cut) {
+    if (at === 'start') return 0;
+    if (at === 'end' || !at) return dur;
+    const S = scenes[Math.min(scenes.length - 1, Math.max(0, at.k | 0))];
+    if (!S) return dur;
+    let t = at.off == null || at.off < 0 ? S.t1 : S.t0 + at.off;
+    if (cut && cut.length && at.off != null && at.off >= 0) { const c = cut.find(x => x >= t - 0.05); if (c != null && c <= S.t1) t = c; }
+    return Math.max(S.t0, Math.min(S.t1, t));
+}
+// film monté : blocs (scènes + vidéos insérées) et incrustations, en temps final
+function mtCompose(M, items) {
+    const act = items.filter(it => it.on !== false && mtBin(it.src));
+    const ins = act.filter(it => it.kind === 'insert').map((it, n) => ({ it, at: mtAtTime(it.at, M.scenes, M.dur, M.cut), d: mtLen(it), n }));
+    ins.sort((a, b) => a.at - b.at || a.n - b.n);
+    const before = (t, strict) => ins.reduce((s, x) => s + ((strict ? x.at < t - 1e-6 : x.at <= t + 1e-6) ? x.d : 0), 0);
+    const blocks = [];
+    if (M.cover) blocks.push({ type: 'cover', s0: M.cover.t0, t0: M.cover.t0 + before(M.cover.t0), t1: M.cover.t1 + before(M.cover.t1, true), pic: M.cover.pic });
+    M.scenes.forEach(S => {
+        // une scène coupée par une insertion devient deux blocs
+        const cuts = ins.filter(x => x.at > S.t0 + 1e-3 && x.at < S.t1 - 1e-3).map(x => x.at);
+        const pts = [S.t0, ...new Set(cuts), S.t1];
+        for (let j = 0; j < pts.length - 1; j++) blocks.push({ type: 'scene', k: S.k, s0: pts[j], t0: pts[j] + before(pts[j]), t1: pts[j + 1] + before(pts[j + 1], true), pic: S.pic, part: j });
+    });
+    let acc = 0, lastAt = null;
+    ins.forEach(x => { if (x.at !== lastAt) { acc = 0; lastAt = x.at; } const t0 = x.at + before(x.at, true) + acc; blocks.push({ type: 'insert', it: x.it, t0, t1: t0 + x.d, at: x.at }); acc += x.d; });
+    blocks.sort((a, b) => a.t0 - b.t0);
+    const toComp = t => t + before(t);
+    const overlays = act.filter(it => it.kind === 'overlay').map(it => {
+        const S = M.scenes[Math.min(M.scenes.length - 1, Math.max(0, it.k | 0))] || { t0: 0, t1: M.dur };
+        const t = Math.min(S.t1 - 0.2, S.t0 + Math.max(0, it.off || 0));
+        return { it, t0: toComp(t), t1: toComp(t) + mtLen(it), st: t };
+    });
+    const total = M.dur + ins.reduce((s, x) => s + x.d, 0);
+    // instant du film monté → instant de l'histoire
+    const toStory = tc => { const b = blocks.find(x => tc >= x.t0 && tc < x.t1) || blocks[blocks.length - 1]; if (!b) return 0; return b.type === 'insert' ? b.at : b.s0 + (tc - b.t0); };
+    return { blocks, overlays, total, ins, toComp, before, toStory };
+}
+
+// ── Dessin d'une vidéo : plein écran (fond flou) ou incrustée (forme, contour, ombre) ──
+function mtFit(sw, sh, dw, dh, cover) { const k = cover ? Math.max(dw / sw, dh / sh) : Math.min(dw / sw, dh / sh); return { w: sw * k, h: sh * k }; }
+function mtPicSize(p) { return [p.displayWidth || p.videoWidth || p.naturalWidth || p.width || 0, p.displayHeight || p.videoHeight || p.naturalHeight || p.height || 0]; }
+function mtDrawFull(g, W, H, pic, alpha) {
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    if (!pic) return;
+    const [sw, sh] = mtPicSize(pic); if (!sw || !sh) return;
+    g.save(); g.globalAlpha = alpha;
+    const cv = mtFit(sw, sh, W, H, true);
+    try { g.filter = 'blur(' + Math.round(Math.min(W, H) / 40) + 'px) brightness(0.45)'; } catch (e) {}
+    g.drawImage(pic, (W - cv.w) / 2, (H - cv.h) / 2, cv.w, cv.h);
+    g.filter = 'none';
+    if (g.filter !== 'none') { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 0, W, H); }
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, W, H);
+    const ct = mtFit(sw, sh, W, H, false);
+    g.drawImage(pic, (W - ct.w) / 2, (H - ct.h) / 2, ct.w, ct.h);
+    g.restore();
+}
+function mtBoxRect(it, W, H, sw, sh) {
+    const b = it.box || { x: 0.76, y: 0.24, w: 0.36 };
+    const w = b.w * W, h = it.shape === 'circle' ? w : w * (sh || 9) / (sw || 16);
+    let x = b.x * W - w / 2, y = b.y * H - h / 2;
+    x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - h, y));
+    return { x, y, w, h };
+}
+function mtShapePath(g, r, shape, u) {
+    g.beginPath();
+    if (shape === 'circle') g.arc(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, 0, Math.PI * 2);
+    else if (shape === 'rect') g.rect(r.x, r.y, r.w, r.h);
+    else roundRect(g, r.x, r.y, r.w, r.h, Math.min(r.w, r.h) * 0.08 + 6 * u);
+}
+function mtDrawBox(g, W, H, it, pic, alpha, sel) {
+    const b = mtBin(it.src) || {}, u = Math.min(W, H) / 1080;
+    const [sw, sh] = pic ? mtPicSize(pic) : [b.w, b.h];
+    const r = mtBoxRect(it, W, H, sw || b.w, sh || b.h);
+    g.save(); g.globalAlpha = alpha;
+    if (it.shadow !== false) { g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 26 * u; g.shadowOffsetY = 8 * u; g.fillStyle = '#000'; mtShapePath(g, r, it.shape, u); g.fill(); g.restore(); }
+    g.save(); mtShapePath(g, r, it.shape, u); g.clip();
+    if (pic && sw && sh) { const cv = mtFit(sw, sh, r.w, r.h, true); g.drawImage(pic, r.x + (r.w - cv.w) / 2, r.y + (r.h - cv.h) / 2, cv.w, cv.h); }
+    else { g.fillStyle = '#222'; g.fillRect(r.x, r.y, r.w, r.h); }
+    g.restore();
+    if (it.border !== false) { g.lineWidth = Math.max(2, 6 * u); g.strokeStyle = '#fff'; mtShapePath(g, r, it.shape, u); g.stroke(); }
+    if (sel) { g.setLineDash([8 * u + 4, 6 * u + 3]); g.lineWidth = 2; g.strokeStyle = '#ffd60a'; g.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); g.setLineDash([]); g.fillStyle = '#ffd60a'; g.fillRect(r.x + r.w - 10, r.y + r.h - 10, 16, 16); }
+    g.restore();
+    return r;
+}
+
+// ── Au calcul de la vidéo : les vidéos sont décodées image par image, leur son mixé ──
+async function mtLoader(binId) {
+    const rec = await dbGetRec(binId); if (!rec || !rec.blob) return null;
+    const reader = await xpClipReader(rec.blob).catch(() => null);
+    if (reader && reader.dur > 0.2) return { reader, dur: reader.dur, blob: rec.blob };
+    if (reader) reader.close();
+    const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.preload = 'auto';
+    xpMediaBox().appendChild(el); el.src = URL.createObjectURL(rec.blob);
+    const ok = await new Promise(r => { const t = setTimeout(() => r(false), 25000); el.onloadeddata = () => { clearTimeout(t); r(true); }; el.onerror = () => { clearTimeout(t); r(false); }; });
+    if (!ok) { el.remove(); return null; }
+    return { el, dur: el.duration, blob: rec.blob };
+}
+async function mtFrame(L, t) {
+    t = Math.max(0, Math.min(t, L.dur - 1 / XP_FPS));
+    if (L.reader) return await L.reader.frameAt(t);
+    await xpSeek(L.el, t); return L.el;
+}
+// décale tout ce qui suit l'instant « at » de d secondes (place libre pour une vidéo insérée)
+function mtShiftPlan(P, at, d) {
+    const E = 1e-6, pt = x => x >= at - E ? x + d : x, en = x => x > at + E ? x + d : x;
+    // scène coupée par l'insertion : deux morceaux
+    const cut = P.scenes.findIndex(S => S.t0 < at - 1e-3 && S.t1 > at + 1e-3);
+    if (cut >= 0) {
+        const S = P.scenes[cut], B = Object.assign({}, S, { t0: at, t1: S.t1, segs: S.segs.filter(s => s.t >= at - E), trig: (S.trig || []).filter(x => x.t >= at), part: true });
+        const lastSeg = S.segs.filter(s => s.t < at - E).pop();
+        if (lastSeg && (!B.segs.length || B.segs[0].t > at + E)) B.segs.unshift(Object.assign({}, lastSeg, { t: at }));
+        S.t1 = at; S.segs = S.segs.filter(s => s.t < at - E); S.trig = (S.trig || []).filter(x => x.t < at);
+        P.scenes.splice(cut + 1, 0, B);
+    }
+    P.scenes.forEach(S => {
+        S.t0 = pt(S.t0); S.t1 = en(S.t1); if (S.readT != null) S.readT = pt(S.readT);
+        (S.segs || []).forEach(s => { s.t = pt(s.t); if (s.words) s.words = s.words.map(pt); });
+        (S.trig || []).forEach(x => { x.t = pt(x.t); });
+    });
+    const nv = [];
+    P.voice.forEach(v => {
+        const rate = v.rate || 1, len = v.len != null ? v.len : v.buf.duration / rate;
+        if (v.t >= at - E) { v.t += d; nv.push(v); }
+        else if (v.t + len > at + 1e-3) {
+            const a = at - v.t;
+            nv.push(Object.assign({}, v, { len: a }));
+            nv.push(Object.assign({}, v, { t: at + d, off: (v.off || 0) + a * rate, len: len - a }));
+        } else nv.push(v);
+    });
+    P.voice = nv;
+    [P.cues, P.subs].forEach(arr => (arr || []).forEach(c => { const st = c.t; c.t = pt(c.t); c.end = st >= at - E ? c.end + d : en(c.end); if (c.words) c.words = c.words.map(pt); }));
+    const dk = [];
+    (P.duck || []).forEach(([a, b]) => { if (a >= at - E) dk.push([a + d, b + d]); else if (b > at + E) { dk.push([a, at]); dk.push([at + d, b + d]); } else dk.push([a, b]); });
+    P.duck = dk;
+    (P.overlays || []).forEach(ov => { if (ov.t0 >= at - E) { ov.t0 += d; ov.t1 += d; } });
+    if (P.musicEnd != null && P.musicEnd > at + E) P.musicEnd += d;
+    P.dur += d;
+}
+async function mtApplyToPlan(P, src, o, ui) {
+    const act = mtActive(); if (!act.length) return null;
+    ui && ui.step('Mes vidéos…', 0.3);
+    const story = P.scenes.filter(S => !S.title && !S.end && !S.credits && !S.pdf);
+    if (!story.length) return null;
+    const loaders = [], audio = new Map();
+    const dctx = new OfflineAudioContext(2, 1, XP_SR);
+    const audioOf = async (binId, blob) => {
+        if (audio.has(binId)) return audio.get(binId);
+        let b = null; try { b = await dctx.decodeAudioData(await blob.arrayBuffer()); } catch (e) { b = null; }
+        audio.set(binId, b); return b;
+    };
+    const cutPts = P.myVoice && P.subs ? P.subs.map(s => s.end) : [];
+    const storyEnd = P.dur;
+    const scenesT = story.map(S => ({ t0: S.t0, t1: S.t1 }));
+    P.overlays = [];
+    const ins = [];
+    for (const it of act) {
+        const L = await mtLoader(it.src);
+        if (!L) { logConsole('Montage : « ' + ((mtBin(it.src) || {}).name || 'vidéo') + ' » illisible, ignorée', 'warn'); continue; }
+        loaders.push(L);
+        const tin = Math.max(0, Math.min(L.dur - 0.2, it.in || 0)), d = Math.max(0.2, Math.min(L.dur, it.out != null ? it.out : L.dur) - tin);
+        const ab = (it.vol || 0) > 0.001 ? await audioOf(it.src, L.blob) : null;
+        if (it.kind === 'overlay') {
+            const S = scenesT[Math.min(scenesT.length - 1, Math.max(0, it.k | 0))];
+            const t0 = Math.min(S.t1 - 0.2, S.t0 + Math.max(0, it.off || 0));
+            P.overlays.push({ it, L, t0, t1: t0 + d, tin });
+            if (ab) { P.voice.push({ t: t0, buf: ab, off: tin, len: Math.min(d, ab.duration - tin), gain: it.vol, raw: true }); P.duck.push([t0, t0 + d]); }
+        } else ins.push({ it, L, tin, d, ab, at: mtAtTime(it.at, scenesT, storyEnd, cutPts), n: ins.length });
+    }
+    // de la fin vers le début : chaque insertion pousse la suite du film
+    ins.sort((a, b) => b.at - a.at || b.n - a.n);
+    for (const x of ins) {
+        mtShiftPlan(P, x.at, x.d);
+        const near = P.scenes.filter(S => S.t1 <= x.at + 1e-3 && !S.insert).pop() || P.scenes.find(S => !S.insert) || P.scenes[0];
+        P.scenes.push({ insert: x, img: near.img, i: near.i, clip: null, sc: { narration: '' }, keys: [], t0: x.at, t1: x.at + x.d, segs: [{ t: x.at, phase: 'idle', text: '', wordIdx: 9999 }], kbDur: 3, title: true });
+        P.scenes.sort((a, b) => a.t0 - b.t0);
+        if (x.ab) { P.voice.push({ t: x.at, buf: x.ab, off: x.tin, len: Math.min(x.d, x.ab.duration - x.tin), gain: x.it.vol, raw: true }); P.duck.push([x.at, x.at + x.d]); }
+    }
+    P.montage = { ins: ins.length, ov: P.overlays.length, add: ins.reduce((s, x) => s + x.d, 0) };
+    return { close() { loaders.forEach(L => { try { if (L.reader) L.reader.close(); if (L.el) { URL.revokeObjectURL(L.el.src); L.el.remove(); } } catch (e) {} }); } };
+}
+async function mtDrawInsertFrame(g, W, H, S, t) {
+    const x = S.insert, lt = t - S.t0;
+    const fr = await mtFrame(x.L, x.tin + lt);
+    const a = x.it.fade === false ? 1 : Math.max(0, Math.min(1, lt / 0.3, (S.t1 - t) / 0.3));
+    mtDrawFull(g, W, H, fr, a);
+    return fr;
+}
+async function mtDrawOverlays(g, W, H, P, t) {
+    for (const ov of P.overlays || []) {
+        if (t < ov.t0 || t >= ov.t1) continue;
+        const lt = t - ov.t0, fr = await mtFrame(ov.L, ov.tin + lt);
+        const a = ov.it.fade === false ? 1 : Math.max(0, Math.min(1, lt / 0.35, (ov.t1 - t) / 0.35));
+        mtDrawBox(g, W, H, ov.it, fr, a, false);
+    }
+}
+
+// ── 🎞 Fenêtre de montage : chutier, aperçu (glisser l'incrustation), ligne de temps, réglages ──
+const MTE = { open: false };
+async function openMontage(o, onClose) {
+    mtLoadState();
+    let m = document.getElementById('mt-modal');
+    if (!m) { m = document.createElement('div'); m.id = 'mt-modal'; m.className = 'video-modal'; document.body.appendChild(m); }
+    const F = VIDEO_FORMATS[o.format] || VIDEO_FORMATS.tiktok;
+    const PW = Math.round(F.w / 2), PH = Math.round(F.h / 2);
+    const E = Object.assign(MTE, { open: true, o, sel: null, t: 0, playing: false, M: null, C: null, pics: new Map(), vids: new Map(), raf: 0, last: 0 });
+    m.innerHTML = '<div class="vm-box mt-box">' +
+        '<div class="mt-head"><b>🎞 Montage — mes vidéos</b><span class="mt-sub">Insérez vos vidéos entre les images, ou incrustez-les à l\'emplacement de votre choix</span>' +
+        '<span class="mt-sp"></span><button type="button" class="btn-mini" id="mt-import">＋ Importer des vidéos</button><button type="button" class="vw-play" id="mt-done">✓ Terminé</button></div>' +
+        '<div class="mt-main">' +
+            '<div class="mt-bin"><div class="mt-lbl">Mes vidéos</div><div id="mt-bin-list"></div></div>' +
+            '<div class="mt-center"><div class="mt-stage"><canvas id="mt-cv" width="' + PW + '" height="' + PH + '"></canvas></div>' +
+                '<div class="mt-trans"><button type="button" class="vw-play" id="mt-play">▶ Lire</button><span id="mt-time">0:00 / 0:00</span><span class="mt-hint" id="mt-hint"></span></div></div>' +
+            '<div class="mt-props" id="mt-props"></div>' +
+        '</div>' +
+        '<div class="mt-tl" id="mt-tl"><div class="mt-lane mt-rul"><span class="mt-lane-l"></span><div class="mt-track" id="mt-ruler"></div></div>' +
+        '<div class="mt-lane"><span class="mt-lane-l">🎬 Film</span><div class="mt-track" id="mt-lane-v"></div></div>' +
+        '<div class="mt-lane"><span class="mt-lane-l">⧉ Incrustations</span><div class="mt-track" id="mt-lane-o"></div></div>' +
+        '<div class="mt-phwrap"><div class="mt-ph" id="mt-ph"></div></div></div>' +
+        '</div>';
+    m.classList.remove('hidden');
+    const cv = m.querySelector('#mt-cv'), g = cv.getContext('2d');
+    const close = () => {
+        E.open = false; E.playing = false; cancelAnimationFrame(E.raf);
+        E.vids.forEach(v => { try { v.pause(); URL.revokeObjectURL(v.src); v.remove(); } catch (e) {} });
+        m.classList.add('hidden'); m.innerHTML = ''; document.removeEventListener('keydown', E.keys);
+        if (onClose) onClose();
+    };
+    m.querySelector('#mt-done').onclick = close;
+    m.onclick = e => { if (e.target === m) close(); };
+    m.querySelector('#mt-import').onclick = async () => { if (await mtImport()) { renderBin(); } };
+
+    // images de l'histoire
+    const pic = url => { if (!url) return null; if (!E.pics.has(url)) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => draw(); im.src = url; E.pics.set(url, im); } const im = E.pics.get(url); return im.complete && im.naturalWidth ? im : null; };
+    // une vidéo du chutier, jouable dans l'aperçu
+    const vidOf = it => {
+        let v = E.vids.get(it.id);
+        if (!v) {
+            v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.muted = true; xpMediaBox().appendChild(v);
+            E.vids.set(it.id, v);
+            dbGetRec(it.src).then(r => { if (r && r.blob) { v.src = URL.createObjectURL(r.blob); v.onloadeddata = () => draw(); v.onseeked = () => { if (!E.playing) draw(); }; } });
+        }
+        return v;
+    };
+    const rebuild = async () => { E.M = E.M || await mtStoryModel(o); E.C = mtCompose(E.M, mt.items); E.t = Math.min(E.t, E.C.total); };
+
+    // ── aperçu : ce que montre le film à l'instant t ──
+    function at(t) {
+        const C = E.C; if (!C) return {};
+        const b = C.blocks.find(x => t >= x.t0 && t < x.t1) || C.blocks[C.blocks.length - 1];
+        return { b, ov: C.overlays.filter(x => t >= x.t0 && t < x.t1) };
+    }
+    function syncVid(it, local, play) {
+        const v = vidOf(it); if (!v.src || v.readyState < 1) return v;
+        const want = (it.in || 0) + local;
+        if (play) {
+            v.muted = !(it.vol > 0); v.volume = Math.min(1, it.vol || 0);
+            if (Math.abs(v.currentTime - want) > 0.3) v.currentTime = want;
+            if (v.paused) v.play().catch(() => {});
+        } else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - want) > 0.04) v.currentTime = want; }
+        return v;
+    }
+    function draw() {
+        if (!E.open || !E.C) return;
+        const { b, ov } = at(E.t), t = E.t;
+        const used = new Set();
+        if (b && b.type === 'insert') {
+            const v = syncVid(b.it, t - b.t0, E.playing); used.add(b.it.id);
+            const a = b.it.fade === false ? 1 : Math.max(0, Math.min(1, (t - b.t0) / 0.3, (b.t1 - t) / 0.3));
+            mtDrawFull(g, PW, PH, v.readyState >= 2 ? v : null, a);
+            if (E.sel === b.it.id) { g.strokeStyle = '#ffd60a'; g.lineWidth = 4; g.strokeRect(2, 2, PW - 4, PH - 4); }
+        } else if (b) {
+            const S = b.type === 'cover' ? null : E.M.scenes[b.k], p = pic(b.pic);
+            drawRecFrameAt(g, PW, PH, t * 1000, { i: b.type === 'cover' ? 0 : b.k, n: E.M.scenes.length, pic: p, sc: S ? S.sc : { narration: '' }, sceneT0: b.t0 * 1000, title: E.M.src.title, mode: E.M.src.mode,
+                phase: 'idle', dialogIdx: -1, wordIdx: 9999, ktStatic: true, text: S ? narrationOf(S.sc).slice(0, 140) : E.M.src.title, kbDur: 14, subStyle: ktStyle(), sign: (xpPrefs.pro || {}).sign || '' });
+            ov.forEach(x => { const v = syncVid(x.it, t - x.t0, E.playing); used.add(x.it.id); const a = x.it.fade === false || (!E.playing && E.sel === x.it.id) ? 1 : Math.max(0, Math.min(1, (t - x.t0) / 0.35, (x.t1 - t) / 0.35)); x.rect = mtDrawBox(g, PW, PH, x.it, v.readyState >= 2 ? v : null, a, E.sel === x.it.id); });
+        }
+        E.vids.forEach((v, id) => { if (!used.has(id) && !v.paused) v.pause(); });
+        m.querySelector('#mt-time').textContent = fmtTime(t) + ' / ' + fmtTime(E.C.total) + (E.M.voice ? '' : ' (durées estimées)');
+        const ph = m.querySelector('#mt-ph'); if (ph) ph.style.left = (t / Math.max(0.1, E.C.total) * 100).toFixed(4) + '%';
+    }
+    const loop = now => {
+        if (!E.open) return;
+        if (E.playing) { E.t += (now - E.last) / 1000; if (E.t >= E.C.total) { E.t = E.C.total; setPlay(false); } }
+        E.last = now; draw();
+        if (E.playing) E.raf = requestAnimationFrame(loop);
+    };
+    function setPlay(p) {
+        E.playing = p; m.querySelector('#mt-play').textContent = p ? '⏸ Pause' : '▶ Lire';
+        if (p) { if (E.t >= E.C.total - 0.05) E.t = 0; E.last = performance.now(); E.raf = requestAnimationFrame(loop); }
+        else { cancelAnimationFrame(E.raf); E.vids.forEach(v => v.pause()); draw(); }
+    }
+    m.querySelector('#mt-play').onclick = () => setPlay(!E.playing);
+
+    // ── chutier ──
+    function renderBin() {
+        const box = m.querySelector('#mt-bin-list');
+        if (!mt.bin.length) { box.innerHTML = '<div class="mt-empty">Aucune vidéo.<br>Cliquez sur <b>＋ Importer des vidéos</b> (MP4, MOV…).</div>'; return; }
+        box.innerHTML = mt.bin.map(b => '<div class="mt-card" data-b="' + b.id + '"><div class="mt-thumb" style="background-image:url(' + (b.thumb || '') + ')"><span>' + fmtTime(b.dur) + '</span></div>' +
+            '<div class="mt-cname" title="' + esc(b.name) + '">' + esc(b.name) + '</div>' +
+            '<div class="mt-cbtn"><button type="button" data-a="ins" title="Montrer en plein écran, entre deux images">▣ Insérer</button><button type="button" data-a="ov" title="Incruster par-dessus l\'image, à l\'emplacement choisi">⧉ Incruster</button><button type="button" data-a="del" title="Retirer du chutier">🗑</button></div></div>').join('');
+        box.querySelectorAll('.mt-card').forEach(c => c.onclick = async e => {
+            const a = e.target.dataset.a, id = c.dataset.b; if (!a) return;
+            if (a === 'del') { if (!confirm('Retirer « ' + mtBin(id).name + ' » et ses placements ?')) return; await mtRemoveBin(id); E.sel = null; await refresh(); renderBin(); return; }
+            // placée là où se trouve la tête de lecture
+            const pos = storyPosAt(E.t);
+            const it = mtNewItem(id, a === 'ins' ? 'insert' : 'overlay', a === 'ins' ? { at: pos.at } : { k: pos.k, off: pos.off });
+            E.sel = it.id; await refresh();
+            const bl = E.C.blocks.find(x => x.it && x.it.id === it.id) || E.C.overlays.find(x => x.it.id === it.id); if (bl) E.t = Math.min(bl.t1 - 0.05, bl.t0 + 0.6);
+            draw();
+            showToast(a === 'ins' ? 'Vidéo insérée : glissez-la dans la ligne de temps pour la placer' : 'Vidéo incrustée : déplacez-la dans l\'aperçu, réglez sa taille avec le coin jaune', 'success', 4500);
+        });
+    }
+    // position dans l'histoire correspondant à un instant du film monté
+    function storyPosAt(tc) {
+        const C = E.C, M = E.M;
+        const b = C.blocks.find(x => tc >= x.t0 && tc < x.t1) || C.blocks[C.blocks.length - 1];
+        if (!b || b.type === 'cover') return { at: 'start', k: 0, off: 0 };
+        if (b.type === 'insert') { const S = M.scenes.find(s => b.at >= s.t0 - 1e-3 && b.at <= s.t1 + 1e-3) || M.scenes[0]; return { at: b.it.at, k: S.k, off: Math.max(0, b.at - S.t0) }; }
+        const S = M.scenes[b.k], st = C.toStory(tc), off = Math.max(0, Math.min(S.t1 - S.t0 - 0.2, st - S.t0));
+        return { at: { k: S.k, off: -1 }, k: S.k, off };
+    }
+
+    // ── ligne de temps ──
+    function renderTL() {
+        const C = E.C, T = Math.max(0.1, C.total);
+        const pct = x => (x / T * 100).toFixed(4) + '%';
+        const lv = m.querySelector('#mt-lane-v'), lo = m.querySelector('#mt-lane-o');
+        lv.innerHTML = ''; lo.innerHTML = '';
+        C.blocks.forEach(b => {
+            const d = document.createElement('div');
+            d.className = 'mt-blk ' + (b.type === 'insert' ? 'mt-ins' : 'mt-scn') + (b.it && b.it.id === E.sel ? ' sel' : '');
+            d.style.left = pct(b.t0); d.style.width = pct(b.t1 - b.t0);
+            if (b.type === 'insert') { const bn = mtBin(b.it.src); d.dataset.id = b.it.id; d.innerHTML = '<i style="background-image:url(' + (bn.thumb || '') + ')"></i><span>▣ ' + esc(bn.name) + '</span>'; d.title = 'Glissez pour placer cette vidéo (entre deux images ou entre deux phrases)'; }
+            else { d.innerHTML = '<i style="background-image:url(' + (b.pic || '') + ')"></i><span>' + (b.type === 'cover' ? 'Titre' : 'Image ' + (b.k + 1)) + '</span>'; }
+            lv.appendChild(d);
+        });
+        // incrustations : rangées automatiques quand elles se chevauchent
+        const rows = [];
+        C.overlays.slice().sort((a, b) => a.t0 - b.t0).forEach(x => {
+            let r = rows.findIndex(end => end <= x.t0 + 1e-3); if (r < 0) { r = rows.length; rows.push(0); } rows[r] = x.t1;
+            const bn = mtBin(x.it.src), d = document.createElement('div');
+            d.className = 'mt-blk mt-ov' + (x.it.id === E.sel ? ' sel' : ''); d.dataset.id = x.it.id;
+            d.style.left = pct(x.t0); d.style.width = pct(x.t1 - x.t0); d.style.top = (4 + r * 30) + 'px';
+            d.innerHTML = '<i style="background-image:url(' + (bn.thumb || '') + ')"></i><span>⧉ ' + esc(bn.name) + '</span><b class="mt-rz" title="Durée"></b>';
+            d.title = 'Glissez pour changer le moment ; tirez le bord droit pour la durée';
+            lo.appendChild(d);
+        });
+        lo.style.height = Math.max(40, 8 + rows.length * 30) + 'px';
+        // règle
+        const ru = m.querySelector('#mt-ruler'); ru.innerHTML = '';
+        const step = T > 240 ? 30 : T > 90 ? 10 : T > 30 ? 5 : 2;
+        for (let s = 0; s <= T; s += step) { const k = document.createElement('span'); k.style.left = pct(s); k.textContent = fmtTime(s); ru.appendChild(k); }
+    }
+    const tlX = e => { const r = m.querySelector('#mt-lane-v').getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width))) * E.C.total; };
+    // glisser dans la ligne de temps
+    const tl = m.querySelector('#mt-tl');
+    tl.addEventListener('pointerdown', e => {
+        const blk = e.target.closest('.mt-blk');
+        const id = blk && blk.dataset.id;
+        if (E.playing) setPlay(false);
+        if (!id) { E.t = tlX(e); E.sel = null; renderTL(); renderProps(); draw(); const mv = ev => { E.t = tlX(ev); draw(); }; const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); return; }
+        const it = mt.items.find(x => x.id === id); E.sel = id; renderProps();
+        const resize = e.target.classList.contains('mt-rz'), x0 = tlX(e);
+        const ov = E.C.overlays.find(x => x.it.id === id), ib = E.C.blocks.find(x => x.it && x.it.id === id);
+        const startOff = it.off || 0, startOut = it.out, grab = x0 - (ov ? ov.t0 : ib ? ib.t0 : x0);
+        let moved = false;
+        const mv = async ev => {
+            const x = tlX(ev); if (Math.abs(x - x0) > 0.05) moved = true; if (!moved) return;
+            if (it.kind === 'overlay' && resize) { const b = mtBin(it.src); it.out = Math.max((it.in || 0) + 0.3, Math.min(b.dur, startOut + (x - x0))); }
+            else if (it.kind === 'overlay') {
+                // instant de l'histoire visé (les vidéos insérées ne comptent pas)
+                const C0 = mtCompose(E.M, mt.items.filter(q => q.id !== id));
+                const tc = Math.max(0, x - grab), ts = C0.toStory(tc);
+                const S = E.M.scenes.find(s => ts >= s.t0 && ts < s.t1) || E.M.scenes[ts <= 0 ? 0 : E.M.scenes.length - 1];
+                it.k = S.k; it.off = Math.max(0, Math.min(S.t1 - S.t0 - 0.2, ts - S.t0));
+            } else {
+                // vidéo insérée : aimantée aux limites des images et aux fins de phrases
+                const C0 = mtCompose(E.M, mt.items.filter(q => q.id !== id));
+                const cands = [{ at: 'start', t: 0 }, { at: 'end', t: C0.total }];
+                E.M.scenes.forEach(S => { cands.push({ at: { k: S.k, off: -1 }, t: S.t1 + C0.before(S.t1, true) }); (E.M.cut || []).filter(c => c > S.t0 + 0.3 && c < S.t1 - 0.3).forEach(c => cands.push({ at: { k: S.k, off: +(c - S.t0).toFixed(2) }, t: c + C0.before(c, true) })); });
+                const tc = x - grab + mtLen(it) / 2;
+                const best = cands.reduce((a, c) => Math.abs(c.t - tc) < Math.abs(a.t - tc) ? c : a);
+                it.at = best.at;
+            }
+            await refresh(true); draw();
+        };
+        const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); mtSaveState(); refresh(); if (!moved) { const b = E.C.blocks.find(x => x.it && x.it.id === id) || E.C.overlays.find(x => x.it.id === id); if (b) E.t = Math.max(b.t0 + 0.05, Math.min(b.t1 - 0.05, x0)); } draw(); };
+        addEventListener('pointermove', mv); addEventListener('pointerup', up);
+        e.preventDefault();
+    });
+
+    // ── aperçu : déplacer / agrandir l'incrustation, avec repères magnétiques ──
+    cv.addEventListener('pointerdown', e => {
+        const r = cv.getBoundingClientRect(), sx = PW / r.width, px = (e.clientX - r.left) * sx, py = (e.clientY - r.top) * (PH / r.height);
+        const { ov } = at(E.t);
+        const hit = (ov || []).slice().reverse().find(x => x.rect && px >= x.rect.x - 8 && px <= x.rect.x + x.rect.w + 8 && py >= x.rect.y - 8 && py <= x.rect.y + x.rect.h + 8);
+        if (!hit) { const { b } = at(E.t); if (b && b.type === 'insert') { E.sel = b.it.id; renderTL(); renderProps(); draw(); } return; }
+        const it = hit.it; E.sel = it.id; renderTL(); renderProps();
+        const R = hit.rect, corner = px > R.x + R.w - 22 && py > R.y + R.h - 22;
+        const b0 = Object.assign({}, it.box), p0 = [px, py];
+        if (E.playing) setPlay(false);
+        cv.setPointerCapture(e.pointerId);
+        const mv = ev => {
+            const qx = (ev.clientX - r.left) * sx, qy = (ev.clientY - r.top) * (PH / r.height);
+            if (corner) it.box.w = Math.max(0.12, Math.min(0.95, b0.w + (qx - p0[0]) * 2 / PW));
+            else {
+                let nx = b0.x + (qx - p0[0]) / PW, ny = b0.y + (qy - p0[1]) / PH;
+                const sn = [0.5, 1 / 3, 2 / 3];        // centre et tiers
+                const hw = it.box.w / 2, hh = (R.h / PH) / 2, mg = 0.03;
+                [mg + hw, 1 - mg - hw].concat(sn).forEach(v => { if (Math.abs(nx - v) < 0.018) nx = v; });
+                [mg + hh, 1 - mg - hh].concat(sn).forEach(v => { if (Math.abs(ny - v) < 0.018) ny = v; });
+                it.box.x = Math.max(0, Math.min(1, nx)); it.box.y = Math.max(0, Math.min(1, ny));
+            }
+            draw();
+        };
+        const up = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); mtSaveState(); renderProps(); };
+        cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up);
+    });
+
+    // ── réglages de la vidéo choisie ──
+    function renderProps() {
+        const box = m.querySelector('#mt-props'), it = mt.items.find(x => x.id === E.sel);
+        if (!it) {
+            const s = mtSummary();
+            box.innerHTML = '<div class="mt-lbl">Réglages</div><div class="mt-empty">Choisissez une vidéo dans la ligne de temps ou dans l\'aperçu.</div>' +
+                '<div class="mt-stat"><b>' + s.n + '</b> vidéo(s) placée(s)<br>▣ ' + s.ins + ' en plein écran (+' + fmtTime(s.add) + ')<br>⧉ ' + s.ov + ' incrustée(s)</div>' +
+                '<div class="mt-help"><b>Plein écran</b> : la vidéo coupe l\'histoire et passe en entier, avec son son. La voix reprend juste après.<br><b>Incrustation</b> : la vidéo s\'affiche dans un cadre, par-dessus l\'image, à l\'endroit et à la taille choisis.</div>';
+            return;
+        }
+        const b = mtBin(it.src), n = E.M.scenes.length;
+        const num = (id, v, step, min, max) => '<input type="number" id="' + id + '" value="' + (+v).toFixed(1) + '" step="' + step + '" min="' + min + '" max="' + max + '">';
+        const atVal = it.at === 'start' ? 'start' : it.at === 'end' || !it.at ? 'end' : it.at.off != null && it.at.off >= 0 ? 'k' + it.at.k + 'p' : 'k' + it.at.k;
+        box.innerHTML = '<div class="mt-lbl">Réglages</div><div class="mt-pname">' + esc(b.name) + ' <small>' + fmtTime(b.dur) + ' · ' + b.w + '×' + b.h + '</small></div>' +
+            '<div class="mt-seg"><button type="button" data-k="insert"' + (it.kind === 'insert' ? ' class="on"' : '') + '>▣ Plein écran</button><button type="button" data-k="overlay"' + (it.kind === 'overlay' ? ' class="on"' : '') + '>⧉ Incrustation</button></div>' +
+            (it.kind === 'insert'
+                ? '<label class="mt-row">Emplacement <select id="mt-at"><option value="start">Au tout début</option>' + E.M.scenes.map(S => '<option value="k' + S.k + '">Après l\'image ' + (S.k + 1) + '</option>').join('') + (atVal.endsWith('p') ? '<option value="' + atVal + '">Au milieu de l\'image ' + (it.at.k + 1) + ' (fin de phrase)</option>' : '') + '<option value="end">À la fin de l\'histoire</option></select></label>' +
+                  '<div class="mt-note">Astuce : glissez le bloc ▣ dans la ligne de temps. Il s\'aimante aux limites des images' + (E.M.voice ? ' et aux fins de phrases de votre voix' : '') + '.</div>'
+                : '<label class="mt-row">Sur l\'image <select id="mt-k">' + E.M.scenes.map(S => '<option value="' + S.k + '"' + (S.k === it.k ? ' selected' : '') + '>Image ' + (S.k + 1) + '</option>').join('') + '</select></label>' +
+                  '<label class="mt-row">Commence à ' + num('mt-off', it.off || 0, 0.1, 0, 999) + ' s</label>' +
+                  '<div class="mt-row">Position <div class="mt-pos">' + [[0.2, 0.2], [0.5, 0.2], [0.8, 0.2], [0.2, 0.5], [0.5, 0.5], [0.8, 0.5], [0.2, 0.8], [0.5, 0.8], [0.8, 0.8]].map(([x, y], q) => '<button type="button" data-p="' + x + ',' + y + '" title="Placer ici">' + '↖↑↗←•→↙↓↘'[q] + '</button>').join('') + '</div></div>' +
+                  '<label class="mt-row">Taille <input type="range" id="mt-size" min="12" max="95" value="' + Math.round(it.box.w * 100) + '"><span>' + Math.round(it.box.w * 100) + ' %</span></label>' +
+                  '<label class="mt-row">Forme <select id="mt-shape"><option value="round">Coins arrondis</option><option value="rect">Rectangle</option><option value="circle">Cercle</option></select></label>' +
+                  '<div class="mt-row mt-chk"><label><input type="checkbox" id="mt-border"' + (it.border !== false ? ' checked' : '') + '> Contour blanc</label><label><input type="checkbox" id="mt-shadow"' + (it.shadow !== false ? ' checked' : '') + '> Ombre</label></div>') +
+            '<div class="mt-row">Découpe ' + num('mt-in', it.in || 0, 0.1, 0, b.dur) + ' → ' + num('mt-out', it.out != null ? it.out : b.dur, 0.1, 0, b.dur) + ' s <small>(' + fmtTime(mtLen(it)) + ')</small></div>' +
+            '<label class="mt-row">Son <button type="button" class="btn-mini" id="mt-mute">' + (it.vol > 0 ? '🔊' : '🔇') + '</button><input type="range" id="mt-vol" min="0" max="150" value="' + Math.round((it.vol || 0) * 100) + '"><span>' + Math.round((it.vol || 0) * 100) + ' %</span></label>' +
+            '<div class="mt-row mt-chk"><label><input type="checkbox" id="mt-fade"' + (it.fade !== false ? ' checked' : '') + '> Fondu entrée / sortie</label><label><input type="checkbox" id="mt-on"' + (it.on !== false ? ' checked' : '') + '> Activée</label></div>' +
+            '<div class="mt-row"><button type="button" class="btn-mini" id="mt-dup">⧉ Dupliquer</button><button type="button" class="btn-mini mt-danger" id="mt-del">🗑 Retirer du film</button></div>';
+        const q = s => box.querySelector(s);
+        const ch = async (fn, full) => { fn(); mtSaveState(); await refresh(); if (full) renderProps(); draw(); };
+        box.querySelectorAll('[data-k]').forEach(x => x.onclick = () => ch(() => {
+            if (x.dataset.k === it.kind) return;
+            const p = storyPosAt(E.t);
+            it.kind = x.dataset.k;
+            if (it.kind === 'overlay') { it.k = p.k; it.off = p.off; it.box = it.box || { x: 0.76, y: 0.24, w: 0.36 }; it.shape = it.shape || 'round'; if (it.vol == null) it.vol = 0; }
+            else it.at = p.at || 'end';
+        }, true));
+        if (q('#mt-at')) { q('#mt-at').value = atVal; q('#mt-at').onchange = e => ch(() => { const v = e.target.value; it.at = v === 'start' || v === 'end' ? v : v.endsWith('p') ? it.at : { k: +v.slice(1), off: -1 }; }); }
+        if (q('#mt-k')) q('#mt-k').onchange = e => ch(() => { it.k = +e.target.value; it.off = 0.5; });
+        if (q('#mt-off')) q('#mt-off').onchange = e => ch(() => { it.off = Math.max(0, +e.target.value || 0); });
+        if (q('#mt-shape')) { q('#mt-shape').value = it.shape || 'round'; q('#mt-shape').onchange = e => ch(() => { it.shape = e.target.value; }); }
+        if (q('#mt-size')) q('#mt-size').oninput = e => { it.box.w = e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value + ' %'; mtSaveState(); draw(); };
+        box.querySelectorAll('[data-p]').forEach(x => x.onclick = () => ch(() => { const [px, py] = x.dataset.p.split(',').map(Number); it.box.x = px; it.box.y = py; }));
+        if (q('#mt-border')) q('#mt-border').onchange = e => ch(() => { it.border = e.target.checked; });
+        if (q('#mt-shadow')) q('#mt-shadow').onchange = e => ch(() => { it.shadow = e.target.checked; });
+        q('#mt-in').onchange = e => ch(() => { it.in = Math.max(0, Math.min((it.out != null ? it.out : b.dur) - 0.3, +e.target.value || 0)); }, true);
+        q('#mt-out').onchange = e => ch(() => { it.out = Math.min(b.dur, Math.max((it.in || 0) + 0.3, +e.target.value || b.dur)); }, true);
+        q('#mt-vol').oninput = e => { it.vol = e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value + ' %'; q('#mt-mute').textContent = it.vol > 0 ? '🔊' : '🔇'; mtSaveState(); };
+        q('#mt-mute').onclick = () => ch(() => { it.vol = it.vol > 0 ? 0 : 1; }, true);
+        q('#mt-fade').onchange = e => ch(() => { it.fade = e.target.checked; });
+        q('#mt-on').onchange = e => ch(() => { it.on = e.target.checked; });
+        q('#mt-dup').onclick = () => ch(() => { const c = JSON.parse(JSON.stringify(it)); c.id = mtUid(); if (c.kind === 'overlay') c.off = (c.off || 0) + mtLen(it); mt.items.push(c); E.sel = c.id; }, true);
+        q('#mt-del').onclick = () => ch(() => { mt.items = mt.items.filter(x => x.id !== it.id); E.sel = null; }, true);
+    }
+    async function refresh(light) { await rebuild(); renderTL(); if (!light) renderProps(); }
+    // clavier : espace = lecture, suppr = retirer, flèches = ±1 s
+    E.keys = e => {
+        if (!E.open || /INPUT|SELECT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+        if (e.key === ' ') { e.preventDefault(); setPlay(!E.playing); }
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); E.t = Math.max(0, Math.min(E.C.total, E.t + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 5 : 1))); draw(); }
+        else if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { mt.items = mt.items.filter(x => x.id !== E.sel); E.sel = null; mtSaveState(); refresh().then(draw); }
+        else if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', E.keys);
+    m.querySelector('#mt-hint').textContent = 'Espace : lecture · ← → : ±1 s · Suppr : retirer';
+    renderBin();
+    try { await refresh(); } catch (e) { m.querySelector('#mt-props').innerHTML = '<div class="mt-empty">⚠️ ' + esc(e.message) + '</div>'; return; }
+    draw();
+}
+
 // 🎵 Ma musique : un fichier audio importé sert de musique de fond (boucle, baissée sous les voix)
 const MUSIC_REC_ID = '__ma_musique__';
 const myMusic = { blob: null, buffer: null, name: '' };
@@ -4761,7 +5393,7 @@ async function xpStoryPlan(src, o, ui) {
     };
     let t = 0;
     const cov = src.coverPic != null;
-    if (cov) { P.scenes.push({ img: src.coverPic, i: 0, sc: { narration: '' }, keys: [], t0: 0, t1: 3, segs: [{ t: 0, phase: 'idle', text: src.title, wordIdx: 9999 }], kbDur: 3 }); t = 3; }
+    if (cov) { P.scenes.push({ img: src.coverPic, i: 0, sc: { narration: '' }, keys: [], t0: 0, t1: 3, segs: [{ t: 0, phase: 'idle', text: src.title, wordIdx: 9999 }], kbDur: 3, title: true }); t = 3; }
     let duckOpen = null;
     for (let i = 0; i < src.list.length; i++) {
         xpCheck();
@@ -4877,8 +5509,11 @@ async function xpRenderAudio(P, o) {
     const norm = !P.pro || P.pro.voiceNorm !== false;
     P.voice.forEach(v => {
         const s = oc.createBufferSource(); s.buffer = v.buf; s.playbackRate.value = v.rate || 1;
-        if (norm) { const g = oc.createGain(); g.gain.value = voiceGain(v.buf); s.connect(g); g.connect(out); } else s.connect(out);
-        s.start(v.t);
+        // son d'une vidéo du montage : volume choisi ; voix : niveau équilibré
+        const gv = v.raw ? (v.gain != null ? v.gain : 1) : norm ? voiceGain(v.buf) : 1;
+        if (gv !== 1) { const g = oc.createGain(); g.gain.value = gv; s.connect(g); g.connect(out); } else s.connect(out);
+        if (v.off != null || v.len != null) { if (v.len != null) s.start(v.t, v.off || 0, Math.max(0.01, v.len * (v.rate || 1))); else s.start(v.t, v.off || 0); }
+        else s.start(v.t);
     });
     if (o.music) music.renderOffline(oc, out, o.musicStyle, P.duck, P.musicEnd, o.musicStyle === 'myrec' ? await storyRecBuffer() : o.musicStyle === 'mymusic' ? await myMusicBuffer() : null);
     const scenes = P.scenes.filter(S => S.keys && S.keys.length).map(S => ({ keys: S.keys, t0: S.readT != null ? S.readT : S.t0, t1: S.t1, trig: S.trig || [] }));
@@ -4959,23 +5594,26 @@ async function xpEncodeVideo(P, src, imgs, clips, W, H, vcfg, muxer, ui) {
         while (fi < flashes.length && flashes[fi].t <= t) { if (flashes[fi].t >= S.t0 - 0.05) fx.flashAt(flashes[fi].kind, flashes[fi].t * 1000); fi++; }
         let pic = imgs[S.img];
         const clip = S.clip != null ? clips[S.clip] : null;
-        if (clip) {
+        if (S.insert) pic = null;
+        else if (clip) {
             const ct = xpClipTime(S, clip, t);
             if (clip.reader) { const fr = await clip.reader.frameAt(ct); if (fr) pic = fr; }
             else { await xpSeek(clip.el, ct); pic = clip.el; }
         }
-        lastPic = pic;
         const prev = P.scenes[si - 1], prevClip = prev && prev.clip != null ? clips[prev.clip] : null;
         const kb = kbOrigin(S);
+        if (S.insert) pic = await mtDrawInsertFrame(g, W, H, S, t); else
         if (S.credits) drawCreditsFrame(g, W, H, S, t, imgs[S.img]); else
         if (S.pdf) drawPdfFrame(g, W, H, S, t); else
         drawRecFrameAt(g, W, H, t * 1000, Object.assign({
             i: S.i, n: P.scenes.length, pic, sc: S.sc, sceneT0: S.t0 * 1000, title: src.title, mode: src.mode,
             fadeIn: (si > 0 || P.pro.trans === 'fade') && !(prevClip && prevClip.align === 'end') && !(kb && !kb.first),
             kbT0: kb ? kb.t0 * 1000 : null, kbDur: kb ? kb.dur : (S.kbDur || 14), kbDir: kb ? 0 : null, noKb: !!clip,
-            trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && (prev.img !== S.img || prevClip) ? (prevClip && prevSnap ? prevSnap : imgs[prev.img]) : null,
+            trans: S.end ? 'fade' : P.pro.trans, prevPic: prev && (prev.img !== S.img || prevClip || prev.insert) ? ((prevClip || prev.insert) && prevSnap ? prevSnap : imgs[prev.img]) : null,
             subStyle: S.end && !KT_KIDS.includes(ktStyle()) ? 'big' : ktStyle(), sign: P.pro.sign
         }, xpStateAt(P, S, t)));
+        if (!S.insert && P.overlays && P.overlays.length) await mtDrawOverlays(g, W, H, P, t);
+        lastPic = pic;
         const frame = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / XP_FPS), duration: Math.round(1e6 / XP_FPS) });
         enc.encode(frame, { keyFrame: f % (XP_FPS * 2) === 0 });
         frame.close();
@@ -5034,7 +5672,7 @@ async function xpRun(o) {
     stopReading(); stopAllVideos(); music.stop();
     const ui = xpProgressUI();
     const t0 = performance.now();
-    let clips = [];
+    let clips = [], mtl = null;
     await activateWakeLock();
     try {
         const src = xpSource(o.source);
@@ -5049,6 +5687,7 @@ async function xpRun(o) {
         o.pro = Object.assign({}, XP_PRO_DEFAULT, o.pro || {});
         P.pro = o.pro;
         if (P.myVoice) P.cues = P.subs.map(x => ({ t: x.t, end: x.end, text: x.text }));
+        mtl = await mtApplyToPlan(P, src, o, ui);         // 🎞 mes vidéos : insérées ou incrustées
         if (o.pro.endOn) {      // carte de fin (3 s)
             const last = P.scenes[P.scenes.length - 1], t0 = P.dur;
             P.scenes.push({ img: last.img, i: last.i, clip: null, sc: { narration: '' }, keys: [], t0, t1: t0 + 3, segs: [{ t: t0, phase: 'idle', text: o.pro.endText || 'Fin', wordIdx: 9999 }], kbDur: 3, title: true, end: true });
@@ -5102,6 +5741,7 @@ async function xpRun(o) {
         }
     } finally {
         clips.forEach(cl => { if (cl && cl.el) cl.el.remove(); if (cl && cl.reader) cl.reader.close(); });
+        if (mtl) mtl.close();
         xp.busy = false; xp.cancel = false;
         if (viewer.open && viewer.mode === 'story') renderViewer(); else fx.setVisual([]);
         setStatus(null);
@@ -5208,6 +5848,11 @@ function openRecSetup(opts = {}) {
             '<div class="vw-modal-row xp-checks"><label><input type="checkbox" id="xp-music"' + (o.music ? ' checked' : '') + '> 🎵 Musique</label><select id="xp-mstyle">' + styles + '</select>' +
                 '<label><input type="checkbox" id="xp-sfx"' + (o.sfx ? ' checked' : '') + '> 🌬 Bruitages</label>' +
                 (clipN ? '<label><input type="checkbox" id="xp-clips"' + (o.clips ? ' checked' : '') + '> 🎞 Clips animés (' + clipN + ')</label>' : '') + '</div>' +
+            (fast ? (() => {     // 🎞 mes vidéos
+                const s = mtSummary();
+                return '<div class="vw-modal-row xp-checks xp-mt"><button type="button" class="btn-mini" id="xp-mt-open">🎞 Montage : ajouter mes vidéos</button>' +
+                    '<span class="xp-epdf-note">' + (s.n ? s.n + ' vidéo(s) placée(s) : ▣ ' + s.ins + ' en plein écran (+' + fmtTime(s.add) + ') · ⧉ ' + s.ov + ' incrustée(s)' : 'insérez vos vidéos entre les images ou incrustez-les dans l\'image') + '</span></div>';
+            })() : '') +
             (() => {            // 📑 mon PDF à la fin
                 const ep = epdfPrefs();
                 if (!endPdf.blob) return '<div class="vw-modal-row xp-checks"><button type="button" class="btn-mini" id="xp-epdf-pick">📑 Ajouter mon PDF à la fin de la vidéo</button><small class="xp-epdf-note">vos explications sur la réalisation, affichées page par page</small></div>';
@@ -5249,6 +5894,7 @@ function openRecSetup(opts = {}) {
             o.musicStyle = e.target.value;
         };
         m.querySelector('#xp-sfx').onchange = e => { o.sfx = e.target.checked; };
+        const mo = m.querySelector('#xp-mt-open'); if (mo) mo.onclick = () => openMontage(o, () => draw());
         // ✍️ / 🎬 signature et générique
         const credInfo = () => { const el = m.querySelector('#xp-cred-info'); if (!el) return; const L = creditLines(o.pro);
             el.textContent = L.length ? L.length + ' nom' + (L.length > 1 ? 's' : '') + ' au générique (' + Math.round(Math.max(6, Math.min(24, 3.5 + L.length * 1.4))) + ' s, après l\'histoire)' + (o.pro.sign ? ' · signature « ' + o.pro.sign + ' » sur chaque image' : '') : 'Écrivez au moins un nom (ou une signature)'; };
@@ -7902,6 +8548,7 @@ function xpMakingOf(x) {
     steps.push(['Texte animé', ktName + (KT_KIDS.includes(kt.style) ? ' (taille ' + Math.round((kt.size || 1) * 100) + ' %' + (kt.spark ? ', étoiles' : '') + ')' : '') + ' — ' + (cues.length || scenes.length) + ' ' + (cues.length ? 'sous-titres' : 'textes de scène') + ', ' + words + ' mots.']);
     steps.push(['Son', (music ? 'Musique : ' + music : 'Sans musique') + (o.sfx ? ', bruitages' : '') + (P.pro.voiceNorm ? ', voix équilibrée' : '') + '.']);
     steps.push(['Montage', 'Transitions : ' + trans + (P.pro.endOn ? ', carte de fin « ' + (P.pro.endText || 'Fin') + ' »' : '') + (P.pro.sign ? ', signature « ' + P.pro.sign + ' »' : '') + '.']);
+    if (P.montage) steps.push(['Montage', (P.montage.ins ? P.montage.ins + ' vidéo(s) personnelle(s) insérée(s) en plein écran (' + fmtTime(P.montage.add) + ')' : '') + (P.montage.ins && P.montage.ov ? ', ' : '') + (P.montage.ov ? P.montage.ov + ' vidéo(s) incrustée(s) dans l\'image' : '') + '.']);
     const cr = creditsOn(P.pro) ? creditLines(P.pro) : [];
     if (cr.length) steps.push(['Générique', cr.map(c => (c.role ? c.role + ' : ' : '') + c.name).join(' · ') + '.']);
     if (P.pdfInfo) steps.push(['Document de fin', 'Votre PDF « ' + P.pdfInfo.name + ' » : ' + P.pdfInfo.pages + ' page(s) affichée(s) à la fin, ' + fmtTime(P.pdfInfo.dur) + ' de lecture (vitesse ' + P.pdfInfo.speed + ').']);
@@ -10034,7 +10681,7 @@ function drawKidText(g, box, txt, F, now, opt) {
     const curTok = F.wordIdx == null ? 9999 : F.wordIdx;
     let cur = -1; words.forEach((o, j) => { if (o.k <= curTok) cur = j; });
     if (curTok >= 9999) cur = 9999;
-    const ages = ktAges(g, txt, words.length, cur, now);
+    const ages = F.ktStatic ? words.map(() => 9) : ktAges(g, txt, words.length, cur, now);
     const maxLines = box.lines || 3;
     let fs = Math.round(box.fs * (P.size || 1)), pad = 0, sp = 0, lines = [];
     const doLayout = () => {

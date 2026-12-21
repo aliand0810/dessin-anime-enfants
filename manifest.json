@@ -1,7 +1,7 @@
 {
   "name": "Dessin Animé Studio",
   "short_name": "Dessin Animé",
-  "description": "Dessins animés, bandes dessinées et planches photo pour enfants, générés par IA (Agnes AI)",
+  "description": "Dessins animés, bandes dessinées et vidéos pour enfants : histoire, illustrations, voix, texte animé, montage et export MP4 (Agnes AI, Gemini, 1min.ai)",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,9 +9,33 @@
   "theme_color": "#0f0f13",
   "lang": "fr",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "categories": [
+    "entertainment",
+    "kids",
+    "education",
+    "photo"
   ]
 }

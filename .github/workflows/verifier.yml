@@ -1,0 +1,28 @@
+# Vérification automatique à chaque envoi : le JavaScript de l'application doit se lire sans erreur
+name: Vérifier l'application
+on: [push, pull_request]
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntaxe du JavaScript (index.html, sw.js, relais)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const html = fs.readFileSync('index.html', 'utf8');
+            const parts = html.split('<script>').slice(1).map(p => p.split('</script>')[0]);
+            parts.forEach((p, i) => new Function(p));
+            new Function(fs.readFileSync('sw.js', 'utf8'));
+            console.log('OK :', parts.length, 'blocs de script');
+          "
+          node --check relais-1min/worker.js
+      - name: manifest.json valide
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); console.log('manifest OK')"
+      - name: Version du cache changée avec l'application
+        run: |
+          grep -o "APP_VERSION = '[0-9.]*'" index.html
+          grep -o "dessin-anime-v[0-9]*" sw.js

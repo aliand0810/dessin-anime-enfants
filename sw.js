@@ -1,6 +1,8 @@
 // Dessin Animé Studio — cache de l'application uniquement (jamais les appels API ni les images générées)
-const CACHE = 'dessin-anime-v52';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'dessin-anime-v53';
+const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png',
+  // petites bibliothèques locales : PDF, export MP4 et police du texte animé disponibles hors connexion
+  'vendor/jspdf/jspdf.umd.min.js', 'vendor/mp4-muxer/mp4-muxer.js', 'vendor/baloo2/baloo-2-latin-800-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
